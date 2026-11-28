@@ -361,6 +361,16 @@ export class FakeBackend {
       return;
     }
 
+    // The code from the sign-in email. "123456" is the one this fake accepts.
+    if (url.pathname === "/auth/v1/verify" && method === "POST") {
+      if (body?.token !== "123456") {
+        await fulfillJson(route, { code: 403, error_code: "otp_expired", msg: "Token has expired or is invalid" }, 403);
+        return;
+      }
+      await fulfillJson(route, createSession(this.state.currentUser));
+      return;
+    }
+
     if (url.pathname === "/auth/v1/logout" && method === "POST") {
       await fulfillJson(route, {});
       return;

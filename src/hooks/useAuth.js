@@ -106,6 +106,13 @@ export function AuthProvider({ children }) {
     });
   };
 
+  // The same email carries a code as well as the link. An iPhone or iPad opens
+  // the link in Safari, never in a home-screen app, and the two keep separate
+  // sessions -- so typing the code is the only way to sign that app in.
+  const verifyEmailCode = async (email, token) => {
+    return await supabase.auth.verifyOtp({ email, token, type: "email" });
+  };
+
   // Complete a server-approved TV pairing inside the television's own browser
   // context so its persisted Supabase session never needs to pass through the
   // phone or desktop that approved it.
@@ -135,7 +142,7 @@ export function AuthProvider({ children }) {
   };
 
   const value = useMemo(
-    () => ({ session, loading, signIn, completeTvPairing, signOut, signOutThisDevice }),
+    () => ({ session, loading, signIn, verifyEmailCode, completeTvPairing, signOut, signOutThisDevice }),
     [session, loading]
   );
 
