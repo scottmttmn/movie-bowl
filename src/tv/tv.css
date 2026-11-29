@@ -2649,3 +2649,16 @@ html.tv-root {
 .tv-whos-here-skip {
   white-space: nowrap;
 }
+
+/* Length and theater side by side under the readout: two pills, one row. */
+.tv-stage-toggles {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.tv-length-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  white-space: nowrap;
+}

@@ -41,6 +41,7 @@ import {
   TvRevealScreen,
 } from "../components/TvDrawExperience";
 import TvStreamingRail from "../components/TvStreamingRail";
+import TvLengthButton from "../components/TvLengthButton";
 import DrawMethodMark from "../../components/DrawMethodMark";
 import FilmStripGlyph from "../../components/FilmStripGlyph";
 import PeopleGlyph from "../../components/PeopleGlyph";
@@ -1407,13 +1408,20 @@ export default function TvTonightScreen({ userId }) {
                 </p>
               )}
                 {!isPreferencesLoading && (
-                  <TvTheaterToggle
-                    enabled={Boolean(defaultDrawSettings.theaterModeEnabled)}
-                    previewCount={theaterTrailerCount}
-                    isOverridden={isTvOverridden("theaterModeEnabled")}
-                    isCountOverridden={isTvOverridden("theaterTrailerCount")}
-                    onToggle={setTvSetting}
-                  />
+                  <span className="tv-stage-toggles">
+                    <TvLengthButton
+                      maxMinutes={defaultDrawSettings.runtimeMaxMinutes}
+                      isOverridden={isTvOverridden("runtimeMaxMinutes")}
+                      onChange={setTvSetting}
+                    />
+                    <TvTheaterToggle
+                      enabled={Boolean(defaultDrawSettings.theaterModeEnabled)}
+                      previewCount={theaterTrailerCount}
+                      isOverridden={isTvOverridden("theaterModeEnabled")}
+                      isCountOverridden={isTvOverridden("theaterTrailerCount")}
+                      onToggle={setTvSetting}
+                    />
+                  </span>
                 )}
               </div>
 
