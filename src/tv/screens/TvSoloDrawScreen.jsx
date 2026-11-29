@@ -42,6 +42,7 @@ import TvBrand from "../components/TvBrand";
 import TvSoloScopeSheet from "../components/TvSoloScopeSheet";
 import { TvRevealScreen } from "../components/TvDrawExperience";
 import TvTheaterPreroll from "../components/TvTheaterPreroll";
+import TvLengthButton from "../components/TvLengthButton";
 import TvTheaterToggle from "../components/TvTheaterToggle";
 import TheaterCurtains, { TheaterRevealCurtains } from "../../components/TheaterCurtains";
 import useProviderLaunchError from "../hooks/useProviderLaunchError";
@@ -702,19 +703,26 @@ export default function TvSoloDrawScreen({ userId }) {
             )}
 
             {!isPreferencesLoading && (
-              <TvTheaterToggle
-                enabled={isTheaterModeEnabled}
-                previewCount={theaterTrailerCount}
-                isOverridden={Object.prototype.hasOwnProperty.call(
-                  overriddenSettings,
-                  "theaterModeEnabled"
-                )}
-                isCountOverridden={Object.prototype.hasOwnProperty.call(
-                  overriddenSettings,
-                  "theaterTrailerCount"
-                )}
-                onToggle={setTvSetting}
-              />
+              <span className="tv-stage-toggles">
+                <TvLengthButton
+                  maxMinutes={settings.runtimeMaxMinutes}
+                  isOverridden={Object.prototype.hasOwnProperty.call(overriddenSettings, "runtimeMaxMinutes")}
+                  onChange={setTvSetting}
+                />
+                <TvTheaterToggle
+                  enabled={isTheaterModeEnabled}
+                  previewCount={theaterTrailerCount}
+                  isOverridden={Object.prototype.hasOwnProperty.call(
+                    overriddenSettings,
+                    "theaterModeEnabled"
+                  )}
+                  isCountOverridden={Object.prototype.hasOwnProperty.call(
+                    overriddenSettings,
+                    "theaterTrailerCount"
+                  )}
+                  onToggle={setTvSetting}
+                />
+              </span>
             )}
             {!areTvSettingsPersisted && (
               <p className="tv-stage-warning" role="status">

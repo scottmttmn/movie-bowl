@@ -1,9 +1,10 @@
 /**
  * Builds the account/device filter view used by both TV draw surfaces.
  *
- * The television deliberately does not expose genre, rating, or runtime
- * controls. Those follow the account; the room-level streaming overrides are
- * already present in `settings` by the time this helper runs.
+ * The television deliberately does not expose genre or rating controls, and
+ * of length only the longest (TvLengthButton). Those follow the account; the
+ * room-level overrides are already present in `settings` by the time this
+ * helper runs.
  */
 export function getAvailableDrawGenres(movies) {
   return [

@@ -66,6 +66,19 @@ describe("deviceDrawSettings", () => {
     expect(readDeviceSettingsOverrides("user-1")).toEqual({ theaterModeEnabled: true });
   });
 
+  // The TV's length button has four positions, and a stored limit must be one
+  // of them: anything else came from somewhere with no control to undo it.
+  it("carries the longest length, and only as one of the TV button's steps", () => {
+    writeDeviceSettingsOverrides("user-1", { runtimeMaxMinutes: 150 });
+    expect(readDeviceSettingsOverrides("user-1")).toEqual({ runtimeMaxMinutes: 150 });
+    expect(mergeDeviceDrawSettings({ runtimeMaxMinutes: 500 }, { runtimeMaxMinutes: 150 }).runtimeMaxMinutes).toBe(150);
+
+    window.localStorage.setItem(KEY, JSON.stringify({ runtimeMaxMinutes: 135, runtimeMinMinutes: 60 }));
+    expect(readDeviceSettingsOverrides("user-1")).toEqual({});
+    window.localStorage.setItem(KEY, JSON.stringify({ runtimeMaxMinutes: "120" }));
+    expect(readDeviceSettingsOverrides("user-1")).toEqual({});
+  });
+
   // The count is a device setting with no account layer beneath it any more.
   // A profile edited before it moved onto the ticket still carries a number,
   // and a device that inherited it would be running on a value with no control
