@@ -3,6 +3,17 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
 import bowlImage from "../assets/movie-bowl.webp";
 
+// A home-screen app on iPhone or iPad cannot be signed in by the email's
+// link -- it opens Safari -- so there the screen asks only for the code.
+function isInstalledApp() {
+  try {
+    if (window.navigator.standalone === true) return true;
+    return Boolean(window.matchMedia?.("(display-mode: standalone)").matches);
+  } catch {
+    return false;
+  }
+}
+
 export default function LoginPage() {
   const { signIn, verifyEmailCode } = useAuth();
   const location = useLocation();
@@ -10,6 +21,7 @@ export default function LoginPage() {
   const [code, setCode] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
   const [codeError, setCodeError] = useState(null);
+  const [installedApp] = useState(isInstalledApp);
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -100,7 +112,9 @@ export default function LoginPage() {
         {sent ? (
           <form onSubmit={handleVerify} className="flex flex-col gap-3 text-left">
             <p className="status-success" role="status">
-              Check your email. Tap the link, or enter the code.
+              {installedApp
+                ? "Enter the code from your email."
+                : "Check your email. Tap the link, or enter the code."}
             </p>
             <input
               id="login-code"
@@ -144,7 +158,7 @@ export default function LoginPage() {
               disabled={isSubmitting}
               className="btn btn-primary disabled:opacity-50"
             >
-              {isSubmitting ? "Sending..." : "Send Magic Link"}
+              {isSubmitting ? "Sending..." : installedApp ? "Email me a code" : "Send Magic Link"}
             </button>
             {errorMessage && (
               <p className="status-error">{errorMessage}</p>

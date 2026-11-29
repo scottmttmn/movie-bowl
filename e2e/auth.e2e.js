@@ -12,7 +12,7 @@ test("a signed-out protected route redirects to login and can request a magic li
   await page.getByPlaceholder("Email").fill("smoke@example.com");
   await page.getByRole("button", { name: "Send Magic Link" }).click();
 
-  await expect(page.getByText("Check your email for a magic link.")).toBeVisible();
+  await expect(page.getByText("Check your email. Tap the link, or enter the code.")).toBeVisible();
   await expect
     .poll(() =>
       backend.requests.some(
@@ -23,4 +23,24 @@ test("a signed-out protected route redirects to login and can request a magic li
       )
     )
     .toBe(true);
+});
+
+test("the code from the sign-in email signs in where it was asked for", async ({ page, backend }) => {
+  backend.state.bowls.push({ id: "b1", name: "Friday Night", owner_id: "user-smoke", draw_access_mode: "all_members", draw_method: "person_first" });
+  backend.state.bowl_members.push({ id: "m1", bowl_id: "b1", user_id: "user-smoke", role: "Owner" });
+  await page.goto("/bowls");
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.getByPlaceholder("Email").fill("smoke@example.com");
+  await page.getByRole("button", { name: "Send Magic Link" }).click();
+  await page.getByPlaceholder("Code").fill("123456");
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page).toHaveURL(/\/bowls$/);
+  await expect(page.getByRole("heading", { name: "My Bowls" })).toBeVisible();
+  expect(
+    backend.requests.some(
+      (request) => request.pathname === "/auth/v1/verify" && request.body?.token === "123456" && request.body?.email === "smoke@example.com"
+    )
+  ).toBe(true);
 });

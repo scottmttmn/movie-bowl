@@ -117,6 +117,17 @@ describe("useAuth", () => {
       },
     });
 
+    let codeResult;
+    await act(async () => {
+      codeResult = await result.current.verifyEmailCode("next@example.com", "123456");
+    });
+    expect(mocks.supabase.auth.verifyOtp).toHaveBeenCalledWith({
+      email: "next@example.com",
+      token: "123456",
+      type: "email",
+    });
+    expect(codeResult).toEqual({ error: null });
+
     let pairingResult;
     await act(async () => {
       pairingResult = await result.current.completeTvPairing("hashed-token", "magiclink");

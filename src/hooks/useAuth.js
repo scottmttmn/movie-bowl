@@ -96,7 +96,7 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // Send magic link to user's email
+  // Email a sign-in link and code (the code needs {{ .Token }} in the template)
   const signIn = async (email, redirectTo = window.location.origin) => {
     return await supabase.auth.signInWithOtp({
       email,
