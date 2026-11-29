@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import TvLengthButton, { nextTvLength } from "../TvLengthButton";
+import TvLengthButton from "../TvLengthButton";
+import { nextTvLength } from "../../utils/tvLength";
 
 describe("TvLengthButton", () => {
   it("is the bare clock with no limit, and a press sets two hours", () => {
