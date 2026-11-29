@@ -602,11 +602,12 @@ test("TV Watch History opens details and applies the bounded return cleanup", as
   });
   await expect(drawButton).toBeFocused();
 
-  // Theater mode sits between the draw control and the strip, so down passes
-  // through it. Where it lands in the strip is geometry, not order: the switch
-  // is centred under the stage, so the card beneath it is not the first one.
+  // The length button and theater switch sit between the draw control and the
+  // strip, so down passes through that row. Where it lands in the strip is
+  // geometry, not order: the row is centred under the stage, so the card
+  // beneath it is not the first one.
   await drawButton.press("ArrowDown");
-  await expect(page.getByRole("switch", { name: /theater mode/i })).toBeFocused();
+  await expect(page.locator(".tv-stage-toggles :focus")).toHaveCount(1);
   await page.keyboard.press("ArrowDown");
   await expect(
     page.locator(".tv-recent-movie:focus")
