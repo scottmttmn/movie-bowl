@@ -73,6 +73,14 @@ describe("deviceDrawSettings", () => {
     expect(readDeviceSettingsOverrides("user-1")).toEqual({ runtimeMaxMinutes: 150 });
     expect(mergeDeviceDrawSettings({ runtimeMaxMinutes: 500 }, { runtimeMaxMinutes: 150 }).runtimeMaxMinutes).toBe(150);
 
+    // A TV limit under the account's shortest length gives way to the
+    // account's range rather than turning it upside down.
+    const tooShort = mergeDeviceDrawSettings(
+      { runtimeMinMinutes: 150, runtimeMaxMinutes: 500 },
+      { runtimeMaxMinutes: 120 }
+    );
+    expect(tooShort).toMatchObject({ runtimeMinMinutes: 150, runtimeMaxMinutes: 500 });
+
     window.localStorage.setItem(KEY, JSON.stringify({ runtimeMaxMinutes: 135, runtimeMinMinutes: 60 }));
     expect(readDeviceSettingsOverrides("user-1")).toEqual({});
     window.localStorage.setItem(KEY, JSON.stringify({ runtimeMaxMinutes: "120" }));

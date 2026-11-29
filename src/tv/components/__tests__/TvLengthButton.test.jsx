@@ -34,6 +34,20 @@ describe("TvLengthButton", () => {
     expect(nextTvLength(0)).toBe(120);
   });
 
+  it("skips steps under the account's shortest length, so the range never turns over", () => {
+    expect([500, 150, 180].map((max) => nextTvLength(max, 150))).toEqual([150, 180, 500]);
+    expect([500, 180].map((max) => nextTvLength(max, 180))).toEqual([180, 500]);
+    // Nothing on the button is long enough: it stays at Any.
+    expect(nextTvLength(500, 200)).toBe(500);
+  });
+
+  it("passes the shortest length through to the walk", () => {
+    const onChange = vi.fn();
+    render(<TvLengthButton maxMinutes={500} minMinutes={150} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Length, any, change" }));
+    expect(onChange).toHaveBeenCalledWith("runtimeMaxMinutes", 150);
+  });
+
   it("names a phone's in-between limit as it is", () => {
     render(<TvLengthButton maxMinutes={135} onChange={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Length up to 2 hr 15 min, change" })).toBeInTheDocument();

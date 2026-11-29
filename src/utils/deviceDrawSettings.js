@@ -157,13 +157,22 @@ export function mergeDeviceDrawSettings(
   // hand-edited reaches the draw -- and a device with no opinion of its own
   // lands on DEFAULT_THEATER_TRAILER_COUNT.
   const deviceOnly = { ...(surfaceDefaults || {}), ...(overrides || {}) };
+  const layered = {
+    ...(accountSettings || {}),
+    ...(surfaceDefaults || {}),
+    ...(overrides || {}),
+  };
+  // A TV limit shorter than the account's shortest length would hand the
+  // normalizer an upside-down range, which it fixes by swapping the ends:
+  // the draw would quietly let in films below the account's minimum. The
+  // account's range wins until the button is pressed again.
+  const accountMin = Number(accountSettings?.runtimeMinMinutes) || 0;
+  if (Object.prototype.hasOwnProperty.call(overrides || {}, "runtimeMaxMinutes") && overrides.runtimeMaxMinutes < accountMin) {
+    layered.runtimeMaxMinutes = accountSettings?.runtimeMaxMinutes;
+  }
 
   return {
-    ...normalizeDefaultDrawSettings({
-      ...(accountSettings || {}),
-      ...(surfaceDefaults || {}),
-      ...(overrides || {}),
-    }),
+    ...normalizeDefaultDrawSettings(layered),
     theaterTrailerCount: clampTheaterTrailerCount(deviceOnly.theaterTrailerCount),
   };
 }

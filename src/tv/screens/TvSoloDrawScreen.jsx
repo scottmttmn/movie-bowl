@@ -706,6 +706,7 @@ export default function TvSoloDrawScreen({ userId }) {
               <span className="tv-stage-toggles">
                 <TvLengthButton
                   maxMinutes={settings.runtimeMaxMinutes}
+                  minMinutes={settings.runtimeMinMinutes}
                   isOverridden={Object.prototype.hasOwnProperty.call(overriddenSettings, "runtimeMaxMinutes")}
                   onChange={setTvSetting}
                 />

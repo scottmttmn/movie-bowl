@@ -17,7 +17,7 @@ function ClockGlyph() {
  * Off, it is the bare clock, like the curtain switch beside it; on, it lights
  * and names the limit.
  */
-export default function TvLengthButton({ maxMinutes, isOverridden = false, onChange }) {
+export default function TvLengthButton({ maxMinutes, minMinutes = 0, isOverridden = false, onChange }) {
   const value = Number(maxMinutes);
   const isLimited = Number.isFinite(value) && value > 0 && value < RUNTIME_FILTER_MAX_MINUTES;
   const label = isLimited ? `Length up to ${describeTvLength(value)}` : "Length, any";
@@ -28,7 +28,7 @@ export default function TvLengthButton({ maxMinutes, isOverridden = false, onCha
       className="tv-theater-switch tv-length-button"
       data-on={isLimited ? "true" : undefined}
       data-tv-focusable
-      onClick={() => onChange("runtimeMaxMinutes", nextTvLength(value))}
+      onClick={() => onChange("runtimeMaxMinutes", nextTvLength(value, minMinutes))}
     >
       <ClockGlyph />
       {isLimited && <span className="tv-length-value">{describeTvLength(value)}</span>}

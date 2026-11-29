@@ -1411,6 +1411,7 @@ export default function TvTonightScreen({ userId }) {
                   <span className="tv-stage-toggles">
                     <TvLengthButton
                       maxMinutes={defaultDrawSettings.runtimeMaxMinutes}
+                      minMinutes={defaultDrawSettings.runtimeMinMinutes}
                       isOverridden={isTvOverridden("runtimeMaxMinutes")}
                       onChange={setTvSetting}
                     />
