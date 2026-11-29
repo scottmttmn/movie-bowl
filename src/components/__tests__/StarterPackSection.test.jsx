@@ -93,7 +93,9 @@ describe("StarterPackSection shelf", () => {
     });
     expect(await screen.findByRole("heading", { name: "Spielberg: The '80s" })).toBeInTheDocument();
     expect(screen.getByText("2 waiting in the bowl")).toBeInTheDocument();
-    expect(onSummaryChange).toHaveBeenLastCalledWith("Spielberg: The '80s");
+    // The summary is reported from an effect after the render that shows the
+    // heading, so on a slow runner it can land a tick later.
+    await waitFor(() => expect(onSummaryChange).toHaveBeenLastCalledWith("Spielberg: The '80s"));
   });
 
   it("puts every Best Picture winner of a decade in, and says so", async () => {

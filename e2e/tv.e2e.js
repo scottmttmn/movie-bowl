@@ -409,6 +409,47 @@ test("the remote can walk the preview count beside the theater switch", async ({
     .toEqual({ theaterModeEnabled: true, theaterTrailerCount: 4 });
 });
 
+test("the remote steps the length limit beside the theater switch", async ({ page, backend }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await backend.authenticate(page);
+  backend.state.bowls.push({
+    id: "bowl-tv-length", name: "Length TV", owner_id: "user-smoke",
+    draw_access_mode: "all_members", draw_method: "person_first",
+    created_at: "2026-08-21T12:00:00.000Z",
+  });
+  backend.state.bowl_members.push({
+    id: "member-tv-length", bowl_id: "bowl-tv-length", user_id: "user-smoke", role: "Owner",
+  });
+  backend.state.bowl_movies.push(...[100, 140, 170, 200].map((runtime, index) => ({
+    id: `movie-length-${index}`, bowl_id: "bowl-tv-length", tmdb_id: -(500 + index), title: `Length ${runtime}`,
+    added_by: "user-smoke", added_by_name: null, added_at: "2026-08-21T12:00:00.000Z",
+    drawn_at: null, genres: ["Drama"], runtime,
+  })));
+
+  await page.goto("/tv/bowl/bowl-tv-length");
+  const readout = page.locator(".tv-draw-readout .tv-draw-readout-stat strong").first();
+  await expect(readout).toHaveText("4");
+
+  const length = page.getByRole("button", { name: "Length, any, change" });
+  await length.focus();
+  await length.press("Enter");
+  await expect(page.getByRole("button", { name: "Length up to 2 hr, change, set on this TV" })).toBeFocused();
+  await expect(readout).toHaveText("1");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Length up to 3 hr, change, set on this TV" })).toBeFocused();
+  await expect(readout).toHaveText("3");
+
+  // Right of it is the curtain switch, so the pair reads as one row.
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("switch", { name: /theater mode/i })).toBeFocused();
+
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("movie-bowl:tv:draw-settings:user-smoke"))))
+    .toEqual({ runtimeMaxMinutes: 180 });
+});
+
 // This app's focus ring is an outer box-shadow, and the old ticket's mask once
 // clipped it away entirely. The curtain switch has no mask, and this keeps it
 // that way.
@@ -561,11 +602,12 @@ test("TV Watch History opens details and applies the bounded return cleanup", as
   });
   await expect(drawButton).toBeFocused();
 
-  // Theater mode sits between the draw control and the strip, so down passes
-  // through it. Where it lands in the strip is geometry, not order: the switch
-  // is centred under the stage, so the card beneath it is not the first one.
+  // The length button and theater switch sit between the draw control and the
+  // strip, so down passes through that row. Where it lands in the strip is
+  // geometry, not order: the row is centred under the stage, so the card
+  // beneath it is not the first one.
   await drawButton.press("ArrowDown");
-  await expect(page.getByRole("switch", { name: /theater mode/i })).toBeFocused();
+  await expect(page.locator(".tv-stage-toggles :focus")).toHaveCount(1);
   await page.keyboard.press("ArrowDown");
   await expect(
     page.locator(".tv-recent-movie:focus")

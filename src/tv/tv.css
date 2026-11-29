@@ -615,7 +615,7 @@ html.tv-root {
   color: #fda4af;
 }
 
-.tv-solo-action .tv-theater-toggle {
+.tv-solo-action .tv-stage-toggles {
   margin-top: 1.25rem;
 }
 
@@ -2647,5 +2647,18 @@ html.tv-root {
 
 /* "Don't ask again" on one line, like every other TV button's label. */
 .tv-whos-here-skip {
+  white-space: nowrap;
+}
+
+/* Length and theater side by side under the readout: two pills, one row. */
+.tv-stage-toggles {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.tv-length-value {
+  font-size: 1.5rem;
+  font-weight: 700;
   white-space: nowrap;
 }
