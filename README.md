@@ -408,7 +408,13 @@ column turns one typo into a phantom metric that reads as zero usage forever.
 
 ### Auth email delivery
 
-- The app uses Supabase magic-link auth
+- The app uses Supabase email auth: one email carries both a link and a code
+  (`{{ .Token }}`), and the login screen takes either. The code is what signs
+  in a home-screen app: an iPhone or iPad opens the link in Safari, which keeps
+  a separate session, so an installed app shows only the code field. Both the
+  "Magic Link" and "Confirm signup" templates (Supabase Auth → Emails) must
+  include `{{ .Token }}`, in staging and production, or that screen asks for a
+  code nobody received
 - Televisions use `/activate-tv` for QR pairing while phones and ordinary web
   browsers retain the magic-link flow
 - TV pairing is handled by `POST /api/tv-pairing/start`,
