@@ -59,7 +59,10 @@ export function getModelProviders(env = process.env, { purpose = "search" } = {}
       model: purpose === "help"
         ? env.GROQ_HELP_MODEL || GROQ_MODELS.help
         : env.GROQ_MODEL || GROQ_MODELS.search,
-      jsonMode: true,
+      // Groq's JSON mode rejected about one in six of 20B's help answers as
+      // empty (json_validate_failed); asked plainly, the reply is read the
+      // way Cloudflare's is.
+      jsonMode: purpose !== "help",
       maxTokens: 2000,
       extra: { reasoning_effort: env.GROQ_REASONING_EFFORT || "low", include_reasoning: false },
     });

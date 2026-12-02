@@ -114,6 +114,8 @@ describe("described search: reading the description", () => {
     const env = { GROQ_API_KEY: "g", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_AI_TOKEN: "t" };
     expect(getModelProviders(env)[0].model).toBe("openai/gpt-oss-120b");
     expect(getModelProviders(env, { purpose: "help" })[0].model).toBe("openai/gpt-oss-20b");
+    expect(getModelProviders(env, { purpose: "help" })[0].jsonMode).toBe(false);
+    expect(getModelProviders(env)[0].jsonMode).toBe(true);
     expect(getModelProviders({ ...env, GROQ_HELP_MODEL: "x", GROQ_MODEL: "y" }, { purpose: "help" })[0].model).toBe("x");
     expect(getModelProviders({ ...env, GROQ_HELP_MODEL: "x", GROQ_MODEL: "y" })[0].model).toBe("y");
     // Cloudflare's is one model whichever asks.
