@@ -70,8 +70,8 @@ describe("useTvBowls", () => {
     }
   });
 
-  it("leaves restaurant bowls off the television, even when the account context fails", async () => {
-    mocks.state.kindRows = [{ id: "family", kind: "movies" }, { id: "friends", kind: "restaurants" }];
+  it("leaves anything bowls off the television, even when the account context fails", async () => {
+    mocks.state.kindRows = [{ id: "family", kind: "movies" }, { id: "friends", kind: "anything" }];
     for (const context of [
       () => { mocks.state.homeResult = { data: { default_bowl_id: "family", bowls: [] }, error: null }; },
       () => { mocks.state.homeThrows = true; },
@@ -85,7 +85,7 @@ describe("useTvBowls", () => {
     }
   });
 
-  // Without the kinds the list cannot tell a restaurant bowl from a movie one.
+  // Without the kinds the list cannot tell an anything bowl from a movie one.
   it("fails the list rather than guess when the kinds cannot be read", async () => {
     mocks.state.kindError = { message: "denied" };
     const { result } = renderHook(() => useTvBowls("user-1"));

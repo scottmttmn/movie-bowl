@@ -4,7 +4,7 @@ import { getDrawMethod } from "../utils/drawMethods";
 import FilmStripGlyph from "./FilmStripGlyph";
 import { useBowlKind } from "../context/BowlKindContext";
 import BowlCountGlyph from "./BowlCountGlyph";
-import { countSlips, inBowlWords, isSlipKind } from "../utils/restaurants";
+import { countSlips, inBowlWords, isSlipKind } from "../utils/slips";
 import PeopleGlyph from "./PeopleGlyph";
 import DrawMethodMark from "./DrawMethodMark";
 

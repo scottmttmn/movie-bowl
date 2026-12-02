@@ -68,8 +68,8 @@ describe("useTvBowlAccess", () => {
     expect(result.current.bowlMeta.memberCount).toBeNull();
   });
 
-  it("will not open a restaurant bowl a link still names", async () => {
-    mocks.state.kind = "restaurants";
+  it("will not open an anything bowl a link still names", async () => {
+    mocks.state.kind = "anything";
 
     const { result } = renderHook(() => useTvBowlAccess("bowl-1", "user-1"));
 

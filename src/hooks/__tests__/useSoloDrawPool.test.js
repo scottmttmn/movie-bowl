@@ -112,11 +112,11 @@ describe("useSoloDrawPool", () => {
     expect(result.current.bowlIds).toEqual(["bowl-1"]);
   });
 
-  it("leaves a restaurant bowl's slips out of the pool", async () => {
-    mocks.state.movieRows = [row("m1", "bowl-1"), row("r1", "bowl-eats", { tmdb_id: null, cuisine: "Pizza" })];
+  it("leaves an anything bowl's slips out of the pool", async () => {
+    mocks.state.movieRows = [row("m1", "bowl-1"), row("r1", "bowl-ideas", { tmdb_id: null, cuisine: "Out" })];
     mocks.state.bowlRows = [
       { id: "bowl-1", name: "First Bowl", kind: "movies" },
-      { id: "bowl-eats", name: "Date Night Eats", kind: "restaurants" },
+      { id: "bowl-ideas", name: "Date Ideas", kind: "anything" },
     ];
 
     const { result } = renderHook(() => useSoloDrawPool("user-1"));

@@ -37,14 +37,14 @@ test("a question with no answer goes to Scott as feedback in one tap", async ({ 
 
   await page.getByRole("button", { name: "Help", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Help" });
-  await panel.getByRole("textbox", { name: "Question" }).fill("can it pick a restaurant");
+  await panel.getByRole("textbox", { name: "Question" }).fill("can it order the pizza for me");
   await panel.getByRole("button", { name: "Ask" }).click();
   await expect(panel.getByText("No answer for that.")).toBeVisible();
   await panel.getByRole("button", { name: "Send as feedback" }).click();
 
   await expect(panel.getByText("Sent")).toBeVisible();
-  expect(backend.state.helpQuestions).toEqual(["can it pick a restaurant"]);
+  expect(backend.state.helpQuestions).toEqual(["can it order the pizza for me"]);
   expect(backend.state.feedbackReports).toEqual([
-    expect.objectContaining({ message: "can it pick a restaurant", page: `/bowl/${BOWL.id}` }),
+    expect.objectContaining({ message: "can it order the pizza for me", page: `/bowl/${BOWL.id}` }),
   ]);
 });

@@ -2,7 +2,7 @@ import BowlArt from "./BowlArt";
 import BowlCountGlyph from "./BowlCountGlyph";
 import HomeGlyph from "./HomeGlyph";
 import PeopleGlyph from "./PeopleGlyph";
-import { inBowlWords } from "../utils/restaurants";
+import { inBowlWords } from "../utils/slips";
 
 // One row per bowl: the bowl, its name, and two counts drawn as icons -- a
 // film strip for titles left to draw, people for members -- with a chevron

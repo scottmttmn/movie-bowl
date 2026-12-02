@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import useBowlTags from "../hooks/useBowlTags";
 import { MAX_MOVIE_NOTE_LENGTH } from "../utils/movieNote";
-import { MAX_CUISINE_LENGTH, MAX_RESTAURANT_NAME_LENGTH, normalizeCuisine, normalizeSlipLink } from "../utils/restaurants";
+import { MAX_SLIP_NAME_LENGTH, MAX_TAG_LENGTH, normalizeSlipLink, normalizeTag } from "../utils/slips";
 
 // The slip for a bowl that holds anything: what it is, one tag from the
 // bowl's own or a new one, an optional link, and why it is in the bowl.
@@ -28,7 +28,7 @@ export default function AnythingAddForm({
   const [note, setNote] = useState("");
   const id = useId();
   const tags = [...new Set([...savedTags, ...madeTags])].sort((a, b) => a.localeCompare(b));
-  const chosenTag = newTag !== null ? normalizeCuisine(newTag) : tag;
+  const chosenTag = newTag !== null ? normalizeTag(newTag) : tag;
   const trimmedLink = link.trim();
   const linkInvalid = Boolean(trimmedLink) && !normalizeSlipLink(trimmedLink);
   const canSubmit = Boolean(name.trim()) && !linkInvalid && !disabled && !pending;
@@ -74,7 +74,7 @@ export default function AnythingAddForm({
           className="input-field w-full"
           placeholder="Pottery class"
           autoComplete="off"
-          maxLength={MAX_RESTAURANT_NAME_LENGTH}
+          maxLength={MAX_SLIP_NAME_LENGTH}
           value={name}
           disabled={disabled}
           onChange={(event) => changed(setName)(event.target.value)}
@@ -118,7 +118,7 @@ export default function AnythingAddForm({
             autoFocus
             className="w-32 rounded-full border border-violet-400 bg-slate-900 px-3 py-1.5 text-sm text-slate-100"
             aria-label="New tag"
-            maxLength={MAX_CUISINE_LENGTH}
+            maxLength={MAX_TAG_LENGTH}
             value={newTag}
             disabled={disabled}
             onChange={(event) => changed(setNewTag)(event.target.value)}

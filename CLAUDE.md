@@ -132,9 +132,9 @@ output/designs/      design specs and roadmaps for shipped + planned features
 
 Vercel Hobby allows 12 functions per deployment, and this app uses all 12.
 `vercel.json` rewrites account deletion, provider-link lookups,
-filter-metadata warmups, starter-pack candidates, starter-pack photos, departure lookups,
-feedback, restaurant search, restaurant details and restaurant hours to `api/movie-cache.js`, which dispatches to their authorized handlers
-in `_lib/`. Preserve all ten public URLs when changing that shared entry point.
+filter-metadata warmups, starter-pack candidates, starter-pack photos, departure lookups
+and feedback to `api/movie-cache.js`, which dispatches to their authorized handlers
+in `_lib/`. Preserve all seven public URLs when changing that shared entry point.
 
 ### Layer rules
 
@@ -326,13 +326,9 @@ row (bowl activity) plus one `user_watch_events` row per participant (personal
 history that survives leaving or deleting the bowl). Returning a movie to the
 bowl sets `returned_at` on the draw event; it never deletes the fact of the draw.
 
-Returning is a two-hour undo, refused by `return_bowl_draw_to_bowl` after that,
-except that a restaurant drawn ahead for a day (the Open filter on Tonight or
-a picked day) stays returnable until that day ends: the drawer's phone sets
-`bowl_draw_events.return_until` through `set_bowl_draw_return_window` right
-after the draw, which only ever lengthens the window. Returning means the
-group did not watch the pick — so every permitted return also deletes the
-personal history rows the draw generated. Every surface reads active
+Returning is a two-hour undo, refused by `return_bowl_draw_to_bowl` after that.
+Returning means the group did not watch the pick — so every permitted return
+also deletes the personal history rows the draw generated. Every surface reads active
 draws only; a returned draw leaves the bowl's watched list everywhere. Do not
 reintroduce a returned-inclusive collection: a returned draw inserts a fresh
 `bowl_movies` row with no link back to the event, so nothing can tell whether
@@ -386,7 +382,7 @@ because they are the atomic/permission-checked path:
 `get_my_invite_sender_directory`, `accept_bowl_invite`,
 `create_bowl_invites`, `revoke_bowl_invite`, `draw_bowl_movie`,
 `draw_bowl_movie_by_rotation`, `get_bowl_rotation_queue`, `return_bowl_draw_to_bowl`,
-`set_bowl_draw_return_window`, `leave_away_members_out_of_draw`,
+`leave_away_members_out_of_draw`,
 `remove_bowl_draw_from_history`,
 `save_bowl_draw_access`, `save_bowl_draw_method`, `create_owned_bowl`,
 `transfer_owned_bowl`, `delete_owned_bowl`, `set_own_bowl_movie_pin`,
@@ -411,20 +407,20 @@ of a batch, and the accept-versus-revoke race. The client never inserts a
 to decline. `useSentInvitations` holds one request id across retries so a resend
 after a timeout replays the batch instead of creating a second live invitation.
 
-A bowl has a `kind`, `movies`, `restaurants` or `anything`, fixed at
-creation. The last two are paper slips (`isSlipKind`): `bowl_movies` rows
-that never carry a TMDB id, whose draws write no personal watch history.
-Restaurant slips carry a `cuisine` and an optional Google `place_id`
-(`output/designs/restaurant-bowls.md`); creating one is offered only to
-accounts with `profiles.restaurant_bowls_enabled` on. Anything bowls are
-offered to everyone (`output/designs/anything-bowls.md`): the bowl wears an
-emoji (`bowls.emoji`), and each slip a tag, stored in `cuisine`, and an
-optional web `link`, which becomes the drawn slip's one button. Restaurant
-bowls are to be folded into anything bowls, and Google Places retired with
-them. `get_my_bowl_context` reports each bowl's `kind` and `emoji`. The bowl
-page provides both through `BowlKindContext`, and the cards, strips and stat
-line read them there; anything outside a bowl page is a movie surface.
-The television and solo draw leave both slip kinds out.
+A bowl has a `kind`, `movies` or `anything`, fixed at creation. An anything
+bowl's slips (`isSlipKind`) are `bowl_movies` rows that never carry a TMDB id,
+whose draws write no personal watch history
+(`output/designs/anything-bowls.md`). The bowl wears an emoji
+(`bowls.emoji`), and each slip a tag, stored in `cuisine`, and an optional web
+`link`, which becomes the drawn slip's one button: Directions for a Maps link,
+the site's name otherwise. Restaurant bowls, with Google Places search, hours
+and details, were folded into anything bowls in December 2026: each became an
+anything bowl wearing the plate, its cuisines its tags and every restaurant a
+Maps link. Do not bring back a paid lookup for one kind of slip.
+`get_my_bowl_context` reports each bowl's `kind` and `emoji`. The bowl page
+provides both through `BowlKindContext`, and the cards, strips and stat line
+read them there; anything outside a bowl page is a movie surface. The
+television and solo draw leave anything bowls out.
 
 Custom (non-TMDB) movies carry a **negative synthetic `tmdb_id`** so that
 NOT NULL deployments still accept them. Any code that hits TMDB must filter for
@@ -701,38 +697,6 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   returned, because the report is already saved. The sheet sends what it says
   it sends -- the page path, never its query, and the device -- and the TV
   shows a QR code to `/bowls?feedback=tv` instead of a keyboard.
-- `api/places/search` (through `movie-cache`) is the restaurant add sheet's
-  search: signed-in only, one Google Places Autocomplete (New) call per
-  request with `GOOGLE_PLACES_API_KEY`, biased toward the caller through
-  Vercel's IP location headers. It returns the place id, name, short street
-  and a cuisine read from Google's types; only the place id is ever stored.
-  Without the key, or when Google fails, it answers `available: false` and
-  the sheet adds by name. Google's console caps Autocomplete per day; set that
-  quota rather than counting here.
-- `api/places/details` (through `movie-cache`) fills the drawn restaurant's
-  sheet: open now, Reserve (only where Google says it takes reservations),
-  Website and Call. Only the drawn pick asks, never
-  a slip opened from a list. Google bills these per month and its console
-  caps per day, so `begin_place_details_fetch` checks the caller can see that
-  place in that restaurant bowl and reserves one request against a monthly
-  budget before each call (`PLACE_DETAILS_MONTHLY_BUDGET`, default and ceiling
-  900 in Production, 100 elsewhere). Nothing Google returns is stored. There
-  are no Google photos anywhere, by decision: they cannot be kept, so showing
-  them on every slip would pay on every view, and the `photo` budget line the
-  function still accepts is unused.
-- `api/places/hours` (through `movie-cache`) answers the restaurant filter
-  sheet's Open filter: the opening hours of up to forty of a bowl's undrawn
-  slips in one batch, asked only once someone picks Now, Tonight or a day and
-  time. `begin_place_hours_fetch` checks the caller can see the bowl, keeps the
-  batch to places the bowl holds, and reserves one request each against the
-  hours' own monthly budget (`PLACE_HOURS_MONTHLY_BUDGET`, default and ceiling
-  900 in Production, 100 elsewhere). The field mask is hours alone on
-  purpose: Google bills that on a different free line from the drawn sheet's
-  request, and one field from that sheet's list would move it. The page holds
-  an answer in memory for thirty minutes (`usePlaceHours`) and never stores
-  it. The choice is not remembered between visits, so an idle bowl spends
-  nothing. A place without an answer -- added by name, no hours at Google, the
-  budget spent -- stays in the draw.
 - `api/add-links/*` and `api/invites/send.js` use the service-role client from
   `api/_lib/supabaseAdmin.js`. This key bypasses RLS — every route using it must
   do its own authorization, and none of it may ever reach a `VITE_` variable.

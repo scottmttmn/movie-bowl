@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { BOWL_MOVIE_FIELDS } from "../lib/addBowlMovie";
 import { getSoloScopeCounts } from "../utils/soloDrawSelection";
-import { isSlipKind } from "../utils/restaurants";
+import { isSlipKind } from "../utils/slips";
 
 const LOAD_ERROR = "Could not load your movies. Please try again.";
 
@@ -62,7 +62,7 @@ export default function useSoloDrawPool(userId, { enabled = true } = {}) {
           .in("id", bowlIds);
 
         if (bowlsError) throw bowlsError;
-        // Solo draw picks a movie to watch; a restaurant or anything bowl's
+        // Solo draw picks a movie to watch; an anything bowl's
         // slips are not part of that pool, and every row outside these bowls
         // is dropped below.
         bowlRows = (data || []).filter((bowl) => !isSlipKind(bowl.kind));

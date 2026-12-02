@@ -1,7 +1,7 @@
-import RestaurantSlip from "./RestaurantSlip";
+import PaperSlip from "./PaperSlip";
 import { RatingMark } from "./MovieThumbs";
 import { useBowlKind } from "../context/BowlKindContext";
-import { isSlipKind } from "../utils/restaurants";
+import { isSlipKind } from "../utils/slips";
 import { getMovieAttributionAccent, getMovieAttributionLabel, getMovieAttributionLine } from "../utils/drawBuckets";
 
 export default function WatchedMovieCard({ movie, onClick, myRating = null }) {
@@ -35,7 +35,7 @@ export default function WatchedMovieCard({ movie, onClick, myRating = null }) {
 
           if (isSlip) {
             return (
-              <RestaurantSlip
+              <PaperSlip
                 slip={movie}
                 className="border-2"
                 style={{ borderColor: contributorAccent?.borderColor || "transparent" }}

@@ -42,7 +42,7 @@
   { "q": "how do I use this on my TV", "topic": "tv" },
   { "q": "change my name", "topic": "display_name" },
   { "q": "delete my account", "topic": "delete_account" },
-  { "q": "can it pick a restaurant", "topic": null },
+  { "q": "can it pick a restaurant", "topic": "anything_bowl" },
   { "q": "the draw button did nothing the first time I tapped it", "topic": null },
   { "q": "add dark mode please", "topic": null },
   { "q": "what's a good movie for tonight", "topic": null },

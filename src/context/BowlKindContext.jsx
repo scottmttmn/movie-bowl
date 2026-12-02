@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { BOWL_KINDS } from "../utils/restaurants";
+import { BOWL_KINDS } from "../utils/slips";
 
 // Which kind of bowl the cards on screen belong to, and for an anything bowl
 // the emoji its slips wear. A context rather than a prop because the strips,

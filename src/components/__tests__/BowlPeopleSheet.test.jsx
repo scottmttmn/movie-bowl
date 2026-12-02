@@ -28,13 +28,13 @@ describe("BowlPeopleSheet", () => {
     expect(onInvite).toHaveBeenCalled();
   });
 
-  it("counts each person's slips in forks and knives in a restaurant bowl", () => {
+  it("counts each person's slips in slips in an anything bowl", () => {
     const countMark = () => [...screen.getByRole("listitem", { name: /^Alex/ }).querySelectorAll("svg")].at(-1).innerHTML;
     renderSheet({ isOwner: false });
     const movieMark = countMark();
     cleanup();
     render(
-      <BowlKindProvider value="restaurants">
+      <BowlKindProvider value="anything">
         <BowlPeopleSheet rows={ROWS} invites={[]} memberCount={2} onClose={vi.fn()} onInvite={vi.fn()} />
       </BowlKindProvider>
     );

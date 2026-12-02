@@ -118,7 +118,7 @@ describe("CreateBowlModal", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("offers movies and anything to everyone, and restaurants only to an account with them on", () => {
+  it("offers movies and anything, and no restaurants", () => {
     const props = {
       isOpen: true,
       bowlName: "",
@@ -129,17 +129,13 @@ describe("CreateBowlModal", () => {
       onClose: vi.fn(),
     };
     const onChangeKind = vi.fn();
-    const { rerender } = render(<CreateBowlModal {...props} kind="movies" onChangeKind={onChangeKind} />);
+    render(<CreateBowlModal {...props} kind="movies" onChangeKind={onChangeKind} />);
     expect(screen.getByRole("radio", { name: "Movies" })).toHaveAttribute("aria-checked", "true");
     expect(screen.queryByRole("radio", { name: "Restaurants" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Anything" }));
     expect(onChangeKind).toHaveBeenCalledWith("anything");
     // The emoji only matters once the bowl is an anything bowl.
     expect(screen.queryByRole("radiogroup", { name: "Bowl emoji" })).not.toBeInTheDocument();
-
-    rerender(<CreateBowlModal {...props} offerKinds kind="movies" onChangeKind={onChangeKind} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Restaurants" }));
-    expect(onChangeKind).toHaveBeenCalledWith("restaurants");
   });
 
   it("lets an anything bowl pick its emoji", () => {

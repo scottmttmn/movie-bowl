@@ -156,7 +156,7 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
       const remainingRequest = supabase
         .from("bowl_movies")
         .select(
-          "id, bowl_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, is_pinned, added_by, added_by_name, starter_pack, claimed_from_starter_pack, claimed_from_starter_pack_name, added_at, drawn_at, drawn_by, snapshot_at, cuisine, place_id, link"
+          "id, bowl_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, is_pinned, added_by, added_by_name, starter_pack, claimed_from_starter_pack, claimed_from_starter_pack_name, added_at, drawn_at, drawn_by, snapshot_at, cuisine, link"
         )
         .eq("bowl_id", bowlId)
         .is("drawn_at", null)
@@ -171,7 +171,7 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
         supabase
           .from("bowl_draw_events")
           .select(
-            "id, bowl_id, source_bowl_movie_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, added_by, added_by_name, starter_pack, drawn_at, drawn_by, snapshot_at, returned_at, returned_by, cuisine, place_id, link, return_until"
+            "id, bowl_id, source_bowl_movie_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, added_by, added_by_name, starter_pack, drawn_at, drawn_by, snapshot_at, returned_at, returned_by, cuisine, link"
           )
           .eq("bowl_id", bowlId)
           .is("returned_at", null)
@@ -340,7 +340,7 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
       ratingFilter: options.ratingFilter,
       genreFilter: options.genreFilter,
       runtimeFilter: options.runtimeFilter,
-      restaurantFilter: options.restaurantFilter,
+      tagFilter: options.tagFilter,
       fetchProviders,
       fetchMovieDetails: filterMetadataFetchers.fetchMovieDetails,
       fetchFilterMetadata: filterMetadataFetchers.fetchFilterMetadata,
@@ -452,26 +452,11 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
     if (!selected) return null;
     const drawn = selected.movie;
 
-    // A restaurant drawn ahead for a day can be put back until that day
-    // ends. The draw is already saved; if this fails it simply keeps the
-    // ordinary two hours, so the failure is logged and not shown.
-    if (options.returnUntil) {
-      try {
-        const { error } = await supabase.rpc("set_bowl_draw_return_window", {
-          p_bowl_movie_id: drawn.id,
-          p_until: new Date(options.returnUntil).toISOString(),
-        });
-        if (error) console.error("[useBowl] Failed to keep the draw returnable", error);
-      } catch (error) {
-        console.error("[useBowl] Failed to keep the draw returnable", error);
-      }
-    }
-
     // Members marked away were not there to watch it: the draw gave them a
     // history row like everyone else, and this takes theirs back out. The draw
     // is already saved; if this fails they keep the entry, which they can
     // delete themselves, so the failure is logged and not shown. (A
-    // restaurant draw writes no history, so there it finds nothing to take.)
+    // slip draw writes no history, so there it finds nothing to take.)
     const awayUserIds = (options.awayKeys || [])
       .filter((key) => typeof key === "string" && key.startsWith("user:"))
       .map((key) => key.slice("user:".length));

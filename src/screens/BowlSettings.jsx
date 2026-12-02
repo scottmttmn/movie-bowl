@@ -17,7 +17,7 @@ import {
   normalizeDrawMethod,
 } from "../utils/drawMethods";
 import { getDisplayInitial, getProfileDisplayName } from "../utils/profileIdentity";
-import { inBowlWords, isSlipKind, normalizeBowlKind } from "../utils/restaurants";
+import { inBowlWords, isSlipKind, normalizeBowlKind } from "../utils/slips";
 
 const DRAW_ACCESS_MODE_ALL = "all_members";
 const DRAW_ACCESS_MODE_SELECTED = "selected_members";

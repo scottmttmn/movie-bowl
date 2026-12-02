@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { bowlCreationService, createBowlResult, UNKNOWN_CREATE_MESSAGE } from "../lib/createBowl";
 import { MAX_BOWLS_PER_USER } from "../utils/appLimits";
-import { DEFAULT_ANYTHING_EMOJI } from "../utils/restaurants";
+import { DEFAULT_ANYTHING_EMOJI } from "../utils/slips";
 
 export default function useCreateBowl({
   ownedBowlCount,

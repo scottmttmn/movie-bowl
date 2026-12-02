@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useBowlKind } from "../context/BowlKindContext";
-import { inBowlWords } from "../utils/restaurants";
+import { inBowlWords } from "../utils/slips";
 
 export const HOLD_TO_DRAW_MS = 1000;
 // Anything shorter is a tap, not an abandoned hold.

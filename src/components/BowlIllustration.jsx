@@ -1,16 +1,13 @@
 import movieBowlImage from "../assets/movie-bowl.webp";
-import restaurantBowlImage from "../assets/restaurant-bowl.webp";
 import { useBowlKind } from "../context/BowlKindContext";
 import anythingBowlImage from "../assets/anything-bowl.webp";
-import { isAnythingKind, isRestaurantKind } from "../utils/restaurants";
+import { isSlipKind } from "../utils/slips";
 
 // holdState comes from HoldToDrawButton: "holding" rattles the bowl harder as
 // the fill grows, "tap" gives it one wobble.
 export default function BowlIllustration({ className = "", drawTitle = "", isDrawing = false, holdState = "idle" }) {
-  // A restaurant bowl is the teal bowl here too, as it is in every list, and
-  // an anything bowl the violet one.
-  const kind = useBowlKind();
-  const bowlImage = isAnythingKind(kind) ? anythingBowlImage : isRestaurantKind(kind) ? restaurantBowlImage : movieBowlImage;
+  // An anything bowl is the violet bowl here too, as it is in every list.
+  const bowlImage = isSlipKind(useBowlKind()) ? anythingBowlImage : movieBowlImage;
   const holdClass = holdState === "holding" ? "is-holding" : holdState === "tap" ? "is-nudged" : "";
   return (
     <div

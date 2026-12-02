@@ -1,9 +1,8 @@
 import FilmStripGlyph from "./FilmStripGlyph";
 import BowlArt from "./BowlArt";
 import BowlEmoji from "./BowlEmoji";
-import ForkKnifeGlyph from "./ForkKnifeGlyph";
 import SlipGlyph from "./SlipGlyph";
-import { ANYTHING_EMOJI } from "../utils/restaurants";
+import { ANYTHING_EMOJI } from "../utils/slips";
 
 export default function CreateBowlModal({
   isOpen,
@@ -15,9 +14,6 @@ export default function CreateBowlModal({
   onClose,
   isCreating = false,
   errorMessage = null,
-  // Restaurants are offered only to accounts that turned them on in Settings;
-  // anything bowls to everyone.
-  offerKinds = false,
   kind = "movies",
   onChangeKind,
   emoji = ANYTHING_EMOJI[0],
@@ -26,7 +22,6 @@ export default function CreateBowlModal({
   if (!isOpen) return null;
   const kinds = [
     { value: "movies", label: "Movies", glyph: <FilmStripGlyph className="h-4 w-4" /> },
-    ...(offerKinds ? [{ value: "restaurants", label: "Restaurants", glyph: <ForkKnifeGlyph className="h-4 w-4" /> }] : []),
     { value: "anything", label: "Anything", glyph: <SlipGlyph className="h-4 w-4" /> },
   ];
 

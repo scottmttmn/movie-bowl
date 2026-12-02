@@ -1042,8 +1042,8 @@ describe("BowlSettings integration", () => {
     expect(screen.getByRole("status")).toHaveTextContent("All changes saved");
   });
 
-  it("leaves the movie-only sections out of a restaurant bowl", async () => {
-    mocks.state.bowl = { id: "bowl-1", name: "Date Night Eats", owner_id: "owner-1", kind: "restaurants" };
+  it("leaves the movie-only sections out of an anything bowl", async () => {
+    mocks.state.bowl = { id: "bowl-1", name: "Date Ideas", owner_id: "owner-1", kind: "anything" };
 
     renderSettings();
 

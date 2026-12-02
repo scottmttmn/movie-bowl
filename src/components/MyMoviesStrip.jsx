@@ -5,7 +5,7 @@ import StarterPackMark from "./StarterPackMark";
 import { MY_MOVIE_ELIGIBILITY_STATUS } from "../hooks/useMyMovieEligibility";
 import { DEFAULT_DRAW_METHOD, getDrawMethod } from "../utils/drawMethods";
 import { useBowlKind } from "../context/BowlKindContext";
-import { inBowlWords } from "../utils/restaurants";
+import { inBowlWords } from "../utils/slips";
 
 export default function MyMoviesStrip({
   movies,
