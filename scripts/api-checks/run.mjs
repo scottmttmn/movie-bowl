@@ -7,7 +7,8 @@
 //
 // Takes TMDB_READ_ACCESS_TOKEN, GROQ_API_KEY, CLOUDFLARE_ACCOUNT_ID,
 // CLOUDFLARE_AI_TOKEN, RESEND_API_KEY, STAGING_SUPABASE_URL,
-// STAGING_SUPABASE_ANON_KEY and WATCHMODE_API_KEY, and for the weekly checks
+// STAGING_SUPABASE_ANON_KEY, WATCHMODE_API_KEY and
+// FILTER_METADATA_HEALTH_SECRET, and for the weekly checks
 // GOOGLE_PLACES_API_KEY and MOVIE_OF_THE_NIGHT_API_KEY, from the environment,
 // .env or .env.local. A missing one fails its check. Scheduled daily, and
 // weekly on Tuesdays, from the private movie-bowl-issues repository, which

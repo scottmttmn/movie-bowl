@@ -314,6 +314,10 @@ These are visible in the browser bundle by design.
   Nonproduction cannot exceed 100; projects sharing a key must keep their
   combined budgets within its allowance.
   Set the secret separately in each deployment environment that should use it.
+- `FILTER_METADATA_HEALTH_SECRET` — optional, Production only; the bearer the
+  daily API check in `movie-bowl-issues` sends to `/api/health/filter-metadata`
+  for the filter-metadata refresh's counts. The route answers 503 without it.
+  Use a fresh random value, not `CRON_SECRET`, which can start a refresh.
 - `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` — optional;
   described search is off without them. See
   [Described search](#described-search).

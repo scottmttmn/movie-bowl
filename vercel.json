@@ -75,6 +75,10 @@
       "destination": "/api/movie-cache?action=place-hours"
     },
     {
+      "source": "/api/health/filter-metadata",
+      "destination": "/api/movie-cache?action=filter-metadata-health"
+    },
+    {
       "source": "/voice-probe/privacy",
       "destination": "/index.html"
     },

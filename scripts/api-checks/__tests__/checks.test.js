@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkCloudflare,
+  checkFilterMetadata,
   checkGooglePlaces,
   checkGroq,
   checkMovieOfTheNight,
@@ -40,6 +41,7 @@ const env = {
   WATCHMODE_API_KEY: "wm",
   GOOGLE_PLACES_API_KEY: "gp",
   MOVIE_OF_THE_NIGHT_API_KEY: "motn",
+  FILTER_METADATA_HEALTH_SECRET: "health",
 };
 
 const timeout = () => {
@@ -269,6 +271,74 @@ describe("api checks", () => {
     expect(await checkMovieOfTheNight(env, slow)).toMatchObject({ ok: false, detail: "The operation was aborted due to timeout" });
   });
 
+  describe("filter metadata refresh", () => {
+    const now = new Date("2026-12-02T13:17:00Z");
+    const clean = {
+      latest_run: { status: "completed", completed_at: "2026-12-02T08:00:41.5+00:00", failed: 0, remaining_stale: 0 },
+      never_fetched: 0,
+      stale: 0,
+      leases: 0,
+      expired_snapshots: { bowl_movies: 0, bowl_draw_events: 0, user_watch_events: 0, solo_draw_removed_copies: 0 },
+    };
+    const health = (body, status = 200) => fakeFetch([["moviebowl.app", json(status, body)]]);
+
+    it("passes a clean night, asking production with the secret", async () => {
+      const fetchImpl = health(clean);
+      expect(await checkFilterMetadata(env, fetchImpl, { now })).toEqual({
+        name: "Filter metadata refresh",
+        ok: true,
+        detail: "completed 2026-12-02T08:00:41.5+00:00, nothing stale or expired",
+      });
+      expect(fetchImpl.calls[0].url).toBe("https://moviebowl.app/api/health/filter-metadata");
+      expect(fetchImpl.calls[0].options.headers.Authorization).toBe("Bearer health");
+      expect((await checkFilterMetadata({})).detail).toBe("FILTER_METADATA_HEALTH_SECRET is not set");
+    });
+
+    it("fails when today's run is missing, failed or left work", async () => {
+      const yesterday = { ...clean, latest_run: { ...clean.latest_run, completed_at: "2026-12-01T08:00:00+00:00" } };
+      expect((await checkFilterMetadata(env, health(yesterday), { now })).detail).toBe("no refresh run today (last 2026-12-01T08:00:00+00:00)");
+
+      const failed = { ...clean, latest_run: { ...clean.latest_run, status: "failed", failed: 3, remaining_stale: 12 } };
+      expect((await checkFilterMetadata(env, health(failed), { now })).detail).toBe(
+        "last run failed; last run failed 3 titles; last run left 12 stale",
+      );
+
+      expect((await checkFilterMetadata(env, health({ ...clean, latest_run: null }), { now })).detail).toBe("no refresh run on record");
+    });
+
+    it("fails on stale or never-fetched titles, abandoned leases and expired copies", async () => {
+      const dirty = {
+        ...clean,
+        never_fetched: 2,
+        stale: 1,
+        leases: 4,
+        expired_snapshots: { ...clean.expired_snapshots, user_watch_events: 7 },
+      };
+      expect(await checkFilterMetadata(env, health(dirty), { now })).toMatchObject({
+        ok: false,
+        detail: "2 never fetched; 1 stale; 4 abandoned leases; 7 expired TMDB copies in user_watch_events",
+      });
+    });
+
+    it("fails on a rejected secret, a reshaped answer or a timeout", async () => {
+      expect(await checkFilterMetadata(env, health({ error: "Unauthorized" }, 401), { now })).toMatchObject({ ok: false, detail: "HTTP 401: Unauthorized" });
+
+      // A field that stops arriving is a failure, never a zero.
+      const reshaped = await checkFilterMetadata(env, health({ latest_run: clean.latest_run }), { now });
+      expect(reshaped.ok).toBe(false);
+      expect(reshaped.detail).toContain("? never fetched");
+
+      const slow = fakeFetch([["moviebowl.app", timeout]]);
+      expect(await checkFilterMetadata(env, slow, { now })).toMatchObject({ ok: false, detail: "The operation was aborted due to timeout" });
+    });
+
+    it("can be pointed at another deployment", async () => {
+      const fetchImpl = fakeFetch([["staging.moviebowl.app", json(200, clean)]]);
+      await checkFilterMetadata({ ...env, FILTER_METADATA_HEALTH_URL: "https://staging.moviebowl.app/api/health/filter-metadata" }, fetchImpl, { now });
+      expect(fetchImpl.calls[0].url).toBe("https://staging.moviebowl.app/api/health/filter-metadata");
+    });
+  });
+
   it("runs every check and summarizes failures first", async () => {
     const results = await runChecks({}, fakeFetch([]));
     expect(results.map((result) => result.name)).not.toContain("Watchmode rent link");
@@ -279,6 +349,7 @@ describe("api checks", () => {
       "Movie of the Night departures",
     ]);
     expect(results.map((result) => result.name)).not.toContain("Google Places");
+    expect(results.at(-1).name).toBe("Filter metadata refresh");
     const summary = formatSummary([...results.slice(0, 1), { name: "Groq describe", ok: true, detail: "a | b" }]);
     expect(summary.split("\n")[0]).toBe("1 of 2 API checks failed.");
     expect(summary).toContain("| Groq describe | ✅ | a \\| b |");
