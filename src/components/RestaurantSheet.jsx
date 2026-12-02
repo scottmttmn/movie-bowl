@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import RestaurantSlip from "./RestaurantSlip";
 import { getMovieAttributionLabel } from "../utils/drawBuckets";
-import { describeOpenStatus, getRestaurantDirectionsUrl } from "../utils/restaurants";
+import { describeOpenStatus, describeSlipLink, getRestaurantDirectionsUrl, isAnythingKind } from "../utils/restaurants";
+import { useBowlKind } from "../context/BowlKindContext";
 import { getPlaceDetails as defaultGetPlaceDetails } from "../lib/placesSearch";
 
 function Icon({ children }) {
@@ -47,9 +48,11 @@ function LinkIcon({ kind }) {
   );
 }
 
-// A restaurant slip opened: the drawn pick, or one from My Restaurants or Been
-// there. It answers the one question left once a place is chosen, which is how
-// to get there. The drawn pick alone asks Google for more -- whether it is
+// A restaurant or anything slip opened: the drawn pick, or one from the
+// bowl's own slips or its drawn list. An anything slip's link is its one
+// button, Directions for a Maps link and the site's name for anything else,
+// and it never asks anyone for more. A restaurant answers the one question
+// left once a place is chosen, which is how to get there. The drawn pick alone asks Google for more -- whether it is
 // open, Reserve, Website and Call -- because each lookup spends a monthly
 // allowance and the draw is the moment that needs them. No photo: Google's
 // cannot be kept, so showing one on every slip would pay on every view, and a
@@ -71,7 +74,9 @@ export default function RestaurantSheet({
   const [actionError, setActionError] = useState("");
   const addedByLabel = getMovieAttributionLabel(slip);
   const initial = (addedByLabel || "").trim().charAt(0).toUpperCase();
-  const directionsUrl = getRestaurantDirectionsUrl(slip);
+  const isAnything = isAnythingKind(useBowlKind());
+  const slipLink = isAnything ? describeSlipLink(slip?.link) : null;
+  const directionsUrl = isAnything ? null : getRestaurantDirectionsUrl(slip);
   const lookupKey = tonight && bowlId && slip?.place_id ? `${bowlId}:${slip.place_id}` : null;
   // The answer is kept beside the lookup it answered, so a different slip
   // never shows the last one's hours while its own are on the way.
@@ -80,6 +85,7 @@ export default function RestaurantSheet({
   const details = placeAnswered ? place.details : null;
   const status = describeOpenStatus(details);
   const links = [
+    slipLink && { key: slipLink.kind, label: slipLink.label, href: slipLink.href },
     directionsUrl && { key: "directions", label: "Directions", href: directionsUrl },
     details?.website && { key: "website", label: "Website", href: details.website },
     details?.phone && { key: "call", label: "Call", href: `tel:${details.phone}`, title: details.phoneLabel },
@@ -124,7 +130,7 @@ export default function RestaurantSheet({
         aria-labelledby="restaurant-sheet-title"
       >
         <div className="flex shrink-0 items-center justify-between gap-4 px-5 py-3 sm:px-7 sm:py-4">
-          {tonight ? <span aria-hidden="true" /> : <p className="eyebrow">Restaurant</p>}
+          {tonight || isAnything ? <span aria-hidden="true" /> : <p className="eyebrow">Restaurant</p>}
           <button ref={closeButton} type="button" className="icon-btn shrink-0" aria-label="Close" onClick={onClose}>✕</button>
         </div>
         <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-5 pb-7 sm:px-7">

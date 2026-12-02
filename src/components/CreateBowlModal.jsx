@@ -1,5 +1,9 @@
 import FilmStripGlyph from "./FilmStripGlyph";
+import BowlArt from "./BowlArt";
+import BowlEmoji from "./BowlEmoji";
 import ForkKnifeGlyph from "./ForkKnifeGlyph";
+import SlipGlyph from "./SlipGlyph";
+import { ANYTHING_EMOJI } from "../utils/restaurants";
 
 export default function CreateBowlModal({
   isOpen,
@@ -11,12 +15,20 @@ export default function CreateBowlModal({
   onClose,
   isCreating = false,
   errorMessage = null,
-  // Offered only to accounts that turned restaurant bowls on in Settings.
+  // Restaurants are offered only to accounts that turned them on in Settings;
+  // anything bowls to everyone.
   offerKinds = false,
   kind = "movies",
   onChangeKind,
+  emoji = ANYTHING_EMOJI[0],
+  onChangeEmoji,
 }) {
   if (!isOpen) return null;
+  const kinds = [
+    { value: "movies", label: "Movies", glyph: <FilmStripGlyph className="h-4 w-4" /> },
+    ...(offerKinds ? [{ value: "restaurants", label: "Restaurants", glyph: <ForkKnifeGlyph className="h-4 w-4" /> }] : []),
+    { value: "anything", label: "Anything", glyph: <SlipGlyph className="h-4 w-4" /> },
+  ];
 
   return (
     <div className="modal-overlay z-50" role="presentation">
@@ -37,12 +49,8 @@ export default function CreateBowlModal({
           }}
           autoFocus
         />
-        {offerKinds && (
-          <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1" role="radiogroup" aria-label="Kind of bowl">
-            {[
-              { value: "movies", label: "Movies", glyph: <FilmStripGlyph className="h-4 w-4" /> },
-              { value: "restaurants", label: "Restaurants", glyph: <ForkKnifeGlyph className="h-4 w-4" /> },
-            ].map(({ value, label, glyph }) => (
+        <div className={`mb-4 grid gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1 ${kinds.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="radiogroup" aria-label="Kind of bowl">
+            {kinds.map(({ value, label, glyph }) => (
               <button
                 key={value}
                 type="button"
@@ -58,6 +66,31 @@ export default function CreateBowlModal({
                 {label}
               </button>
             ))}
+          </div>
+        {kind === "anything" && (
+          <div className="mb-4 flex items-center gap-3">
+            <BowlArt kind="anything" emoji={emoji} className="h-12 w-12 shrink-0 sm:h-14 sm:w-14" />
+            <div className="grid min-w-0 flex-1 grid-cols-8 gap-1" role="radiogroup" aria-label="Bowl emoji">
+              {ANYTHING_EMOJI.map((option) => {
+                const selected = emoji === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={option}
+                    disabled={isCreating}
+                    onClick={() => onChangeEmoji?.(option)}
+                    className={`flex aspect-square items-center justify-center rounded-lg p-1 transition ${
+                      selected ? "bg-violet-900/70 ring-2 ring-violet-400" : "bg-slate-900 hover:bg-slate-800"
+                    }`}
+                  >
+                    <BowlEmoji emoji={option} />
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
         <label htmlFor="new-bowl-invites" className="mb-1 block text-sm font-medium text-slate-300">

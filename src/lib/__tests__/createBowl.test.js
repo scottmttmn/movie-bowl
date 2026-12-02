@@ -297,4 +297,20 @@ describe("create bowl service", () => {
     expect(createBowlCalls[0]).toEqual({ p_bowl_id: "bowl-1", p_name: "Friday Films" });
     expect(createBowlCalls[1]).toEqual({ p_bowl_id: "bowl-2", p_name: "Date Night Eats", p_kind: "restaurants" });
   });
+
+  it("sends an anything bowl's kind and emoji, falling back to the first emoji", async () => {
+    const { client, createBowlCalls } = createClient({
+      bowlResponses: [
+        { data: { id: "bowl-3", name: "Date Ideas", kind: "anything" }, error: null },
+        { data: { id: "bowl-4", name: "Chores", kind: "anything" }, error: null },
+      ],
+    });
+    const service = createBowlCreationService({ client, sendEmails: vi.fn(), publish: vi.fn() });
+
+    await service.create({ bowlName: "Date Ideas", bowlId: "bowl-3", kind: "anything", emoji: "\u{1F4A1}" });
+    await service.create({ bowlName: "Chores", bowlId: "bowl-4", kind: "anything", emoji: "" });
+
+    expect(createBowlCalls[0]).toEqual({ p_bowl_id: "bowl-3", p_name: "Date Ideas", p_kind: "anything", p_emoji: "\u{1F4A1}" });
+    expect(createBowlCalls[1]).toEqual({ p_bowl_id: "bowl-4", p_name: "Chores", p_kind: "anything", p_emoji: "\u2728" });
+  });
 });

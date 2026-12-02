@@ -43,6 +43,13 @@ describe("shared bowl add service", () => {
     expect(h.insert.mock.calls[1][0]).not.toHaveProperty("cuisine");
     expect(h.insert.mock.calls[1][0]).not.toHaveProperty("place_id");
   });
+  it("writes an anything slip's tag and web link, and drops a link that is not one", async () => {
+    const h = harness();
+    expect(await h.service.add(h.operation({ title: "Pottery class", cuisine: "Out", link: "claywork.example/night", isCustomEntry: true }))).toMatchObject({ ok: true });
+    expect(h.insert.mock.calls[0][0]).toMatchObject({ title: "Pottery class", cuisine: "Out", link: "https://claywork.example/night" });
+    expect(await h.service.add(h.operation({ title: "Sneaky", link: "javascript:alert(1)", isCustomEntry: true }))).toMatchObject({ ok: true });
+    expect(h.insert.mock.calls[1][0]).not.toHaveProperty("link");
+  });
   it("refuses offline writes before optimistic state or reads", async () => {
     const h = harness(); h.offline.mockReturnValue(true);
     expect(await h.service.add(h.operation())).toMatchObject({ ok: false, code: "offline" });

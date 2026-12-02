@@ -2172,6 +2172,11 @@
     background: #f3e3e6;
     color: #9f1239;
   }
+  /* An anything bowl's tag, in its bowl's violet. */
+  .restaurant-slip-tag {
+    background: #ede4f7;
+    color: #6b21a8;
+  }
 }
 
 /* Quick search over a list already on screen. The strips get a slim column at

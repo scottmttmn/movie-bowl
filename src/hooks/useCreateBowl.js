@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { bowlCreationService, createBowlResult, UNKNOWN_CREATE_MESSAGE } from "../lib/createBowl";
 import { MAX_BOWLS_PER_USER } from "../utils/appLimits";
+import { DEFAULT_ANYTHING_EMOJI } from "../utils/restaurants";
 
 export default function useCreateBowl({
   ownedBowlCount,
@@ -12,6 +13,8 @@ export default function useCreateBowl({
   const [bowlName, setBowlName] = useState("");
   const [inviteEmails, setInviteEmails] = useState("");
   const [kind, setKind] = useState("movies");
+  // Only an anything bowl uses it; the picker opens on the first emoji.
+  const [emoji, setEmoji] = useState(DEFAULT_ANYTHING_EMOJI);
   const [errorMessage, setErrorMessage] = useState(null);
   const [actionMessage, setActionMessage] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -41,6 +44,7 @@ export default function useCreateBowl({
     setBowlName("");
     setInviteEmails("");
     setKind("movies");
+    setEmoji(DEFAULT_ANYTHING_EMOJI);
     setErrorMessage(null);
     setActionMessage(null);
     setIsOpen(false);
@@ -56,7 +60,7 @@ export default function useCreateBowl({
 
     const bowlId = uncertainBowlId.current || bowlIdFactory();
     uncertainBowlId.current = bowlId;
-    const input = { bowlName, inviteEmails, ownedBowlCount, bowlId, kind };
+    const input = { bowlName, inviteEmails, ownedBowlCount, bowlId, kind, emoji };
     // Start in a microtask so the promise guard is installed before injected
     // services can resolve or throw, closing the rapid Enter/click race.
     const operation = Promise.resolve()
@@ -75,6 +79,8 @@ export default function useCreateBowl({
           setBowlName("");
           setInviteEmails("");
           setKind("movies");
+          setEmoji(DEFAULT_ANYTHING_EMOJI);
+    setEmoji(DEFAULT_ANYTHING_EMOJI);
           setIsOpen(false);
         }
         return result;
@@ -107,6 +113,7 @@ export default function useCreateBowl({
     bowlName,
     close,
     create,
+    emoji,
     errorMessage,
     inviteEmails,
     isCreating,
@@ -115,6 +122,7 @@ export default function useCreateBowl({
     kind,
     open,
     setBowlName,
+    setEmoji,
     setInviteEmails,
     setKind,
   };

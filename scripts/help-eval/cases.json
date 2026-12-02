@@ -27,6 +27,8 @@
   { "q": "how do i turn off the who's here question", "topic": "whos_here" },
   { "q": "our bowl is empty, give us ideas", "topic": "starter_pack" },
   { "q": "make a second bowl for horror night", "topic": "create_bowl" },
+  { "q": "can I make a bowl for chores instead of movies", "topic": "anything_bowl" },
+  { "q": "add a link to a date idea", "topic": "anything_bowl" },
   { "q": "change which bowl opens first", "topic": "switch_bowl" },
   { "q": "I only have Netflix and Hulu", "topic": "streaming_services" },
   { "q": "it picked something not on any of my services", "topic": "rent" },

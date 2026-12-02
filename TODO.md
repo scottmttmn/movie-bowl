@@ -68,6 +68,12 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   it?" card after a draw. Not planned: a "first time?" question, a popularity
   prior, streaks, badges or push.
 
+- Anything bowls: **step 1 built December 2026** -- a bowl for anything,
+  open to everyone, with an emoji, a tag and a link on each slip
+  (`output/designs/anything-bowls.md`). Next: fold restaurant bowls into them
+  and retire Google Places (decided by Scott, December 2). Later: change a
+  bowl's emoji in Settings; anything bowls on the TV and in solo draw.
+
 - Restaurant bowls: **built November 16, 2026**, still behind a Settings
   switch, drawing where to eat. All five steps in
   `output/designs/restaurant-bowls.md`: schema, bowls drawn with Directions,

@@ -171,7 +171,7 @@ export async function getDrawCandidates({
   };
   const cheapStages = [
     restaurantFilter?.excluded?.length > 0 && {
-      errorMessage: "No restaurants match your cuisine filter. Check your filters.",
+      errorMessage: "Nothing in the bowl matches your filter. Check your filters.",
       run: (movies) => filterSlipsByCuisine(movies, restaurantFilter),
     },
     restaurantFilter?.closedPlaceIds?.length > 0 && {

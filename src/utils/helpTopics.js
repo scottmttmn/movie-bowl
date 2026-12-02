@@ -160,6 +160,13 @@ export const HELP_TOPICS = [
     label: "My Bowls",
   },
   {
+    id: "anything_bowl",
+    ask: "A bowl for things other than movies; chores, date ideas, board games, books, places to go; custom bowl; tags on slips; put a link on a slip.",
+    answer: "Make a new bowl from My Bowls and pick Anything. Each slip can carry a tag, to narrow the draw, and a link.",
+    to: "/bowls",
+    label: "My Bowls",
+  },
+  {
     id: "switch_bowl",
     ask: "Switch to another bowl; change my home bowl; which bowl opens first.",
     answer: "Tap the bowl's name at the top of its page to switch bowls or make one your home.",

@@ -17,7 +17,7 @@ import {
   normalizeDrawMethod,
 } from "../utils/drawMethods";
 import { getDisplayInitial, getProfileDisplayName } from "../utils/profileIdentity";
-import { inBowlWords, isRestaurantKind, normalizeBowlKind } from "../utils/restaurants";
+import { inBowlWords, isSlipKind, normalizeBowlKind } from "../utils/restaurants";
 
 const DRAW_ACCESS_MODE_ALL = "all_members";
 const DRAW_ACCESS_MODE_SELECTED = "selected_members";
@@ -54,7 +54,7 @@ export default function BowlSettings() {
   const [streamingSummary, setStreamingSummary] = useState("…");
   const [bowlKind, setBowlKind] = useState("movies");
   // Packs, the streaming chart and public add links are all about movies.
-  const isRestaurantBowl = isRestaurantKind(bowlKind);
+  const isSlipBowl = isSlipKind(bowlKind);
   const [pendingInviteCount, setPendingInviteCount] = useState(0);
   const [addLinks, setAddLinks] = useState([]);
 
@@ -788,12 +788,12 @@ export default function BowlSettings() {
               className="mt-6"
               items={[
                 { href: "#drawing", label: "Drawing", value: drawingSummary },
-                ...(isRestaurantBowl ? [] : [
+                ...(isSlipBowl ? [] : [
                   { href: "#starter-pack", label: "Starter pack", value: starterPackSummary },
                   { href: "#streaming", label: "Streaming", value: streamingSummary },
                 ]),
                 { href: "#people", label: "People", value: peopleSummary },
-                ...(isRestaurantBowl ? [] : [{ href: "#add-links", label: "Add links", value: addLinkSummary }]),
+                ...(isSlipBowl ? [] : [{ href: "#add-links", label: "Add links", value: addLinkSummary }]),
               ]}
             />
           )}
@@ -969,7 +969,7 @@ export default function BowlSettings() {
               )}
             </section>
 
-            {!isRestaurantBowl && (
+            {!isSlipBowl && (
               <>
                 <StarterPackSection bowlId={bowlId} isOwner={isOwner} onSummaryChange={setStarterPackSummary} />
                 <BowlServiceChart bowlId={bowlId} onSummaryChange={setStreamingSummary} />
@@ -1086,7 +1086,7 @@ export default function BowlSettings() {
               )}
             </section>
 
-            {currentUserId && !isRestaurantBowl && (
+            {currentUserId && !isSlipBowl && (
               <section id="add-links" tabIndex={-1} className="panel scroll-mt-24" aria-labelledby="add-links-heading">
                 <h2 id="add-links-heading" className="section-title">Add links</h2>
                 <p className="mt-1 text-sm text-slate-400">

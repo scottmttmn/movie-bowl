@@ -4,6 +4,7 @@ import { sendInviteEmails } from "./inviteEmails";
 import { supabase } from "./supabase";
 import { MAX_BOWLS_PER_USER } from "../utils/appLimits";
 import { parseInviteEmails } from "../utils/parseInviteEmails";
+import { normalizeBowlEmoji } from "../utils/restaurants";
 
 export const UNKNOWN_CREATE_MESSAGE =
   "Could not finish creating the bowl. Check your bowls before trying again.";
@@ -26,7 +27,7 @@ export function createBowlCreationService({
   maxOwnedBowls = MAX_BOWLS_PER_USER,
 } = {}) {
   async function create({
-    bowlName: rawBowlName, inviteEmails = "", ownedBowlCount = 0, bowlId = null, kind = "movies",
+    bowlName: rawBowlName, inviteEmails = "", ownedBowlCount = 0, bowlId = null, kind = "movies", emoji = null,
   }) {
     if (ownedBowlCount >= maxOwnedBowls) {
       return createBowlResult({
@@ -68,11 +69,13 @@ export function createBowlCreationService({
     // The bowl id is the creation's identity: the caller keeps it across
     // retries, so a repeat after a lost response returns the bowl the first
     // attempt made instead of making another.
-    // A movie bowl keeps the two-argument call every deployed database knows.
+    // A movie bowl keeps the two-argument call every deployed database knows,
+    // and a restaurant bowl the three-argument one.
     const { data: bowlData, error: bowlError } = await client.rpc("create_owned_bowl", {
       p_bowl_id: bowlId || bowlIdFactory(),
       p_name: bowlName,
       ...(kind === "restaurants" ? { p_kind: "restaurants" } : {}),
+      ...(kind === "anything" ? { p_kind: "anything", p_emoji: normalizeBowlEmoji(emoji) } : {}),
     });
     // A composite return can arrive as a one-row array.
     const newBowl = Array.isArray(bowlData) ? bowlData[0] : bowlData;

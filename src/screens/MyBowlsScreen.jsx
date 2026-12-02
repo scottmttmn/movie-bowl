@@ -33,6 +33,8 @@ export default function MyBowlsScreen() {
     setInviteEmails,
     kind: newBowlKind,
     setKind: setNewBowlKind,
+    emoji: newBowlEmoji,
+    setEmoji: setNewBowlEmoji,
   } = useCreateBowl({ ownedBowlCount, refresh });
   const ownedBowls = sortBowlsByRecentActivity(bowls.filter((b) => b.role === "Owner"));
   const sharedBowls = sortBowlsByRecentActivity(bowls.filter((b) => b.role !== "Owner"));
@@ -197,6 +199,8 @@ export default function MyBowlsScreen() {
         offerKinds={restaurantBowlsEnabled}
         kind={newBowlKind}
         onChangeKind={setNewBowlKind}
+        emoji={newBowlEmoji}
+        onChangeEmoji={setNewBowlEmoji}
       />
     </div>
   );

@@ -1,3 +1,5 @@
+import { useBowlKind } from "../context/BowlKindContext";
+import { isAnythingKind } from "../utils/restaurants";
 import { OPEN_MODES, PICK_TIMES, getDefaultPick, getPickDays } from "../utils/restaurantHours";
 
 const OPEN_OPTIONS = [
@@ -83,9 +85,9 @@ function OpenSection({ open }) {
   );
 }
 
-// Narrowing a restaurant bowl's draw. Each cuisine the bowl holds is a chip
-// that is in the draw or left out; "Only" leaves out every other one in one
-// tap, because "we want pizza" is the usual way this question is asked. The
+// Narrowing a restaurant or anything bowl's draw. Each cuisine or tag the
+// bowl holds is a chip that is in the draw or left out; "Only" leaves out
+// every other one in one tap, because "we want pizza" is the usual way this question is asked. The
 // bowl page owns focus, Escape and the scroll lock, as it does for the movie
 // filters, through dialogRef.
 export default function RestaurantFilterSheet({
@@ -97,6 +99,8 @@ export default function RestaurantFilterSheet({
   dialogRef = null,
   open = null,
 }) {
+  // An anything bowl narrows by its own tags, under its own word.
+  const isAnything = isAnythingKind(useBowlKind());
   const isOpenEngaged = Boolean(open) && open.choice.mode !== OPEN_MODES.any;
   const reset = () => {
     onChange([]);
@@ -145,7 +149,7 @@ export default function RestaurantFilterSheet({
             <>
           <div className="flex items-baseline justify-between gap-3">
             <div>
-              <p className="font-semibold text-slate-100" id="restaurant-cuisine-filter">Cuisine</p>
+              <p className="font-semibold text-slate-100" id="restaurant-cuisine-filter">{isAnything ? "Tags" : "Cuisine"}</p>
               <p className="text-sm text-slate-400">{description}</p>
             </div>
             <div className="flex gap-1">
@@ -189,7 +193,7 @@ export default function RestaurantFilterSheet({
           )}
         </div>
         <div className="shrink-0 border-t border-slate-800 px-4 py-3 sm:px-5">
-          {choices.length > 1 && <p className="mb-2 text-sm text-slate-400">Cuisines save automatically</p>}
+          {choices.length > 1 && <p className="mb-2 text-sm text-slate-400">{isAnything ? "Tags" : "Cuisines"} save automatically</p>}
           <button type="button" className="btn btn-primary w-full" onClick={onClose}>Done</button>
         </div>
       </div>

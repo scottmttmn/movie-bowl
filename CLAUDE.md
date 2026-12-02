@@ -319,6 +319,7 @@ deliberate — do not rename deployed database objects to match the UI term:
 | Resolving Home | `get_my_bowl_context` → `default_bowl_id` |
 | `Make [bowl] home` | `set_my_default_bowl` |
 | Favorite (the ribbon on a poster) | `bowl_movies.is_pinned`, `set_own_bowl_movie_pin` |
+| A slip's tag (anything bowls) | `bowl_movies.cuisine` |
 
 The bowl-history split matters: a draw writes one immutable `bowl_draw_events`
 row (bowl activity) plus one `user_watch_events` row per participant (personal
@@ -410,15 +411,20 @@ of a batch, and the accept-versus-revoke race. The client never inserts a
 to decline. `useSentInvitations` holds one request id across retries so a resend
 after a timeout replays the batch instead of creating a second live invitation.
 
-A bowl has a `kind`, `movies` or `restaurants`, fixed at creation. Restaurant
-bowls are being built (`output/designs/restaurant-bowls.md`): their slips are
-`bowl_movies` rows with a `cuisine` and an optional Google `place_id`, they
-never carry a TMDB id, and their draws write no personal watch history.
-Creating one is offered only to accounts with `profiles.restaurant_bowls_enabled`
-on, which `get_my_bowl_context` reports beside each bowl's `kind`. The bowl
-page provides the kind through `BowlKindContext`, and the cards, strips and
-stat line read it there; anything outside a bowl page is a movie surface.
-The television and solo draw leave restaurant bowls out.
+A bowl has a `kind`, `movies`, `restaurants` or `anything`, fixed at
+creation. The last two are paper slips (`isSlipKind`): `bowl_movies` rows
+that never carry a TMDB id, whose draws write no personal watch history.
+Restaurant slips carry a `cuisine` and an optional Google `place_id`
+(`output/designs/restaurant-bowls.md`); creating one is offered only to
+accounts with `profiles.restaurant_bowls_enabled` on. Anything bowls are
+offered to everyone (`output/designs/anything-bowls.md`): the bowl wears an
+emoji (`bowls.emoji`), and each slip a tag, stored in `cuisine`, and an
+optional web `link`, which becomes the drawn slip's one button. Restaurant
+bowls are to be folded into anything bowls, and Google Places retired with
+them. `get_my_bowl_context` reports each bowl's `kind` and `emoji`. The bowl
+page provides both through `BowlKindContext`, and the cards, strips and stat
+line read them there; anything outside a bowl page is a movie surface.
+The television and solo draw leave both slip kinds out.
 
 Custom (non-TMDB) movies carry a **negative synthetic `tmdb_id`** so that
 NOT NULL deployments still accept them. Any code that hits TMDB must filter for

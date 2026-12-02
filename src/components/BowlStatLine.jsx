@@ -2,9 +2,9 @@ import { Fragment } from "react";
 import { describeStatLine } from "../utils/drawReadout";
 import { getDrawMethod } from "../utils/drawMethods";
 import FilmStripGlyph from "./FilmStripGlyph";
-import ForkKnifeGlyph from "./ForkKnifeGlyph";
 import { useBowlKind } from "../context/BowlKindContext";
-import { countSlips, inBowlWords, isRestaurantKind } from "../utils/restaurants";
+import BowlCountGlyph from "./BowlCountGlyph";
+import { countSlips, inBowlWords, isSlipKind } from "../utils/restaurants";
 import PeopleGlyph from "./PeopleGlyph";
 import DrawMethodMark from "./DrawMethodMark";
 
@@ -59,7 +59,7 @@ function Segment({ as = "span", tone = "idle", onClick, ariaLabel, children }) {
 
 function PoolSegment({ count, service, tone, onOpenFilters }) {
   const kind = useBowlKind();
-  const isRestaurant = isRestaurantKind(kind);
+  const isSlip = isSlipKind(kind);
   if (count === 0) {
     return (
       <Segment as="button" tone="warning" onClick={onOpenFilters} ariaLabel="Nothing is eligible to draw. Open draw filters.">
@@ -67,17 +67,16 @@ function PoolSegment({ count, service, tone, onOpenFilters }) {
       </Segment>
     );
   }
-  const Glyph = isRestaurant ? ForkKnifeGlyph : FilmStripGlyph;
   const counted = (
     <span className="inline-flex items-center gap-1 leading-none">
-      <Glyph className="block h-4 w-4" />
+      <BowlCountGlyph kind={kind} className="block h-4 w-4" />
       <span>
         <Count tone={tone}>{count}</Count>
         {service ? ` on ${service}` : ""}
       </span>
     </span>
   );
-  if (isRestaurant) {
+  if (isSlip) {
     return (
       <Segment as="button" tone={tone} onClick={onOpenFilters} ariaLabel={`Drawing from ${countSlips(kind, count)}. Open draw filters.`}>
         {counted}
