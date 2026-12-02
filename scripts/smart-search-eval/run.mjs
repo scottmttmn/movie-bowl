@@ -9,14 +9,18 @@
 //
 // Needs GROQ_API_KEY and TMDB_READ_ACCESS_TOKEN, from the environment, .env or
 // .env.local (`npx vercel env pull .env.local` fetches them). It spends the
-// same free Groq quota as the app: several hundred tokens a search at low
-// reasoning, against 200,000 a day.
+// same free Groq quota as the app's searches: one request a search, out of
+// the model's 100 a day from December 14, 2026, so a full run is half of
+// the day's smart searches. It paces itself under the 10 a minute.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const MODEL_NAMES = { "120b": "openai/gpt-oss-120b", "20b": "openai/gpt-oss-20b" };
 const APP_TIMEOUT_MS = 5000;
 const MEASURE_TIMEOUT_MS = 30000;
 const LONGEST_WAIT_MS = 90000;
+// Groq's free tier allows 10 requests a minute per model; starting one every
+// 6.5 seconds stays under it with room for a retry's clock skew.
+const REQUEST_SPACING_MS = 6500;
 
 function loadEnv() {
   for (const file of [".env.local", ".env"]) {
@@ -35,7 +39,7 @@ function loadEnv() {
 }
 
 function parseArgs(argv) {
-  const args = { config: null, runs: 1, group: null, only: null, delay: 3000 };
+  const args = { config: null, runs: 1, group: null, only: null, delay: REQUEST_SPACING_MS };
   for (let i = 0; i < argv.length; i += 1) {
     const [flag, inline] = argv[i].split("=");
     const value = inline ?? argv[i + 1];
@@ -139,6 +143,7 @@ const cases = allCases.filter((item) => (!args.group || item.group === args.grou
 const configs = parseConfigs(args.config);
 const report = { startedAt: new Date().toISOString(), configs: [] };
 let stopped = null;
+let lastRequestAt = 0;
 
 for (const config of configs) {
   const providers = getModelProviders({
@@ -158,7 +163,12 @@ for (const config of configs) {
       // A rate limit is waited out rather than scored as a miss.
       const fetchImpl = async (url, options) => {
         for (;;) {
+          // Spaced from the previous request's start, not its end, so a slow
+          // answer does not stretch the run and a quick one cannot crowd the
+          // minute.
+          await sleep(Math.max(0, lastRequestAt + args.delay - Date.now()));
           const startedAt = Date.now();
+          lastRequestAt = startedAt;
           const response = await fetch(url, { ...options, signal: AbortSignal.timeout(MEASURE_TIMEOUT_MS) });
           if (response.status !== 429) {
             call.latencyMs = Date.now() - startedAt;
@@ -178,7 +188,7 @@ for (const config of configs) {
       console.warn = (...parts) => call.warnings.push(parts.map(String).join(" "));
       let interpretation;
       try {
-        interpretation = await interpretDescription(item.query, { providers, fetchImpl });
+        interpretation = await interpretDescription(item.query, { providers, fetchImpl, fresh: true });
       } finally {
         console.warn = warn;
       }
@@ -214,7 +224,6 @@ for (const config of configs) {
         console.log(`      read as: ${describeAnswer(interpretation) || call.warnings.join(" ") || "nothing"}`);
         if (shown.length) console.log(`      showed: ${result.shown.join(", ")}`);
       }
-      if (args.delay) await sleep(args.delay);
     }
     if (stopped) break;
   }

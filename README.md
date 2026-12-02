@@ -651,8 +651,10 @@ CLOUDFLARE_ACCOUNT_ID=...   # Workers AI, free daily allocation
 CLOUDFLARE_AI_TOKEN=...     # API token with Workers AI read permission
 ```
 
-Either one is enough. `GROQ_MODEL`, `GROQ_REASONING_EFFORT` and
-`CLOUDFLARE_AI_MODEL` override the models without a code deploy. With neither, or when both are over their daily limit or
+Either one is enough. `GROQ_MODEL`, `GROQ_HELP_MODEL` (the ? panel's own
+model, so it never spends smart search's daily requests),
+`GROQ_REASONING_EFFORT` and `CLOUDFLARE_AI_MODEL` override the models without
+a code deploy. With neither, or when both are over their daily limit or
 down, a described search shows ordinary title results with a struck-through
 sparkle and "Smart search is resting." It is offered to signed-in people only,
 so a public add link never spends the quota. Do not use Gemini's free tier

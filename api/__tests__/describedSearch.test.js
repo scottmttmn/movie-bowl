@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   discoverMovies,
   discoverWithFallback,
+  forgetModelAnswers,
   getModelProviders,
   interpretDescription,
   normalizeInterpretation,
@@ -10,9 +11,10 @@ import {
   verifyTitles,
 } from "../_lib/describedSearch.js";
 
-const reply = (content, status = 200) => ({
+const reply = (content, status = 200, headers = {}) => ({
   ok: status >= 200 && status < 300,
   status,
+  headers: { get: (name) => headers[name.toLowerCase()] ?? null },
   json: async () => ({ choices: [{ message: { content } }] }),
   text: async () => (status >= 400 ? "model retired" : content),
 });
@@ -21,6 +23,9 @@ const PROVIDERS = [
   { name: "groq", url: "https://groq.test", key: "g", model: "m", jsonMode: true },
   { name: "cloudflare", url: "https://cf.test", key: "c", model: "m", jsonMode: false },
 ];
+
+beforeEach(() => forgetModelAnswers());
+afterEach(() => vi.useRealTimers());
 
 describe("described search: reading the description", () => {
   it("configures only the providers whose secrets are set, Groq first", () => {
@@ -92,7 +97,8 @@ describe("described search: reading the description", () => {
     expect(warn).toHaveBeenCalledWith("[api/tmdb/search] groq answered 429", "model retired");
 
     // An empty answer is no answer: the next provider is asked, and the raw
-    // text is logged.
+    // text is logged. (Groq is still resting from that 429 otherwise.)
+    forgetModelAnswers();
     const hollow = vi.fn()
       .mockResolvedValueOnce(reply('{"titles":[],"people":[],"genres":[],"keywords":[]}'))
       .mockResolvedValueOnce(reply('{"terms":{"people":["Brad Pitt"]}}'));
@@ -102,6 +108,83 @@ describe("described search: reading the description", () => {
     const down = vi.fn().mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce(reply("not json"));
     expect(await interpretDescription("x y z", { providers: PROVIDERS, fetchImpl: down })).toBeNull();
     expect(await interpretDescription("x y z", { providers: [], fetchImpl: down })).toBeNull();
+  });
+
+  it("gives the help panel its own Groq model, so the two never share a day's quota", () => {
+    const env = { GROQ_API_KEY: "g", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_AI_TOKEN: "t" };
+    expect(getModelProviders(env)[0].model).toBe("openai/gpt-oss-120b");
+    expect(getModelProviders(env, { purpose: "help" })[0].model).toBe("openai/gpt-oss-20b");
+    expect(getModelProviders(env, { purpose: "help" })[0].jsonMode).toBe(false);
+    expect(getModelProviders(env)[0].jsonMode).toBe(true);
+    expect(getModelProviders({ ...env, GROQ_HELP_MODEL: "x", GROQ_MODEL: "y" }, { purpose: "help" })[0].model).toBe("x");
+    expect(getModelProviders({ ...env, GROQ_HELP_MODEL: "x", GROQ_MODEL: "y" })[0].model).toBe("y");
+    // Cloudflare's is one model whichever asks.
+    expect(getModelProviders(env, { purpose: "help" })[1].model).toBe(getModelProviders(env)[1].model);
+  });
+
+  it("goes straight to the next provider while one that answered 429 said to wait", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-14T12:00:00Z"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const answer = (person) => reply(`{"people":["${person}"]}`);
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(reply("", 429, { "retry-after": "3600" }))
+      .mockResolvedValueOnce(answer("Matt Damon"))
+      .mockResolvedValueOnce(answer("Brad Pitt"));
+    await interpretDescription("space movie with matt damon", { providers: PROVIDERS, fetchImpl });
+    // Over its limit: the second search never asks Groq.
+    expect((await interpretDescription("brad pitt baseball movie", { providers: PROVIDERS, fetchImpl })).people).toEqual(["Brad Pitt"]);
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual(["https://groq.test", "https://cf.test", "https://cf.test"]);
+
+    // A check or an eval asks anyway.
+    fetchImpl.mockResolvedValueOnce(answer("Tom Hanks"));
+    await interpretDescription("tom hanks island movie", { providers: PROVIDERS, fetchImpl, fresh: true });
+    expect(fetchImpl.mock.calls.at(-1)[0]).toBe("https://groq.test");
+
+    // Once the wait is over, Groq is first again.
+    vi.setSystemTime(new Date("2026-12-14T13:00:01Z"));
+    fetchImpl.mockResolvedValueOnce(answer("Keanu Reeves"));
+    await interpretDescription("keanu reeves dog revenge", { providers: PROVIDERS, fetchImpl });
+    expect(fetchImpl.mock.calls.at(-1)[0]).toBe("https://groq.test");
+  });
+
+  it("rests a provider for a minute when its 429 does not say how long, and only that model", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-14T12:00:00Z"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const other = { ...PROVIDERS[0], model: "other" };
+    const fetchImpl = vi.fn(async () => reply('{"people":["Matt Damon"]}'));
+    fetchImpl.mockResolvedValueOnce(reply("", 429));
+    await interpretDescription("one two three", { providers: PROVIDERS, fetchImpl });
+    await interpretDescription("four five six", { providers: [other], fetchImpl });
+    expect(fetchImpl.mock.calls.map(([url, options]) => `${url} ${JSON.parse(options.body).model}`))
+      .toEqual(["https://groq.test m", "https://cf.test m", "https://groq.test other"]);
+    vi.setSystemTime(new Date("2026-12-14T12:01:01Z"));
+    await interpretDescription("seven eight nine", { providers: PROVIDERS, fetchImpl });
+    expect(fetchImpl.mock.calls.at(-1)[0]).toBe("https://groq.test");
+  });
+
+  it("answers a repeat of the same words from memory, and never remembers no answer", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-14T12:00:00Z"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchImpl = vi.fn(async () => reply('{"people":["Matt Damon"]}'));
+    const first = await interpretDescription("Space movie with Matt Damon", { providers: PROVIDERS, fetchImpl });
+    // Case and punctuation are not new words.
+    expect(await interpretDescription("space movie, with matt damon!", { providers: PROVIDERS, fetchImpl })).toEqual(first);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    await interpretDescription("space movie with matt damon", { providers: PROVIDERS, fetchImpl, fresh: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+
+    // A day later it asks again.
+    vi.setSystemTime(new Date("2026-12-15T12:00:01Z"));
+    await interpretDescription("space movie with matt damon", { providers: PROVIDERS, fetchImpl });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+
+    const nothing = vi.fn(async () => reply("not json"));
+    expect(await interpretDescription("x y z", { providers: PROVIDERS, fetchImpl: nothing })).toBeNull();
+    expect(await interpretDescription("x y z", { providers: PROVIDERS, fetchImpl: nothing })).toBeNull();
+    expect(nothing).toHaveBeenCalledTimes(4);
   });
 });
 

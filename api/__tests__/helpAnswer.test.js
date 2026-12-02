@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetModelAnswers } from "../_lib/describedSearch.js";
 import { HELP_SYSTEM_PROMPT, normalizeHelpReply, pickHelpTopic } from "../_lib/helpAnswer.js";
 import { HELP_TOPICS } from "../../src/utils/helpTopics.js";
 
@@ -6,6 +7,8 @@ const provider = (name) => ({ name, url: `https://${name}.example/chat`, key: "k
 const reply = (content, ok = true) => ({ ok, status: ok ? 200 : 429, text: async () => "", json: async () => ({ choices: [{ message: { content } }] }) });
 
 describe("help answer", () => {
+  beforeEach(() => forgetModelAnswers());
+
   it("shows the model every topic and what it answers, but none of the answers or links", () => {
     for (const topic of HELP_TOPICS) {
       expect(HELP_SYSTEM_PROMPT).toContain(`${topic.id}: ${topic.ask}`);

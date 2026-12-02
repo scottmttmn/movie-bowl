@@ -19,8 +19,11 @@ Every answer is written by hand in `src/utils/helpTopics.js`: an id, what it
 answers (`ask`, the model's only view of it), the one-line answer, the route,
 an optional element to ring, and the link's label. The `help` action of
 `api/tmdb/search` (no new Vercel function) sends the question and the ids with
-their `ask` lines to the same Groq-then-Cloudflare models as smart search, and
-keeps only a listed id or null. So the worst case is a pointer to the wrong
+their `ask` lines to Groq then Cloudflare, as smart search does, and keeps
+only a listed id or null. On Groq it asks `openai/gpt-oss-20b`
+(`GROQ_HELP_MODEL` overrides it) rather than search's 120B, because from
+December 14, 2026 the free tier counts 100 requests a day per model, and
+choosing one listed id needs no more than the smaller model. So the worst case is a pointer to the wrong
 real feature, never a description of one the app lacks.
 
 ## Keeping the guide true
