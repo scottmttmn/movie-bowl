@@ -1,4 +1,4 @@
-import { askModels } from "./describedSearch.js";
+import { askModels, getModelProviders } from "./describedSearch.js";
 import { HELP_TOPICS, getHelpTopic } from "../../src/utils/helpTopics.js";
 
 // The help panel's question, read into one of the guide's topic ids. The
@@ -18,6 +18,13 @@ export function normalizeHelpReply(raw) {
   return { topic: getHelpTopic(raw.topic)?.id || null };
 }
 
+// Its own Groq model, so help and smart search each have a day's quota.
 export async function pickHelpTopic(question, options = {}) {
-  return askModels({ system: HELP_SYSTEM_PROMPT, user: question, accept: normalizeHelpReply, ...options });
+  return askModels({
+    system: HELP_SYSTEM_PROMPT,
+    user: question,
+    accept: normalizeHelpReply,
+    providers: getModelProviders(process.env, { purpose: "help" }),
+    ...options,
+  });
 }

@@ -37,18 +37,28 @@ Reply with JSON only, shaped exactly like:
 // Each provider speaks OpenAI's chat completions format. They are tried in
 // order, and one that is unconfigured, slow, over its free limit or down is
 // skipped -- the caller only learns that none answered.
-export function getModelProviders(env = process.env) {
+//
+// Groq's free tier counts requests per model: from December 14, 2026, 10 a
+// minute and 100 a day for each. So the help panel asks a different model
+// from smart search, and neither spends the other's day. Help only picks one
+// topic id from a list, which the smaller model does as well (npm run
+// eval:help).
+export const GROQ_MODELS = { search: "openai/gpt-oss-120b", help: "openai/gpt-oss-20b" };
+
+export function getModelProviders(env = process.env, { purpose = "search" } = {}) {
   const providers = [];
   if (env.GROQ_API_KEY) {
     providers.push({
       name: "groq",
       url: "https://api.groq.com/openai/v1/chat/completions",
       key: env.GROQ_API_KEY,
-      // The larger model at low effort. On the test set (npm run
+      // Search: the larger model at low effort. On the test set (npm run
       // eval:search) 20B found 38 of 52 answers and 120B 48; medium effort
       // found no more, at twice the time and tokens. Its reasoning stays out
       // of the reply.
-      model: env.GROQ_MODEL || "openai/gpt-oss-120b",
+      model: purpose === "help"
+        ? env.GROQ_HELP_MODEL || GROQ_MODELS.help
+        : env.GROQ_MODEL || GROQ_MODELS.search,
       jsonMode: true,
       maxTokens: 2000,
       extra: { reasoning_effort: env.GROQ_REASONING_EFFORT || "low", include_reasoning: false },
@@ -152,12 +162,32 @@ function hasAnyTerm(interpretation) {
   return [titles, people, genres, keywords].some((list) => list.length > 0) || Boolean(yearFrom || yearTo || language);
 }
 
+// A provider that answered 429 is left alone for as long as it said to wait
+// (Retry-After), so once a day's quota is spent every later request goes
+// straight to the next provider instead of asking first. Kept per warm
+// instance only: a cold one asks once and learns it again. Keyed by model,
+// because Groq's limits are.
+const RESTING_DEFAULT_MS = 60 * 1000;
+const RESTING_LONGEST_MS = 24 * 60 * 60 * 1000;
+const restingUntil = new Map();
+const restingKey = (provider) => `${provider.url} ${provider.model}`;
+
+
+function restFor(response) {
+  const seconds = Number(response.headers?.get?.("retry-after"));
+  const ms = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : RESTING_DEFAULT_MS;
+  return Math.min(ms, RESTING_LONGEST_MS);
+}
+
 // Asks each provider in turn and returns the first reply `accept` turns into
 // a value; anything it rejects is no answer, and the next provider may do
 // better. Shared by described search and the help panel, which differ only in
 // what they ask and what counts as an answer.
-export async function askModels({ system, user, accept, label = "api/tmdb/search", providers = getModelProviders(), fetchImpl = fetch }) {
+// `fresh` asks every provider even if it said to wait, for the checks and
+// evals that exist to ask it.
+export async function askModels({ system, user, accept, label = "api/tmdb/search", providers = getModelProviders(), fetchImpl = fetch, fresh = false }) {
   for (const provider of providers) {
+    if (!fresh && (restingUntil.get(restingKey(provider)) || 0) > Date.now()) continue;
     try {
       const response = await fetchImpl(provider.url, {
         method: "POST",
@@ -179,6 +209,7 @@ export async function askModels({ system, user, accept, label = "api/tmdb/search
         // The body says why (a retired model, a token without permission),
         // which the status alone did not.
         const detail = await response.text().catch(() => "");
+        if (response.status === 429) restingUntil.set(restingKey(provider), Date.now() + restFor(response));
         console.warn(`[${label}] ${provider.name} answered ${response.status}`, detail.slice(0, 300));
         continue;
       }
@@ -195,8 +226,27 @@ export async function askModels({ system, user, accept, label = "api/tmdb/search
   return null;
 }
 
-export async function interpretDescription(query, { providers = getModelProviders(), fetchImpl = fetch } = {}) {
-  return askModels({
+// The same words read the same way (temperature 0), so a repeat search --
+// the sheet reopened, a search run again, two people trying the same quote --
+// is answered from here rather than spending the day's quota again. Per warm
+// instance, like the resting map; only real answers are kept.
+const INTERPRETATION_TTL_MS = 24 * 60 * 60 * 1000;
+const INTERPRETATION_CACHE_SIZE = 500;
+const interpretationCache = new Map();
+const interpretationKey = (query) => nameWords(query).join(" ");
+
+// Tests, and the checks and evals, which ask on purpose: a check that a
+// model is answering cannot be answered from memory.
+export function forgetModelAnswers() {
+  interpretationCache.clear();
+  restingUntil.clear();
+}
+
+export async function interpretDescription(query, { providers = getModelProviders(), fetchImpl = fetch, fresh = false } = {}) {
+  const key = interpretationKey(query);
+  const cached = !fresh && key ? interpretationCache.get(key) : null;
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const value = await askModels({
     system: SYSTEM_PROMPT,
     user: query,
     // An answer with nothing in it is no answer.
@@ -206,7 +256,17 @@ export async function interpretDescription(query, { providers = getModelProvider
     },
     providers,
     fetchImpl,
+    fresh,
   });
+  if (value && !fresh && key) {
+    interpretationCache.delete(key);
+    interpretationCache.set(key, { value, expiresAt: Date.now() + INTERPRETATION_TTL_MS });
+    // A Map keeps insertion order, so the first key is the oldest.
+    if (interpretationCache.size > INTERPRETATION_CACHE_SIZE) {
+      interpretationCache.delete(interpretationCache.keys().next().value);
+    }
+  }
+  return value;
 }
 
 function decadeLabel(from, to) {
