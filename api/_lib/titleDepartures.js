@@ -36,9 +36,14 @@ export function normalizeTitleDepartures(show, tmdbId, now = Date.now()) {
   });
 }
 
+// Shared with the scheduled API check (scripts/api-checks/), so it asks the
+// same address the app does.
+export const titleDeparturesUrl = (tmdbId) =>
+  `https://api.movieofthenight.com/v4/shows/${encodeURIComponent(`movie/${tmdbId}`)}?country=us`;
+
 export async function fetchTitleDepartures(tmdbId) {
   const response = await fetch(
-    `https://api.movieofthenight.com/v4/shows/${encodeURIComponent(`movie/${tmdbId}`)}?country=us`,
+    titleDeparturesUrl(tmdbId),
     {
       headers: { "X-API-Key": process.env.MOVIE_OF_THE_NIGHT_API_KEY },
       signal: AbortSignal.timeout(5000),

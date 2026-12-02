@@ -1,88 +1,17 @@
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
+import { AUTOCOMPLETE_FIELDS, AUTOCOMPLETE_URL, toPlaceResults } from "./googlePlaces.js";
 
 // Search for a restaurant to add, through Google Places Autocomplete (New).
 // See output/designs/restaurant-bowls.md. Only the place id is ever kept: the
 // name and street shown here are for choosing, and a slip's name is what the
 // adder writes, prefilled from this.
 
-const AUTOCOMPLETE_URL = "https://places.googleapis.com/v1/places:autocomplete";
 const REQUEST_TIMEOUT_MS = 4_000;
 const MIN_QUERY_LENGTH = 2;
 const MAX_QUERY_LENGTH = 120;
 // Google's own ceiling for a bias circle.
 const BIAS_RADIUS_METERS = 50_000;
 const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
-
-// Places carry every type they have, most specific first, so the first one
-// that names a cuisine wins: a pizzeria is also an Italian restaurant, and is
-// filed as Pizza. Strings match the add sheet's chips (src/utils/restaurants.js,
-// which api/ cannot import).
-const CUISINE_BY_TYPE = {
-  pizza_restaurant: "Pizza",
-  mexican_restaurant: "Mexican",
-  chinese_restaurant: "Chinese",
-  italian_restaurant: "Italian",
-  thai_restaurant: "Thai",
-  sushi_restaurant: "Sushi",
-  indian_restaurant: "Indian",
-  barbecue_restaurant: "BBQ",
-  mediterranean_restaurant: "Mediterranean",
-  greek_restaurant: "Mediterranean",
-  lebanese_restaurant: "Mediterranean",
-  middle_eastern_restaurant: "Mediterranean",
-  turkish_restaurant: "Mediterranean",
-  american_restaurant: "American",
-  hamburger_restaurant: "American",
-  steak_house: "American",
-  diner: "American",
-  pub: "Pub",
-  bar: "Pub",
-  wine_bar: "Pub",
-  cafe: "Cafe",
-  coffee_shop: "Cafe",
-  tea_house: "Cafe",
-};
-
-// Anything someone might draw to go and eat or drink at. Autocomplete filters
-// only on a place's primary type, which would miss an "italian_restaurant"
-// asked for as "restaurant", so the request is open and this does the sorting.
-const EATING_TYPES = new Set([
-  "restaurant", "food", "meal_takeaway", "meal_delivery", "bakery", "bar",
-  "cafe", "coffee_shop", "pub", "brewery", "winery", "ice_cream_shop",
-  ...Object.keys(CUISINE_BY_TYPE),
-]);
-
-export function cuisineFromTypes(types) {
-  for (const type of Array.isArray(types) ? types : []) {
-    if (CUISINE_BY_TYPE[type]) return CUISINE_BY_TYPE[type];
-  }
-  return null;
-}
-
-// "Water St, Decorah, IA, USA" reads as "Water St, Decorah": enough to tell
-// two of the same name apart, short enough for a phone row.
-export function shortenAddress(text) {
-  const parts = String(text || "").split(",").map((part) => part.trim()).filter(Boolean);
-  return parts.slice(0, 2).join(", ");
-}
-
-export function toPlaceResults(body) {
-  const results = [];
-  for (const suggestion of Array.isArray(body?.suggestions) ? body.suggestions : []) {
-    const prediction = suggestion?.placePrediction;
-    const placeId = typeof prediction?.placeId === "string" ? prediction.placeId : "";
-    const name = String(prediction?.structuredFormat?.mainText?.text || "").trim();
-    const types = Array.isArray(prediction?.types) ? prediction.types : [];
-    if (!placeId || !name || !types.some((type) => EATING_TYPES.has(type))) continue;
-    results.push({
-      placeId,
-      name,
-      address: shortenAddress(prediction?.structuredFormat?.secondaryText?.text),
-      cuisine: cuisineFromTypes(types),
-    });
-  }
-  return results;
-}
 
 // Vercel locates the caller from their own address, which is the only way to
 // bias toward where they are without asking for the device's location. Google
@@ -167,7 +96,7 @@ export default async function handler(req, res, { fetchImpl = fetch, admin: inje
       headers: {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": apiKey,
-        "X-Goog-FieldMask": "suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat,suggestions.placePrediction.types",
+        "X-Goog-FieldMask": AUTOCOMPLETE_FIELDS,
       },
       body: JSON.stringify(request),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

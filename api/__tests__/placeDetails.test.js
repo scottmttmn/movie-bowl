@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import handler, { monthlyBudget, toPlaceDetails } from "../_lib/placeDetails.js";
+import handler, { monthlyBudget } from "../_lib/placeDetails.js";
+import { toPlaceDetails } from "../_lib/googlePlaces.js";
 
 const BOWL_ID = "10000000-0000-0000-0000-000000000911";
 

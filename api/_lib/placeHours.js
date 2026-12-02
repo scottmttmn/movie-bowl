@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
-import { PLACE_ID_PATTERN, TIME_ZONE_PATTERN, UUID_PATTERN, monthlyBudget, readBody } from "./placeDetails.js";
+import { DETAILS_URL, HOURS_FIELDS, toPlaceHours } from "./googlePlaces.js";
+import { PLACE_ID_PATTERN, UUID_PATTERN, monthlyBudget, readBody } from "./placeDetails.js";
 
 // Opening hours for a restaurant bowl's Open filter, through Google Place
 // Details (New). See output/designs/restaurant-bowls.md. One request per
@@ -7,56 +8,8 @@ import { PLACE_ID_PATTERN, TIME_ZONE_PATTERN, UUID_PATTERN, monthlyBudget, readB
 // also checks the caller can see the bowl and that the bowl holds the place.
 // Nothing here is stored: the hours go straight to the filter.
 
-const DETAILS_URL = "https://places.googleapis.com/v1/places/";
 const REQUEST_TIMEOUT_MS = 4_000;
 export const MAX_PLACES_PER_REQUEST = 40;
-// Hours alone: adding a field from the drawn sheet's list would bill this
-// request on that sheet's line instead of its own.
-const HOURS_FIELDS = [
-  "currentOpeningHours.periods",
-  "regularOpeningHours.periods",
-  "businessStatus",
-  "utcOffsetMinutes",
-  "timeZone",
-].join(",");
-
-function point(value) {
-  const day = value?.day;
-  const hour = value?.hour ?? 0;
-  const minute = value?.minute ?? 0;
-  if (!Number.isInteger(day) || day < 0 || day > 6) return null;
-  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return null;
-  if (!Number.isInteger(minute) || minute < 0 || minute > 59) return null;
-  return { day, hour, minute };
-}
-
-function toPeriods(periods) {
-  if (!Array.isArray(periods)) return null;
-  return periods
-    .map((period) => {
-      const open = point(period?.open);
-      if (!open) return null;
-      // A place that never closes has an opening and no closing.
-      if (!period.close) return { open, close: null };
-      const close = point(period.close);
-      return close ? { open, close } : null;
-    })
-    .filter(Boolean);
-}
-
-export function toPlaceHours(body) {
-  return {
-    closedForGood: body?.businessStatus === "CLOSED_PERMANENTLY",
-    // Often sent with no periods at all, which would otherwise read as
-    // "no hours" and leave a shut restaurant in the draw.
-    closedForNow: body?.businessStatus === "CLOSED_TEMPORARILY",
-    // The week ahead, holidays included, when Google has it; else the usual week.
-    periods: toPeriods(body?.currentOpeningHours?.periods) ?? toPeriods(body?.regularOpeningHours?.periods),
-    utcOffsetMinutes: Number.isInteger(body?.utcOffsetMinutes) ? body.utcOffsetMinutes : null,
-    timeZone: TIME_ZONE_PATTERN.test(String(body?.timeZone?.id || "")) ? body.timeZone.id : null,
-  };
-}
-
 export default async function handler(req, res, { fetchImpl = fetch, admin: injectedAdmin, env = process.env } = {}) {
   res.setHeader("Cache-Control", "private, no-store");
   if (req.method !== "POST") {

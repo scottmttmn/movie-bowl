@@ -224,11 +224,15 @@ remakes one an interrupted run left without movies.
 The outside services are checked on a schedule from the private
 `movie-bowl-issues` repository, which holds their keys and checks out this one:
 `npm run check:apis` (`scripts/api-checks/`) daily, making one real call each to
-TMDB, Groq, Cloudflare, Resend and Watchmode (a streaming link; a rent link
-too on Tuesdays, with `--weekly`) and one read that keeps the free staging
-project from pausing, and `npm run eval:search` on Tuesdays, the day before a
-release. A failure opens an issue there. The checks run there rather than here
-because this repository's logs are public.
+TMDB, Groq, Cloudflare, Resend and Watchmode (a streaming link) and one read
+that keeps the free staging project from pausing. On Tuesdays `--weekly` adds a
+Watchmode rent link, Google Places (search, the drawn sheet's details and the
+Open filter's hours) and a Movie of the Night departure read, each through the
+app's own request and parser, because all three fail quietly in the app. Those
+probes are outside the app's budgets; `checks.mjs` says what each one costs.
+And `npm run eval:search` runs on Tuesdays, the day before a release. A
+failure opens an issue there. The checks run there rather than here because
+this repository's logs are public.
 
 ### Routes (`src/App.jsx`)
 

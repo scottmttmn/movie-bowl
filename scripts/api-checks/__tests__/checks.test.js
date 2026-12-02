@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   checkCloudflare,
+  checkGooglePlaces,
   checkGroq,
+  checkMovieOfTheNight,
   checkResend,
   checkStaging,
   checkTmdb,
@@ -10,6 +12,7 @@ import {
   formatSummary,
   runChecks,
 } from "../checks.mjs";
+import { AUTOCOMPLETE_FIELDS, DETAILS_FIELDS, DETAILS_URL, HOURS_FIELDS } from "../../../api/_lib/googlePlaces.js";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -35,7 +38,42 @@ const env = {
   STAGING_SUPABASE_URL: "https://staging.supabase.co/",
   STAGING_SUPABASE_ANON_KEY: "anon",
   WATCHMODE_API_KEY: "wm",
+  GOOGLE_PLACES_API_KEY: "gp",
+  MOVIE_OF_THE_NIGHT_API_KEY: "motn",
 };
+
+const timeout = () => {
+  throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+};
+
+const KATZ = "ChIJkatz";
+const autocomplete = (name = "Katz's Delicatessen", types = ["delicatessen", "restaurant", "food"]) => json(200, {
+  suggestions: [{ placePrediction: { placeId: KATZ, types, structuredFormat: { mainText: { text: name }, secondaryText: { text: "East Houston Street, New York, NY, USA" } } } }],
+});
+const placeDetails = json(200, {
+  currentOpeningHours: { openNow: false, nextOpenTime: "2026-12-02T13:00:00Z" },
+  timeZone: { id: "America/New_York" },
+  utcOffsetMinutes: -300,
+  businessStatus: "OPERATIONAL",
+  internationalPhoneNumber: "+1 212-254-2246",
+  websiteUri: "https://katzsdelicatessen.com/",
+});
+const placeHours = json(200, {
+  regularOpeningHours: { periods: [{ open: { day: 1, hour: 8, minute: 0 }, close: { day: 1, hour: 22, minute: 30 } }] },
+  timeZone: { id: "America/New_York" },
+  businessStatus: "OPERATIONAL",
+});
+// Details and hours share an address and differ only by field mask, as in the app.
+const google = ({ search = autocomplete(), details = placeDetails, hours = placeHours } = {}) => fakeFetch([
+  ["places:autocomplete", search],
+  [`places/${KATZ}`, (url, options) => {
+    const reply = options.headers["X-Goog-FieldMask"].includes("websiteUri") ? details : hours;
+    return typeof reply === "function" ? reply() : reply.clone();
+  }],
+]);
+
+const show = (options) => ({ showType: "movie", tmdbId: "movie/661374", title: "Glass Onion", streamingOptions: { us: options } });
+const netflix = (extra = {}) => ({ service: { id: "netflix", name: "Netflix" }, type: "subscription", ...extra });
 
 const source = (name, type, webUrl = `https://example.com/${type}`) => ({ name, type, region: "US", web_url: webUrl });
 
@@ -143,12 +181,104 @@ describe("api checks", () => {
     expect((await checkWatchmodeRent({})).detail).toBe("WATCHMODE_API_KEY is not set");
   });
 
+  it("passes Google Places when search, details and hours all read, whether or not it is open", async () => {
+    const fetchImpl = google();
+    expect(await checkGooglePlaces(env, fetchImpl)).toEqual({
+      name: "Google Places",
+      ok: true,
+      detail: "Katz's Delicatessen: search, details (America/New_York, closed now) and hours (1 periods)",
+    });
+    const [search, details, hours] = fetchImpl.calls;
+    expect(search.options.method).toBe("POST");
+    expect(search.options.headers["X-Goog-Api-Key"]).toBe("gp");
+    expect(search.options.headers["X-Goog-FieldMask"]).toBe(AUTOCOMPLETE_FIELDS);
+    expect(details.url).toBe(`${DETAILS_URL}${KATZ}?languageCode=en`);
+    expect(details.options.headers["X-Goog-FieldMask"]).toBe(DETAILS_FIELDS);
+    expect(hours.options.headers["X-Goog-FieldMask"]).toBe(HOURS_FIELDS);
+    expect(hours.options.signal).toBeInstanceOf(AbortSignal);
+    expect((await checkGooglePlaces({})).detail).toBe("GOOGLE_PLACES_API_KEY is not set");
+  });
+
+  it("fails Google Places on a rejected key, saying Google's reason, and stops before details", async () => {
+    const rejected = google({ search: json(400, { error: { code: 400, message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT" } }) });
+    expect(await checkGooglePlaces(env, rejected)).toMatchObject({
+      ok: false,
+      detail: "search: HTTP 400: API key not valid. Please pass a valid API key.",
+    });
+    expect(rejected.calls).toHaveLength(1);
+
+    const denied = google({ hours: json(403, { error: { message: "Places API (New) has not been used in project 1 before or it is disabled." } }) });
+    expect(await checkGooglePlaces(env, denied)).toMatchObject({ ok: false, detail: expect.stringMatching(/^hours: HTTP 403: Places API \(New\)/) });
+  });
+
+  it("fails Google Places on answers the app's parsers cannot read", async () => {
+    const notFood = google({ search: autocomplete("Katz's Delicatessen", ["tourist_attraction"]) });
+    expect(await checkGooglePlaces(env, notFood)).toMatchObject({ ok: false, detail: "search: no restaurant named Katz's (got nothing)" });
+
+    const html = google({ search: new Response("<html>Error</html>", { status: 200 }) });
+    expect((await checkGooglePlaces(env, html)).detail).toBe("search: not JSON: <html>Error</html>");
+
+    // A renamed field reads as nothing at all, which the app would show as a
+    // sheet with no hours, no phone and no website.
+    const reshaped = google({ details: json(200, { opening_hours: { open_now: true } }), hours: json(200, { hours: [] }) });
+    const result = await checkGooglePlaces(env, reshaped);
+    expect(result.ok).toBe(false);
+    expect(result.detail).toMatch(/^details: no time zone, phone or website in .*; hours: no time zone or opening hours in /);
+  });
+
+  it("fails Google Places on a timeout, naming the step", async () => {
+    expect(await checkGooglePlaces(env, google({ search: timeout }))).toMatchObject({
+      ok: false,
+      detail: "search: The operation was aborted due to timeout",
+    });
+    expect((await checkGooglePlaces(env, google({ details: timeout }))).detail).toBe("details: The operation was aborted due to timeout");
+  });
+
+  it("passes Movie of the Night on a readable answer, leaving or not", async () => {
+    const staying = fakeFetch([["movieofthenight.com", json(200, show([netflix()]))]]);
+    expect(await checkMovieOfTheNight(env, staying)).toEqual({
+      name: "Movie of the Night departures",
+      ok: true,
+      detail: "Glass Onion read: nothing leaving",
+    });
+    expect(staying.calls[0].url).toBe("https://api.movieofthenight.com/v4/shows/movie%2F661374?country=us");
+    expect(staying.calls[0].options.headers["X-API-Key"]).toBe("motn");
+    expect(staying.calls[0].options.redirect).toBe("error");
+
+    const expiresOn = Math.floor(Date.now() / 1000) + 5 * 86400;
+    const leaving = fakeFetch([["movieofthenight.com", json(200, show([netflix({ expiresSoon: true, expiresOn })]))]]);
+    expect((await checkMovieOfTheNight(env, leaving)).detail).toMatch(/^Glass Onion read: leaving Netflix \d{4}-\d{2}-\d{2}$/);
+    expect((await checkMovieOfTheNight({})).detail).toBe("MOVIE_OF_THE_NIGHT_API_KEY is not set");
+  });
+
+  it("fails Movie of the Night on a rejected key, a missing film, a reshaped answer or a timeout", async () => {
+    const rejected = fakeFetch([["movieofthenight.com", json(401, { message: "Invalid API key" })]]);
+    expect(await checkMovieOfTheNight(env, rejected)).toMatchObject({ ok: false, detail: "HTTP 401: Invalid API key" });
+
+    // The app reads a 404 as nothing leaving; for a film that exists it is a failure.
+    const missingFilm = fakeFetch([["movieofthenight.com", json(404, { message: "Not found" })]]);
+    expect(await checkMovieOfTheNight(env, missingFilm)).toMatchObject({ ok: false, detail: "HTTP 404: Not found" });
+
+    const reshaped = fakeFetch([["movieofthenight.com", json(200, { showType: "movie", tmdbId: "movie/661374", streamingInfo: {} })]]);
+    expect((await checkMovieOfTheNight(env, reshaped)).detail).toMatch(/^Invalid departure response: /);
+
+    const renamed = fakeFetch([["movieofthenight.com", json(200, show([{ ...netflix(), service: { id: "netflix-us", name: "Netflix" } }]))]]);
+    expect(await checkMovieOfTheNight(env, renamed)).toMatchObject({ ok: false, detail: "Glass Onion has no netflix subscription option" });
+
+    const slow = fakeFetch([["movieofthenight.com", timeout]]);
+    expect(await checkMovieOfTheNight(env, slow)).toMatchObject({ ok: false, detail: "The operation was aborted due to timeout" });
+  });
+
   it("runs every check and summarizes failures first", async () => {
     const results = await runChecks({}, fakeFetch([]));
     expect(results.map((result) => result.name)).not.toContain("Watchmode rent link");
     const weekly = await runChecks({}, fakeFetch([]), { weekly: true });
-    expect(weekly).toHaveLength(results.length + 1);
-    expect(weekly.at(-1).name).toBe("Watchmode rent link");
+    expect(weekly.slice(results.length).map((result) => result.name)).toEqual([
+      "Watchmode rent link",
+      "Google Places",
+      "Movie of the Night departures",
+    ]);
+    expect(results.map((result) => result.name)).not.toContain("Google Places");
     const summary = formatSummary([...results.slice(0, 1), { name: "Groq describe", ok: true, detail: "a | b" }]);
     expect(summary.split("\n")[0]).toBe("1 of 2 API checks failed.");
     expect(summary).toContain("| Groq describe | ✅ | a \\| b |");
