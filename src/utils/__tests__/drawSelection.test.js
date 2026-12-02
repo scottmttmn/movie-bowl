@@ -38,7 +38,7 @@ describe("getDrawSelection", () => {
     const remainingMovies = [
       { id: "pizza", tmdb_id: null, title: "Mabe's", cuisine: "Pizza", added_by: "user-1" },
       { id: "thai", tmdb_id: null, title: "Thai Haus", cuisine: "Thai", added_by: "user-2" },
-      { id: "ramen", tmdb_id: null, title: "Ramen Bar", cuisine: "Ramen", added_by: "user-2" },
+      { id: "ramen", tmdb_id: null, title: "Ramen Bar", cuisine: null, added_by: "user-2" },
     ];
     const fetchProviders = vi.fn(async () => ({ providers: [], region: "US", fetchedAt: null }));
 
@@ -59,7 +59,7 @@ describe("getDrawSelection", () => {
       randomFn: () => 0,
     });
     expect(none.selected).toBeFalsy();
-    expect(none.errorMessage).toBe("No restaurants match your cuisine filter. Check your filters.");
+    expect(none.errorMessage).toBe("Nothing in the bowl matches your filter. Check your filters.");
   });
 
   it("resolves the exact post-filter and post-service-rank pool", async () => {

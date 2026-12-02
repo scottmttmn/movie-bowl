@@ -492,6 +492,7 @@ export class FakeBackend {
       || this.state.bowl_members.some((member) => member.bowl_id === bowl.id && member.user_id === userId))
       .map((bowl) => ({ ...bowl,
         kind: bowl.kind || "movies",
+        emoji: bowl.emoji ?? null,
         remaining_count: this.state.bowl_movies.filter((movie) => movie.bowl_id === bowl.id && movie.drawn_at == null).length,
         member_count: new Set([bowl.owner_id, ...this.state.bowl_members.filter((member) => member.bowl_id === bowl.id).map((member) => member.user_id)]).size,
         last_activity_at: bowl.updated_at || bowl.created_at || null,
@@ -676,6 +677,7 @@ export class FakeBackend {
           draw_access_mode: "all_members",
           draw_method: "person_first",
           kind: args.p_kind || "movies",
+          emoji: args.p_kind === "anything" ? (args.p_emoji || "\u2728") : null,
         };
         this.state.bowls.push(bowl);
       }
@@ -822,9 +824,9 @@ export class FakeBackend {
           .filter((member) => member.bowl_id === movie.bowl_id)
           .map((member) => member.user_id),
       ]);
-      // A restaurant bowl's draw writes no personal watch history.
+      // Only a movie bowl's draw writes personal watch history.
       participantIds.forEach((userId) => {
-        if (!userId || bowl?.kind === "restaurants") return;
+        if (!userId || (bowl?.kind && bowl.kind !== "movies")) return;
         this.state.user_watch_events.push({
           id: nextId(this.state, "watch", "user_watch_events"),
           user_id: userId,

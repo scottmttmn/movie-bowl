@@ -575,6 +575,8 @@ export default function InvitesPage() {
         offerKinds={restaurantBowlsEnabled}
         kind={createBowl.kind}
         onChangeKind={createBowl.setKind}
+        emoji={createBowl.emoji}
+        onChangeEmoji={createBowl.setEmoji}
       />
     </div>
   );

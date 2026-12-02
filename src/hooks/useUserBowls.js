@@ -2,6 +2,7 @@ import { createContext, createElement, useCallback, useContext, useEffect, useMe
 import { supabase } from "../lib/supabase";
 import { subscribeBowlChanges } from "../lib/bowlChanges";
 import { orderBowlChoices } from "../utils/bowlOrdering";
+import { isAnythingKind, normalizeBowlEmoji, normalizeBowlKind } from "../utils/restaurants";
 import { isPageUnloading } from "../utils/pageLifecycle";
 
 const UserBowlsContext = createContext(null);
@@ -15,7 +16,8 @@ function normalizeContext(data, userId) {
     memberCount: Number(row.member_count || 0),
     role: row.owner_id === userId ? "Owner" : "Member",
     lastActivityAt: row.last_activity_at || null,
-    kind: row.kind === "restaurants" ? "restaurants" : "movies",
+    kind: normalizeBowlKind(row.kind),
+    emoji: isAnythingKind(row.kind) ? normalizeBowlEmoji(row.emoji) : null,
   })));
   const defaultBowlId = data.default_bowl_id || null;
   if ((bowls.length > 0 && !bowls.some((bowl) => bowl.id === defaultBowlId))

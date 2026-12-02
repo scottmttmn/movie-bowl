@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   countSlips,
+  describeSlipLink,
+  getBowlKindWords,
+  getBowlTags,
+  isAnythingKind,
+  isRestaurantKind,
+  isSlipKind,
+  normalizeBowlEmoji,
+  normalizeSlipLink,
   describeOpenStatus,
   filterRestaurantSlips,
   getCuisineChoices,
@@ -37,9 +45,9 @@ describe("restaurant helpers", () => {
     expect(countSlips("movies", 3)).toBe("3 movies");
   });
 
-  it("offers only the cuisines the bowl holds, in the add sheet's order, with Other last", () => {
-    const slips = [{ cuisine: "Thai" }, { cuisine: "Pizza" }, { cuisine: "Ramen" }, { cuisine: null }, { cuisine: "Pizza" }];
-    expect(getCuisineChoices(slips)).toEqual(["Pizza", "Thai", "Other"]);
+  it("offers only the cuisines or tags the bowl holds: chips in the add sheet's order, its own alphabetically, Other last", () => {
+    const slips = [{ cuisine: "Thai" }, { cuisine: "Pizza" }, { cuisine: "Ramen" }, { cuisine: null }, { cuisine: "Pizza" }, { cuisine: "At home" }];
+    expect(getCuisineChoices(slips)).toEqual(["Pizza", "Thai", "At home", "Ramen", "Other"]);
     expect(getCuisineChoices(null)).toEqual([]);
   });
 
@@ -51,7 +59,8 @@ describe("restaurant helpers", () => {
       { id: 4, cuisine: "Mexican" },
     ];
     expect(filterRestaurantSlips(slips, null)).toBe(slips);
-    expect(filterRestaurantSlips(slips, { excluded: ["Thai", "Other"] }).map((slip) => slip.id)).toEqual([1, 4]);
+    expect(filterRestaurantSlips(slips, { excluded: ["Thai", "Other"] }).map((slip) => slip.id)).toEqual([1, 3, 4]);
+    expect(filterRestaurantSlips([...slips, { id: 5, cuisine: null }], { excluded: ["Ramen", "Other"] }).map((slip) => slip.id)).toEqual([1, 2, 4]);
   });
 
   it("reads movie copy in a restaurant bowl's word and leaves a movie bowl's alone", () => {
@@ -90,5 +99,49 @@ describe("restaurant helpers", () => {
       .toEqual({ tone: "gone", text: "Closed for good" });
     expect(describeOpenStatus({ openNow: null }, now)).toBeNull();
     expect(describeOpenStatus(null)).toBeNull();
+  });
+
+  it("tells the three kinds apart, and reads anything unknown as movies", () => {
+    expect(normalizeBowlKind("anything")).toBe("anything");
+    expect(normalizeBowlKind("games")).toBe("movies");
+    expect([isSlipKind("movies"), isSlipKind("restaurants"), isSlipKind("anything")]).toEqual([false, true, true]);
+    expect([isRestaurantKind("anything"), isAnythingKind("anything"), isAnythingKind("restaurants")]).toEqual([false, true, false]);
+  });
+
+  it("names an anything bowl's slips as slips", () => {
+    expect(getBowlKindWords("anything")).toMatchObject({ mine: "My Slips", drawn: "Drawn", add: "Add a slip" });
+    expect(countSlips("anything", 1)).toBe("1 slip");
+    expect(inBowlWords("anything", "Random movie, more titles")).toBe("Random slip, more slips");
+    expect(inBowlWords("anything", "Title-first in Movie Bowl")).toBe("Title-first in Movie Bowl");
+  });
+
+  it("keeps a picked emoji and falls back to the first one for nothing or too much", () => {
+    expect(normalizeBowlEmoji("\u{1F3B2}")).toBe("\u{1F3B2}");
+    expect(normalizeBowlEmoji(" ")).toBe("\u2728");
+    expect(normalizeBowlEmoji("x".repeat(17))).toBe("\u2728");
+  });
+
+  it("offers every tag the bowl's slips carry, drawn ones included, once each", () => {
+    expect(getBowlTags([{ cuisine: "Out" }, { cuisine: " At home " }, { cuisine: "Out" }, { cuisine: null }])).toEqual(["At home", "Out"]);
+    expect(getBowlTags(null)).toEqual([]);
+  });
+
+  it("keeps only web links, adding https to a bare domain", () => {
+    expect(normalizeSlipLink(" claywork.example/night ")).toBe("https://claywork.example/night");
+    expect(normalizeSlipLink("http://example.com")).toBe("http://example.com/");
+    expect(normalizeSlipLink("javascript:alert(1)")).toBeNull();
+    expect(normalizeSlipLink("data:text/html,hi")).toBeNull();
+    expect(normalizeSlipLink("localhost")).toBeNull();
+    expect(normalizeSlipLink("")).toBeNull();
+    expect(normalizeSlipLink(`https://example.com/${"a".repeat(2048)}`)).toBeNull();
+  });
+
+  it("turns a Maps link into Directions and any other link into its site's name", () => {
+    expect(describeSlipLink("https://maps.app.goo.gl/abc")).toMatchObject({ kind: "directions", label: "Directions" });
+    expect(describeSlipLink("https://www.google.com/maps/place/La+Rana")).toMatchObject({ kind: "directions" });
+    expect(describeSlipLink("https://maps.apple.com/?q=pizza")).toMatchObject({ kind: "directions" });
+    expect(describeSlipLink("https://www.google.com/search?q=maps")).toMatchObject({ kind: "website", label: "google.com" });
+    expect(describeSlipLink("https://www.claywork.example/night")).toMatchObject({ kind: "website", label: "claywork.example", href: "https://www.claywork.example/night" });
+    expect(describeSlipLink("javascript:alert(1)")).toBeNull();
   });
 });

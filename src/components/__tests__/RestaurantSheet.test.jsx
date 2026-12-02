@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import RestaurantSheet from "../RestaurantSheet";
+import { BowlKindProvider } from "../../context/BowlKindContext";
 
 const slip = { id: "r1", tmdb_id: null, title: "La Rana Bistro", cuisine: "Mediterranean", place_id: "ChIJlarana", added_by: "u1" };
 const BOWL_ID = "bowl-1";
@@ -51,5 +52,36 @@ describe("RestaurantSheet", () => {
     expect(directions.className).toContain("btn-primary");
     expect(screen.queryByRole("link", { name: "Reserve a table" })).not.toBeInTheDocument();
     expect(screen.queryByText("Google Maps")).not.toBeInTheDocument();
+  });
+
+  it("gives an anything slip its link as the one button, and asks Google for nothing", () => {
+    const getPlaceDetails = answer({});
+    const pottery = { id: "s1", tmdb_id: -1, title: "Pottery class", cuisine: "Out", link: "https://www.claywork.example/night", added_by: "u1" };
+    render(
+      <BowlKindProvider value="anything" emoji={"\u{1F4A1}"}>
+        <RestaurantSheet slip={pottery} tonight bowlId={BOWL_ID} getPlaceDetails={getPlaceDetails} onClose={vi.fn()} />
+      </BowlKindProvider>
+    );
+    expect(screen.getByRole("link", { name: "claywork.example" })).toHaveAttribute("href", "https://www.claywork.example/night");
+    expect(screen.queryByRole("link", { name: "Directions" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Restaurant")).not.toBeInTheDocument();
+    expect(getPlaceDetails).not.toHaveBeenCalled();
+    cleanup();
+
+    render(
+      <BowlKindProvider value="anything">
+        <RestaurantSheet slip={{ ...pottery, link: "https://maps.app.goo.gl/abc" }} onClose={vi.fn()} />
+      </BowlKindProvider>
+    );
+    expect(screen.getByRole("link", { name: "Directions" })).toHaveAttribute("href", "https://maps.app.goo.gl/abc");
+    cleanup();
+
+    // No link, no button: an anything slip never falls back to a Maps search.
+    render(
+      <BowlKindProvider value="anything">
+        <RestaurantSheet slip={{ ...pottery, link: null }} onClose={vi.fn()} />
+      </BowlKindProvider>
+    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });

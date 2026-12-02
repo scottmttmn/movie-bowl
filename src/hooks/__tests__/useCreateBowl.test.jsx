@@ -110,6 +110,7 @@ describe("useCreateBowl", () => {
       ownedBowlCount: 0,
       bowlId: expect.any(String),
       kind: "movies",
+      emoji: "\u2728",
     });
     expect(result.current.isOpen).toBe(true);
     expect(result.current.bowlName).toBe("Weekend Bowl");

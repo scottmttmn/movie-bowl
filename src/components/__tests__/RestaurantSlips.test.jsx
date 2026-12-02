@@ -25,4 +25,16 @@ describe("restaurant slips", () => {
     expect(screen.getByRole("heading", { name: /Been there/ })).toBeInTheDocument();
     expect(screen.queryByText(/watched/i)).not.toBeInTheDocument();
   });
+
+  it("shows an anything slip with its tag, and names the drawn list Drawn", () => {
+    const pottery = { id: "s1", tmdb_id: -1, title: "Pottery class", cuisine: "Out", added_by: "u1" };
+    render(<BowlKindProvider value="anything" emoji={"\u{1F4A1}"}><MovieActionCard movie={pottery} /></BowlKindProvider>);
+    const card = screen.getByRole("button", { name: "Details for Pottery class" });
+    expect(card).toHaveTextContent("Out");
+    expect(card).toHaveTextContent("\u{1F4A1}");
+    expect(screen.queryByText("Custom")).not.toBeInTheDocument();
+    cleanup();
+    render(<BowlKindProvider value="anything"><WatchedMoviesStrip movies={[{ ...pottery, drawn_at: "2026-12-02" }]} /></BowlKindProvider>);
+    expect(screen.getByRole("heading", { name: /Drawn/ })).toBeInTheDocument();
+  });
 });

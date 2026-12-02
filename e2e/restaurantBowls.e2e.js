@@ -18,7 +18,9 @@ test.describe("restaurant bowls", () => {
     await page.goto("/bowls");
     await page.getByRole("button", { name: "+ New Bowl" }).click();
     await expect(page.getByRole("dialog", { name: "Create New Bowl" })).toBeVisible();
-    await expect(page.getByRole("radiogroup", { name: "Kind of bowl" })).toHaveCount(0);
+    // Anything bowls are offered to everyone; restaurants wait for the switch.
+    await expect(page.getByRole("radio", { name: "Anything" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Restaurants" })).toHaveCount(0);
   });
 
   test("turn on in Settings, then create, add to and draw from a restaurant bowl", async ({ page, backend }) => {

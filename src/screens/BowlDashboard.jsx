@@ -78,7 +78,7 @@ import RuntimeRangeSlider from "../components/RuntimeRangeSlider";
 import FilterRow from "../components/FilterRow";
 import RestaurantSheet from "../components/RestaurantSheet";
 import { BowlKindProvider } from "../context/BowlKindContext";
-import { countSlips, getBowlKindWords, getCuisineChoices, inBowlWords, isRestaurantKind, normalizeBowlKind } from "../utils/restaurants";
+import { countSlips, getBowlKindWords, getCuisineChoices, inBowlWords, isAnythingKind, isSlipKind, normalizeBowlEmoji, normalizeBowlKind } from "../utils/restaurants";
 import { readExcludedCuisines, writeExcludedCuisines } from "../utils/restaurantFilters";
 import RestaurantFilterSheet from "../components/RestaurantFilterSheet";
 import usePlaceHours from "../hooks/usePlaceHours";
@@ -105,9 +105,9 @@ import { DEFAULT_DRAW_METHOD, getDrawMethod, normalizeDrawMethod } from "../util
 // Stable, so an empty room does not change the pool count's inputs each render.
 const NO_AWAY_KEYS = Object.freeze([]);
 const countTitles = (count) => (count === 1 ? "1 title" : `${count} titles`);
-// Every movie filter reads TMDB metadata a restaurant does not have, so a
-// restaurant bowl turns them all off and narrows by its own instead.
-const RESTAURANT_DRAW_FILTERS = Object.freeze({
+// Every movie filter reads TMDB metadata a slip does not have, so a
+// restaurant or anything bowl turns them all off and narrows by its own.
+const SLIP_DRAW_FILTERS = Object.freeze({
   prioritizeByServices: false,
   prioritizeByServiceRank: false,
   userStreamingServices: [],
@@ -124,7 +124,7 @@ export default function BowlDashboard() {
     const [drawMethod, setDrawMethod] = useState(DEFAULT_DRAW_METHOD);
     const [installedStarterPack, setInstalledStarterPack] = useState(null);
     // The kind as the bowl's own row states it, read with its access, so a
-    // slow or failed account context cannot leave a restaurant bowl drawing
+    // slow or failed account context cannot leave a slip bowl drawing
     // as movies. Keyed by bowl so another bowl's answer never carries over.
     const [loadedBowlKind, setLoadedBowlKind] = useState(null);
     const {
@@ -338,7 +338,12 @@ export default function BowlDashboard() {
         ? loadedBowlKind.kind
         : accountBowls.find((entry) => entry.id === bowlId)?.kind
     );
-    const isRestaurantBowl = isRestaurantKind(bowlKind);
+    const isSlipBowl = isSlipKind(bowlKind);
+    const bowlEmoji = isAnythingKind(bowlKind)
+      ? normalizeBowlEmoji(loadedBowlKind?.bowlId === bowlId
+        ? loadedBowlKind.emoji
+        : accountBowls.find((entry) => entry.id === bowlId)?.emoji)
+      : null;
     const kindWords = getBowlKindWords(bowlKind);
     const ownedBowlCount = accountBowls.filter((entry) => entry.role === "Owner").length;
     const {
@@ -356,6 +361,8 @@ export default function BowlDashboard() {
       setInviteEmails: setCreateInviteEmails,
       kind: newBowlKind,
       setKind: setNewBowlKind,
+      emoji: newBowlEmoji,
+      setEmoji: setNewBowlEmoji,
     } = useCreateBowl({ ownedBowlCount, refresh: refreshBowlContext });
     const isCurrentBowlHome = Boolean(defaultBowlId) && defaultBowlId === bowlId;
     const knownBowlName = accountBowls.find((entry) => entry.id === bowlId)?.name || "";
@@ -395,13 +402,13 @@ export default function BowlDashboard() {
     // its slip into yours without adding one. The add refuses anything else.
     const isAddBlocked = isAddBlockedByUndrawnLimit && !(bowl.remaining || []).some(isStarterPackMovie);
     const isCurrentUserOwner = Boolean(currentUserId && bowlOwnerId && currentUserId === bowlOwnerId);
-    // Restaurant draws write no personal history, so there is nothing to rate.
+    // Slip draws write no personal history, so there is nothing to rate.
     const watchedRatingsKey = useMemo(
       () => (bowl.watched || []).map((movie) => movie.drawEventId ?? movie.id).join(","),
       [bowl.watched]
     );
     const { groups: watchedRatings, rate: rateWatchedMovie } = useBowlWatchedRatings(
-      isRestaurantBowl ? null : bowlId,
+      isSlipBowl ? null : bowlId,
       watchedRatingsKey
     );
     const [watchedRatingError, setWatchedRatingError] = useState("");
@@ -488,14 +495,14 @@ export default function BowlDashboard() {
       writeExcludedCuisines(currentUserId, bowlId, excluded);
     };
     const cuisineChoices = useMemo(
-      () => (isRestaurantBowl ? getCuisineChoices(bowl.remaining) : []),
-      [isRestaurantBowl, bowl.remaining]
+      () => (isSlipBowl ? getCuisineChoices(bowl.remaining) : []),
+      [isSlipBowl, bowl.remaining]
     );
     const openChoice = useMemo(
-      () => (isRestaurantBowl && openChange?.key === cuisineStorageKey
+      () => (isSlipBowl && openChange?.key === cuisineStorageKey
         ? normalizeOpenChoice(openChange.choice, openClock)
         : ANY_TIME),
-      [isRestaurantBowl, openChange, cuisineStorageKey, openClock]
+      [isSlipBowl, openChange, cuisineStorageKey, openClock]
     );
     const isOpenFilterOn = openChoice.mode !== OPEN_MODES.any;
     const setOpenChoice = (choice) => {
@@ -504,8 +511,8 @@ export default function BowlDashboard() {
     };
     // Only a slip found through Google has hours to ask for.
     const hasPlaceSlips = useMemo(
-      () => isRestaurantBowl && bowl.remaining.some((slip) => slip.place_id),
-      [isRestaurantBowl, bowl.remaining]
+      () => isSlipBowl && bowl.remaining.some((slip) => slip.place_id),
+      [isSlipBowl, bowl.remaining]
     );
     const placeHours = usePlaceHours({ bowlId, slips: bowl.remaining, enabled: isOpenFilterOn });
     // "Now" moves, so the answer is read again each minute while it is asked.
@@ -533,8 +540,8 @@ export default function BowlDashboard() {
     // One filter object for both the pool count and the draw itself, so the
     // number on screen cannot drift from what the draw actually applies.
     const drawFilters = useMemo(
-      () => isRestaurantBowl ? ({
-        ...RESTAURANT_DRAW_FILTERS,
+      () => isSlipBowl ? ({
+        ...SLIP_DRAW_FILTERS,
         restaurantFilter: excludedCuisines.length > 0 || closedPlaceIdsKey
           ? { excluded: excludedCuisines, closedPlaceIds: closedPlaceIdsKey ? closedPlaceIdsKey.split("\n") : [] }
           : null,
@@ -557,7 +564,7 @@ export default function BowlDashboard() {
         },
       }),
       [
-        isRestaurantBowl,
+        isSlipBowl,
         excludedCuisines,
         closedPlaceIdsKey,
         isDrawFilteredByServices,
@@ -665,7 +672,7 @@ export default function BowlDashboard() {
     // or not it currently removes anything — the dot marks set state, not
     // effect, so it cannot flicker as the bowl's contents change.
     const isFilterEngaged = useMemo(
-      () => isRestaurantBowl ? excludedCuisines.length > 0 || isOpenFilterOn : (
+      () => isSlipBowl ? excludedCuisines.length > 0 || isOpenFilterOn : (
         isDrawFilteredByServices ||
         selectedRatings.length < MPAA_RATING_OPTIONS.length ||
         !includeUnknownRatings ||
@@ -675,7 +682,7 @@ export default function BowlDashboard() {
         runtimeMaxMinutes < RUNTIME_FILTER_MAX_MINUTES ||
         !includeUnknownRuntime),
       [
-        isRestaurantBowl,
+        isSlipBowl,
         excludedCuisines,
         isOpenFilterOn,
         isDrawFilteredByServices,
@@ -758,7 +765,7 @@ export default function BowlDashboard() {
     const isOnlyMe = isOnlyMeHere(memberRowKeys, awayKeys, currentUserId ? `user:${currentUserId}` : null);
     // Watching alone is a solo draw, not the bowl's: it goes on your history
     // only and spends nobody's turn. Restaurant bowls have no solo draw.
-    const drawsForMyself = isOnlyMe && !isRestaurantBowl && myRemainingAdds.length > 0;
+    const drawsForMyself = isOnlyMe && !isSlipBowl && myRemainingAdds.length > 0;
     const hasPresentSlips = getDrawablePoolMovies(presentRemaining).length > 0;
     // With someone marked away, whether this is a solo draw depends on the
     // roster, so the draw waits for it rather than spend the bowl's turn on a
@@ -851,8 +858,8 @@ export default function BowlDashboard() {
       settings: deviceDrawSettings,
       setOverride: setDeviceDrawSetting,
     } = useDeviceDrawSettings(currentUserId, defaultDrawSettings, WEB_SURFACE_DEFAULTS);
-    // A restaurant has no trailers, so a restaurant bowl never plays previews.
-    const isTheaterModeEnabled = !isRestaurantBowl && Boolean(deviceDrawSettings.theaterModeEnabled);
+    // A slip has no trailers, so a restaurant or anything bowl never plays previews.
+    const isTheaterModeEnabled = !isSlipBowl && Boolean(deviceDrawSettings.theaterModeEnabled);
     const theaterTrailerCount = clampTheaterTrailerCount(deviceDrawSettings.theaterTrailerCount);
     const [trailerQueue, setTrailerQueue] = useState([]);
     const [isTheaterPlaying, setIsTheaterPlaying] = useState(false);
@@ -973,7 +980,7 @@ export default function BowlDashboard() {
         // the screen thinks can draw.
         let { data, error } = await supabase
           .from("bowls")
-          .select("name, owner_id, draw_access_mode, draw_method, starter_pack, kind")
+          .select("name, owner_id, draw_access_mode, draw_method, starter_pack, kind, emoji")
           .eq("id", bowlId)
           .single();
 
@@ -1046,7 +1053,7 @@ export default function BowlDashboard() {
         );
         setDrawMethod(normalizeDrawMethod(data?.draw_method));
         setInstalledStarterPack(data?.starter_pack || null);
-        setLoadedBowlKind({ bowlId, kind: normalizeBowlKind(data?.kind) });
+        setLoadedBowlKind({ bowlId, kind: normalizeBowlKind(data?.kind), emoji: data?.emoji ?? null });
       };
 
       loadBowlName();
@@ -1331,7 +1338,7 @@ export default function BowlDashboard() {
           prioritizeByServiceRank: useStreamingRank,
           userStreamingServices,
           ...drawFilters,
-          ...(isRestaurantBowl ? {
+          ...(isSlipBowl ? {
             restaurantFilter: drawRestaurantFilter,
             // Drawn for tonight or a picked day: returnable until it ends.
             returnUntil: getPlannedDayEnd(openChoice, Date.now()),
@@ -1511,7 +1518,7 @@ export default function BowlDashboard() {
     </div></div>;
 
 return (
-    <BowlKindProvider value={bowlKind}>
+    <BowlKindProvider value={bowlKind} emoji={bowlEmoji}>
     <div className="bowl-dashboard page-container overflow-hidden pb-12 pt-5 sm:pt-7">
         <header className="mb-5 flex min-w-0 items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
@@ -1547,7 +1554,7 @@ return (
                   {isCurrentBowlHome && <p className="sr-only">Home bowl</p>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {(!isRestaurantBowl || cuisineChoices.length > 1 || hasPlaceSlips || isFilterEngaged) && <button
+                  {(!isSlipBowl || cuisineChoices.length > 1 || hasPlaceSlips || isFilterEngaged) && <button
                     id="bowl-filters"
                     type="button"
                     onClick={() => setShowDrawFilters((prev) => !prev)}
@@ -1668,7 +1675,7 @@ return (
                     this one's, which isFirstLoad already rules out. The
                     same goes for ownership: the last bowl's owner is not this
                     bowl's until this bowl's access has been read. */}
-                {!isRestaurantBowl && !isFirstLoad && !errorMessage && isAccessKnown && isCurrentUserOwner && bowl.remaining.length === 0 && (
+                {!isSlipBowl && !isFirstLoad && !errorMessage && isAccessKnown && isCurrentUserOwner && bowl.remaining.length === 0 && (
                   <StarterPackOffer
                     bowlId={bowlId}
                     onSeeAll={() => navigate(`/bowl/${bowlId}/settings${STARTER_PACK_SHELF_HASH}`)}
@@ -1689,7 +1696,7 @@ return (
                     cannot draw, with drawGuardMessage beside it, while a greyed
                     toggle explains nothing and advertises a ceremony they can
                     never start. */}
-                {showsTheaterToggle && !isRestaurantBowl && (
+                {showsTheaterToggle && !isSlipBowl && (
                   <div className="mx-auto mt-3 w-full max-w-sm">
                     <TheaterModeToggle
                       enabled={isTheaterModeEnabled}
@@ -1719,7 +1726,7 @@ return (
             {/* Anchored under the header rather than centered or bottom-sheeted:
                 the filter icon lives up there, and the panel must be fully
                 visible without scrolling the page. */}
-            {showDrawFilters && isRestaurantBowl && (
+            {showDrawFilters && isSlipBowl && (
               <RestaurantFilterSheet
                 dialogRef={filterDialogRef}
                 choices={cuisineChoices}
@@ -1744,7 +1751,7 @@ return (
                 onClose={() => setShowDrawFilters(false)}
               />
             )}
-            {showDrawFilters && !isRestaurantBowl && (
+            {showDrawFilters && !isSlipBowl && (
               <div
                 className="modal-overlay-top z-[70]"
                 role="presentation"
@@ -2009,7 +2016,7 @@ return (
                     control under the two people came to press reads as a third
                     way to spend the bowl's turn. The bowl still rides along as
                     the starting scope. */}
-                {showsDrawForMyself && !isRestaurantBowl && (
+                {showsDrawForMyself && !isSlipBowl && (
                   <button
                     type="button"
                     className="btn btn-secondary ml-auto shrink-0 gap-1.5 px-2 text-sm sm:gap-2 sm:px-4"
@@ -2175,10 +2182,10 @@ return (
                 onComplete={completeTheater}
               />
             )}
-            {drawnMovie && isRestaurantBowl && (
+            {drawnMovie && isSlipBowl && (
               <RestaurantSheet slip={drawnMovie} tonight bowlId={bowlId} onClose={closeReveal} />
             )}
-            {selectedDetailMovie && isRestaurantBowl && (
+            {selectedDetailMovie && isSlipBowl && (
               <RestaurantSheet
                 slip={selectedDetailMovie}
                 onClose={() => {
@@ -2212,7 +2219,7 @@ return (
                         `It can go back in the bowl until the end of ${describePlannedReturnDay(selectedDetailMovie)}.`
                       : describePlannedReturnDay(selectedDetailMovie)
                         ? "Moving a pick back was available until the end of the day it was drawn for. Add the restaurant again to go another night."
-                        : "Moving a pick back is available for two hours after the draw. Add the restaurant again to go another night."
+                        : `Moving a pick back is available for two hours after the draw. ${isAnythingKind(bowlKind) ? "Add it again to draw it another time." : "Add the restaurant again to go another night."}`
                 }
                 onPrimaryAction={
                   selectedDetailContext === "watched" && canReturnDrawToBowl(selectedDetailMovie)
@@ -2226,7 +2233,7 @@ return (
                 }
               />
             )}
-            {drawnMovie && !isRestaurantBowl && (
+            {drawnMovie && !isSlipBowl && (
               <AddMovieModal
                 movie={drawnMovie}
                 isObscured={isTheaterPlaying}
@@ -2246,7 +2253,7 @@ return (
                 onClose={closeReveal}
               />
             )}
-            {selectedDetailMovie && !isRestaurantBowl && (
+            {selectedDetailMovie && !isSlipBowl && (
               <AddMovieModal
                 movie={selectedDetailMovie}
                 departureBowlId={bowlId}
@@ -2264,10 +2271,10 @@ return (
                         }
                       : null
                 }
-                deleteActionLabel={selectedDetailContext === "watched" ? (isRestaurantBowl ? "Remove from Been there" : "Remove from watched") : undefined}
+                deleteActionLabel={selectedDetailContext === "watched" ? (isSlipBowl ? `Remove from ${kindWords.drawn}` : "Remove from watched") : undefined}
                 deleteActionAriaLabel={
                   selectedDetailContext === "watched"
-                    ? `Remove "${selectedDetailMovie.title}" from this bowl's ${isRestaurantBowl ? "Been there list" : "watched history"}`
+                    ? `Remove "${selectedDetailMovie.title}" from this bowl's ${isSlipBowl ? `${kindWords.drawn} list` : "watched history"}`
                     : null
                 }
                 pinDisabledReason={detailPinDisabledReason}
@@ -2381,13 +2388,13 @@ return (
               <div className="modal-overlay z-[70]" role="presentation">
                 <div className="modal-surface max-w-md p-5 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="readd-confirm-title">
                   <h3 id="readd-confirm-title" className="text-lg font-semibold text-slate-100">
-                    {isRestaurantBowl ? "Put it back in the bowl?" : "Put movie back in bowl?"}
+                    {isSlipBowl ? "Put it back in the bowl?" : "Put movie back in bowl?"}
                   </h3>
                   <div className="mt-2 space-y-2 text-sm text-slate-400">
                     <p>
                       This puts "{pendingReaddMovie.title}" back into the bowl for everyone.
                     </p>
-                    {!isRestaurantBowl && (
+                    {!isSlipBowl && (
                       <p>
                         The Watch History entries created by that pick are removed for
                         everyone.
@@ -2429,7 +2436,7 @@ return (
                       className="btn btn-primary"
                       disabled={isReadding}
                     >
-                      {isReadding ? "Putting it back..." : isRestaurantBowl ? "Put it back" : "Put movie back in bowl"}
+                      {isReadding ? "Putting it back..." : isSlipBowl ? "Put it back" : "Put movie back in bowl"}
                     </button>
                   </div>
                 </div>
@@ -2439,14 +2446,14 @@ return (
               <div className="modal-overlay z-[70]" role="presentation">
                 <div className="modal-surface max-w-md p-5 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="remove-watched-confirm-title">
                   <h3 id="remove-watched-confirm-title" className="text-lg font-semibold text-slate-100">
-                    {isRestaurantBowl ? "Remove from Been there?" : "Remove from watched history?"}
+                    {isSlipBowl ? `Remove from ${kindWords.drawn}?` : "Remove from watched history?"}
                   </h3>
                   <div className="mt-2 space-y-2 text-sm text-slate-400">
                     <p>
-                      "{pendingRemoveWatchedMovie.title}" leaves this bowl's {isRestaurantBowl ? "Been there" : "watched"} list for
+                      "{pendingRemoveWatchedMovie.title}" leaves this bowl's {isSlipBowl ? kindWords.drawn : "watched"} list for
                       everyone. It does not go back in the bowl.
                     </p>
-                    {!isRestaurantBowl && (
+                    {!isSlipBowl && (
                       <p>
                         Each person's own Watch History keeps it. Anyone who didn't watch it can
                         remove their entry there.
@@ -2475,8 +2482,8 @@ return (
                         if (!result?.ok) {
                           setReaddErrorMessage(
                             result?.message ||
-                              (isRestaurantBowl
-                                ? "Could not remove this restaurant from Been there. Please try again."
+                              (isSlipBowl
+                                ? `Could not remove this ${kindWords.one} from ${kindWords.drawn}. Please try again.`
                                 : "Could not remove this movie from the watched history. Please try again.")
                           );
                         }
@@ -2484,7 +2491,7 @@ return (
                       className="btn btn-danger"
                       disabled={isRemovingWatched}
                     >
-                      {isRemovingWatched ? "Removing..." : isRestaurantBowl ? "Remove from Been there" : "Remove from watched"}
+                      {isRemovingWatched ? "Removing..." : isSlipBowl ? `Remove from ${kindWords.drawn}` : "Remove from watched"}
                     </button>
                   </div>
                 </div>
@@ -2539,6 +2546,8 @@ return (
               offerKinds={restaurantBowlsEnabled}
               kind={newBowlKind}
               onChangeKind={setNewBowlKind}
+              emoji={newBowlEmoji}
+              onChangeEmoji={setNewBowlEmoji}
             />
             {createActionMessage && !isCreateBowlOpen && (
               <div className="status-success mt-3" role="status">{createActionMessage}</div>

@@ -5,7 +5,7 @@ import WatchedMovieCard from "./WatchedMovieCard";
 import MovieStripSkeleton from "./MovieStripSkeleton";
 import SectionChevron from "./SectionChevron";
 import { useBowlKind } from "../context/BowlKindContext";
-import { getBowlKindWords, isRestaurantKind } from "../utils/restaurants";
+import { getBowlKindWords, isRestaurantKind, isSlipKind } from "../utils/restaurants";
 
 export default function WatchedMoviesStrip({
   movies = [],
@@ -30,7 +30,7 @@ export default function WatchedMoviesStrip({
   const watchedCount = isLoading ? heldCount : isEmpty ? null : movies.length;
   const watchedCountLabel = typeof watchedCount !== "number"
     ? ""
-    : isRestaurantKind(kind)
+    : isSlipKind(kind)
       ? String(watchedCount)
       : watchedCount === 1 ? "1 watched" : `${watchedCount} watched`;
   const listId = useId();
@@ -80,7 +80,7 @@ export default function WatchedMoviesStrip({
       )}
       {isEmpty && (
         <div className="pb-3 pt-1">
-          <div className="watched-empty" role="img" aria-label={isRestaurantKind(kind) ? "Nowhere drawn yet" : "Nothing watched yet"}>
+          <div className="watched-empty" role="img" aria-label={isRestaurantKind(kind) ? "Nowhere drawn yet" : isSlipKind(kind) ? "Nothing drawn yet" : "Nothing watched yet"}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" /><path d="M9 6v12" strokeDasharray="2 2" /></svg>
           </div>
         </div>
