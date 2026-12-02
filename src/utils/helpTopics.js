@@ -161,7 +161,7 @@ export const HELP_TOPICS = [
   },
   {
     id: "anything_bowl",
-    ask: "A bowl for things other than movies; chores, date ideas, board games, books, places to go; custom bowl; tags on slips; put a link on a slip.",
+    ask: "A bowl for things other than movies; chores, date ideas, board games, books, restaurants, places to go; custom bowl; tags on slips; put a link on a slip.",
     answer: "Make a new bowl from My Bowls and pick Anything. Each slip can carry a tag, to narrow the draw, and a link.",
     to: "/bowls",
     label: "My Bowls",

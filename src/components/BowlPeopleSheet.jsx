@@ -5,7 +5,7 @@ import PeopleGlyph from "./PeopleGlyph";
 import DrawMethodMark from "./DrawMethodMark";
 import { sortRowsByTurn } from "../utils/rotationTurns";
 import { useBowlKind } from "../context/BowlKindContext";
-import { countSlips, inBowlWords } from "../utils/restaurants";
+import { countSlips, inBowlWords } from "../utils/slips";
 
 // The owner's mark: a badge on the corner of their initial, the way the
 // draw method's person badge sits on its slip.

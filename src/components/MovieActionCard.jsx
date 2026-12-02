@@ -1,8 +1,8 @@
 import MoviePosterPin from "./MoviePosterPin";
 import DepartureNotice from "./DepartureNotice";
-import RestaurantSlip from "./RestaurantSlip";
+import PaperSlip from "./PaperSlip";
 import { useBowlKind } from "../context/BowlKindContext";
-import { isSlipKind } from "../utils/restaurants";
+import { isSlipKind } from "../utils/slips";
 
 // Sized and shaped to match WatchedMovieCard on purpose. The two strips sit on
 // the same screen, and a card that is 40% taller than its neighbour reads as a
@@ -61,7 +61,7 @@ export default function MovieActionCard({
         >
           <div className={dimmed}>
             {isSlip ? (
-              <RestaurantSlip slip={movie} />
+              <PaperSlip slip={movie} />
             ) : posterUrl ? (
               <img
                 src={posterUrl}

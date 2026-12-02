@@ -97,27 +97,27 @@ describe("NavBowlSwitcher", () => {
     expect(row.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2);
   });
 
-  // A restaurant bowl is drawn as the teal bowl with a fork-and-knife badge,
-  // and counted in forks and knives, so it cannot pass for a movie bowl.
-  it("draws restaurant bowls apart from movie bowls, in the trigger and the picker", () => {
-    state.bowls[0] = { ...state.bowls[0], kind: "restaurants" };
+  // An anything bowl is drawn as the violet bowl with its emoji badge, and
+  // counted in slips, so it cannot pass for a movie bowl.
+  it("draws anything bowls apart from movie bowls, in the trigger and the picker", () => {
+    state.bowls[0] = { ...state.bowls[0], kind: "anything", emoji: "\u{1F4A1}" };
     state.bowls[1] = { ...state.bowls[1], kind: "movies" };
     renderSwitcher();
     const trigger = screen.getByRole("button", { name: /Switch bowl/ });
-    expect(trigger.querySelector("[data-bowl-kind='restaurants']")).not.toBeNull();
+    expect(trigger.querySelector("[data-bowl-kind='anything']")).not.toBeNull();
 
     fireEvent.click(trigger);
-    const restaurant = screen.getByRole("button", { name: /^Movie night, home bowl/ });
+    const slips = screen.getByRole("button", { name: /^Movie night, home bowl/ });
     const movie = screen.getByRole("button", { name: /^Date night/ });
-    expect(restaurant.querySelector("[data-bowl-kind='restaurants']")).not.toBeNull();
-    expect(movie.querySelector("[data-bowl-kind='restaurants']")).toBeNull();
-    expect(restaurant.querySelector("img").getAttribute("src")).not.toBe(movie.querySelector("img").getAttribute("src"));
+    expect(slips.querySelector("[data-bowl-kind='anything']")).not.toBeNull();
+    expect(movie.querySelector("[data-bowl-kind='anything']")).toBeNull();
+    expect(slips.querySelector("img").getAttribute("src")).not.toBe(movie.querySelector("img").getAttribute("src"));
   });
 
   it("keeps the movie bowl in the trigger when the home bowl holds movies", () => {
-    state.bowls[1] = { ...state.bowls[1], kind: "restaurants" };
+    state.bowls[1] = { ...state.bowls[1], kind: "anything", emoji: "\u{1F4A1}" };
     renderSwitcher();
-    expect(screen.getByRole("button", { name: /Switch bowl/ }).querySelector("[data-bowl-kind='restaurants']")).toBeNull();
+    expect(screen.getByRole("button", { name: /Switch bowl/ }).querySelector("[data-bowl-kind='anything']")).toBeNull();
   });
 
   // The switcher sits at the left of the header, so the shelf lines up under it

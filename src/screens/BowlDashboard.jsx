@@ -59,7 +59,7 @@ import { startRead } from "../utils/startRead";
 import { getTmdbMovieDetails } from "../lib/tmdbApi";
 import { fetchStreamingProviders } from "../lib/streamingProviders";
 import { MAX_BOWLS_PER_USER, MAX_UNDRAWN_MOVIES_PER_BOWL } from "../utils/appLimits";
-import { canReturnDrawToBowl, describePlannedReturnDay } from "../utils/watchHistory";
+import { canReturnDrawToBowl } from "../utils/watchHistory";
 import { describeStatLine } from "../utils/drawReadout";
 import { getRememberedValueFor, readRememberedReadout, rememberReadout } from "../utils/rememberedReadouts";
 import { MPAA_RATING_OPTIONS } from "../utils/movieRatings";
@@ -76,22 +76,11 @@ import GearGlyph from "../components/GearGlyph";
 import HomeGlyph from "../components/HomeGlyph";
 import RuntimeRangeSlider from "../components/RuntimeRangeSlider";
 import FilterRow from "../components/FilterRow";
-import RestaurantSheet from "../components/RestaurantSheet";
+import SlipSheet from "../components/SlipSheet";
 import { BowlKindProvider } from "../context/BowlKindContext";
-import { countSlips, getBowlKindWords, getCuisineChoices, inBowlWords, isAnythingKind, isSlipKind, normalizeBowlEmoji, normalizeBowlKind } from "../utils/restaurants";
-import { readExcludedCuisines, writeExcludedCuisines } from "../utils/restaurantFilters";
-import RestaurantFilterSheet from "../components/RestaurantFilterSheet";
-import usePlaceHours from "../hooks/usePlaceHours";
-import {
-  ANY_TIME,
-  OPEN_MODES,
-  describeOpenChoice,
-  getClosedPlaceIds,
-  getPlannedDayEnd,
-  normalizeOpenChoice,
-  resolveOpenMoment,
-  sortSlipsByOpen,
-} from "../utils/restaurantHours";
+import { countSlips, getBowlKindWords, getTagChoices, inBowlWords, isSlipKind, normalizeBowlEmoji, normalizeBowlKind } from "../utils/slips";
+import { readExcludedTags, writeExcludedTags } from "../utils/tagFilters";
+import TagFilterSheet from "../components/TagFilterSheet";
 import StreamingPreferenceRows from "../components/StreamingPreferenceRows";
 import { describeGenres, describeRatings, describeRuntime } from "../utils/filterSummaries";
 import {
@@ -105,8 +94,8 @@ import { DEFAULT_DRAW_METHOD, getDrawMethod, normalizeDrawMethod } from "../util
 // Stable, so an empty room does not change the pool count's inputs each render.
 const NO_AWAY_KEYS = Object.freeze([]);
 const countTitles = (count) => (count === 1 ? "1 title" : `${count} titles`);
-// Every movie filter reads TMDB metadata a slip does not have, so a
-// restaurant or anything bowl turns them all off and narrows by its own.
+// Every movie filter reads TMDB metadata a slip does not have, so an
+// anything bowl turns them all off and narrows by its own tags.
 const SLIP_DRAW_FILTERS = Object.freeze({
   prioritizeByServices: false,
   prioritizeByServiceRank: false,
@@ -166,11 +155,7 @@ export default function BowlDashboard() {
     const [showDrawFilters, setShowDrawFilters] = useState(false);
     // Read for the account and bowl on screen; a change is kept beside the
     // key it was made under, so another bowl never borrows it.
-    const [cuisineChange, setCuisineChange] = useState(null);
-    // When the group means to eat. Kept for this visit to this bowl only: it
-    // is off until asked for, because every answer spends hours lookups.
-    const [openChange, setOpenChange] = useState(null);
-    const [openClock, setOpenClock] = useState(() => Date.now());
+    const [tagChange, setTagChange] = useState(null);
     const filterDialogRef = useRef(null);
     const [showRatingFilters, setShowRatingFilters] = useState(false);
     const [showGenreFilters, setShowGenreFilters] = useState(false);
@@ -323,7 +308,6 @@ export default function BowlDashboard() {
       refresh: refreshBowlContext,
       setDefaultBowl,
       savingDefault,
-      restaurantBowlsEnabled,
     } = useUserBowls();
     const [isPickerOpen, setIsPickerOpen] = useState(false);
     const pickerTriggerRef = useRef(null);
@@ -339,7 +323,7 @@ export default function BowlDashboard() {
         : accountBowls.find((entry) => entry.id === bowlId)?.kind
     );
     const isSlipBowl = isSlipKind(bowlKind);
-    const bowlEmoji = isAnythingKind(bowlKind)
+    const bowlEmoji = isSlipKind(bowlKind)
       ? normalizeBowlEmoji(loadedBowlKind?.bowlId === bowlId
         ? loadedBowlKind.emoji
         : accountBowls.find((entry) => entry.id === bowlId)?.emoji)
@@ -482,58 +466,22 @@ export default function BowlDashboard() {
         selectedRatings.filter((rating) => MPAA_RATING_OPTIONS.includes(rating)),
       [selectedRatings]
     );
-    const cuisineStorageKey = `${currentUserId || ""}:${bowlId || ""}`;
-    const storedExcludedCuisines = useMemo(
-      () => readExcludedCuisines(currentUserId, bowlId),
+    const tagStorageKey = `${currentUserId || ""}:${bowlId || ""}`;
+    const storedExcludedTags = useMemo(
+      () => readExcludedTags(currentUserId, bowlId),
       [currentUserId, bowlId]
     );
-    const excludedCuisines = cuisineChange?.key === cuisineStorageKey
-      ? cuisineChange.excluded
-      : storedExcludedCuisines;
-    const setExcludedCuisines = (excluded) => {
-      setCuisineChange({ key: cuisineStorageKey, excluded });
-      writeExcludedCuisines(currentUserId, bowlId, excluded);
+    const excludedTags = tagChange?.key === tagStorageKey
+      ? tagChange.excluded
+      : storedExcludedTags;
+    const setExcludedTags = (excluded) => {
+      setTagChange({ key: tagStorageKey, excluded });
+      writeExcludedTags(currentUserId, bowlId, excluded);
     };
-    const cuisineChoices = useMemo(
-      () => (isSlipBowl ? getCuisineChoices(bowl.remaining) : []),
+    const tagChoices = useMemo(
+      () => (isSlipBowl ? getTagChoices(bowl.remaining) : []),
       [isSlipBowl, bowl.remaining]
     );
-    const openChoice = useMemo(
-      () => (isSlipBowl && openChange?.key === cuisineStorageKey
-        ? normalizeOpenChoice(openChange.choice, openClock)
-        : ANY_TIME),
-      [isSlipBowl, openChange, cuisineStorageKey, openClock]
-    );
-    const isOpenFilterOn = openChoice.mode !== OPEN_MODES.any;
-    const setOpenChoice = (choice) => {
-      setOpenClock(Date.now());
-      setOpenChange({ key: cuisineStorageKey, choice });
-    };
-    // Only a slip found through Google has hours to ask for.
-    const hasPlaceSlips = useMemo(
-      () => isSlipBowl && bowl.remaining.some((slip) => slip.place_id),
-      [isSlipBowl, bowl.remaining]
-    );
-    const placeHours = usePlaceHours({ bowlId, slips: bowl.remaining, enabled: isOpenFilterOn });
-    // "Now" moves, so the answer is read again each minute while it is asked.
-    useEffect(() => {
-      if (!isOpenFilterOn) return undefined;
-      const timer = window.setInterval(() => setOpenClock(Date.now()), 60_000);
-      return () => window.clearInterval(timer);
-    }, [isOpenFilterOn]);
-    const openSorted = useMemo(
-      () => (isOpenFilterOn && placeHours.status !== "loading"
-        ? sortSlipsByOpen(
-          getDrawablePoolMovies(bowl.remaining),
-          placeHours.hoursByPlaceId,
-          resolveOpenMoment(openChoice, openClock)
-        )
-        : null),
-      [isOpenFilterOn, placeHours.status, placeHours.hoursByPlaceId, bowl.remaining, openChoice, openClock]
-    );
-    const closedPlaceIdsKey = openSorted
-      ? [...new Set(openSorted.closed.map((slip) => slip.place_id))].sort().join("\n")
-      : "";
     const ratingSummary = describeRatings(selectedRatings, includeUnknownRatings);
     const genreSummary = describeGenres(selectedGenres, availableDrawGenres, includeUnknownGenres);
     const runtimeSummary = describeRuntime(runtimeMinMinutes, runtimeMaxMinutes, includeUnknownRuntime);
@@ -542,9 +490,7 @@ export default function BowlDashboard() {
     const drawFilters = useMemo(
       () => isSlipBowl ? ({
         ...SLIP_DRAW_FILTERS,
-        restaurantFilter: excludedCuisines.length > 0 || closedPlaceIdsKey
-          ? { excluded: excludedCuisines, closedPlaceIds: closedPlaceIdsKey ? closedPlaceIdsKey.split("\n") : [] }
-          : null,
+        tagFilter: excludedTags.length > 0 ? { excluded: excludedTags } : null,
       }) : ({
         prioritizeByServices: isDrawFilteredByServices,
         prioritizeByServiceRank: useStreamingRank,
@@ -565,8 +511,7 @@ export default function BowlDashboard() {
       }),
       [
         isSlipBowl,
-        excludedCuisines,
-        closedPlaceIdsKey,
+        excludedTags,
         isDrawFilteredByServices,
         useStreamingRank,
         userStreamingServices,
@@ -672,7 +617,7 @@ export default function BowlDashboard() {
     // or not it currently removes anything — the dot marks set state, not
     // effect, so it cannot flicker as the bowl's contents change.
     const isFilterEngaged = useMemo(
-      () => isSlipBowl ? excludedCuisines.length > 0 || isOpenFilterOn : (
+      () => isSlipBowl ? excludedTags.length > 0 : (
         isDrawFilteredByServices ||
         selectedRatings.length < MPAA_RATING_OPTIONS.length ||
         !includeUnknownRatings ||
@@ -683,8 +628,7 @@ export default function BowlDashboard() {
         !includeUnknownRuntime),
       [
         isSlipBowl,
-        excludedCuisines,
-        isOpenFilterOn,
+        excludedTags,
         isDrawFilteredByServices,
         selectedRatings,
         includeUnknownRatings,
@@ -764,7 +708,7 @@ export default function BowlDashboard() {
       : awayKeys.length;
     const isOnlyMe = isOnlyMeHere(memberRowKeys, awayKeys, currentUserId ? `user:${currentUserId}` : null);
     // Watching alone is a solo draw, not the bowl's: it goes on your history
-    // only and spends nobody's turn. Restaurant bowls have no solo draw.
+    // only and spends nobody's turn. Anything bowls have no solo draw.
     const drawsForMyself = isOnlyMe && !isSlipBowl && myRemainingAdds.length > 0;
     const hasPresentSlips = getDrawablePoolMovies(presentRemaining).length > 0;
     // With someone marked away, whether this is a solo draw depends on the
@@ -793,7 +737,6 @@ export default function BowlDashboard() {
       !isLoading &&
       isAccessKnown &&
       (didApplyDefaultDrawSettings || Boolean(preferencesLoadError)) &&
-      placeHours.status !== "loading" &&
       drawPoolStatus !== DRAW_POOL_STATUS.counting;
     const settledBowlView = isBowlViewSettled
       ? {
@@ -858,7 +801,7 @@ export default function BowlDashboard() {
       settings: deviceDrawSettings,
       setOverride: setDeviceDrawSetting,
     } = useDeviceDrawSettings(currentUserId, defaultDrawSettings, WEB_SURFACE_DEFAULTS);
-    // A slip has no trailers, so a restaurant or anything bowl never plays previews.
+    // A slip has no trailers, so an anything bowl never plays previews.
     const isTheaterModeEnabled = !isSlipBowl && Boolean(deviceDrawSettings.theaterModeEnabled);
     const theaterTrailerCount = clampTheaterTrailerCount(deviceDrawSettings.theaterTrailerCount);
     const [trailerQueue, setTrailerQueue] = useState([]);
@@ -1315,20 +1258,6 @@ export default function BowlDashboard() {
 
       try {
         const minAnimationDelay = new Promise((resolve) => setTimeout(resolve, DRAW_REVEAL_FALLBACK_OPEN_MS));
-        // A draw made while the hours are still on their way waits for
-        // them, and reads the clock again: "now" is when the draw happens.
-        let drawRestaurantFilter = drawFilters.restaurantFilter;
-        if (isOpenFilterOn) {
-          const hoursByPlaceId = await placeHours.settle();
-          const closedPlaceIds = getClosedPlaceIds(
-            getDrawablePoolMovies(bowl.remaining),
-            hoursByPlaceId,
-            resolveOpenMoment(openChoice, Date.now())
-          );
-          drawRestaurantFilter = excludedCuisines.length > 0 || closedPlaceIds.length > 0
-            ? { excluded: excludedCuisines, closedPlaceIds }
-            : null;
-        }
         // Read again at the moment of the draw: a page left open all week
         // must not carry an absence past its evening.
         const liveAwayKeys = getLiveAwayKeys();
@@ -1338,11 +1267,6 @@ export default function BowlDashboard() {
           prioritizeByServiceRank: useStreamingRank,
           userStreamingServices,
           ...drawFilters,
-          ...(isSlipBowl ? {
-            restaurantFilter: drawRestaurantFilter,
-            // Drawn for tonight or a picked day: returnable until it ends.
-            returnUntil: getPlannedDayEnd(openChoice, Date.now()),
-          } : {}),
           // The pool is known before the draw is sent, so the reveal can rise
           // and sort it while the request is in flight.
           onPoolResolved: (pool) => updateRun({
@@ -1554,7 +1478,7 @@ return (
                   {isCurrentBowlHome && <p className="sr-only">Home bowl</p>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {(!isSlipBowl || cuisineChoices.length > 1 || hasPlaceSlips || isFilterEngaged) && <button
+                  {(!isSlipBowl || tagChoices.length > 1 || isFilterEngaged) && <button
                     id="bowl-filters"
                     type="button"
                     onClick={() => setShowDrawFilters((prev) => !prev)}
@@ -1727,27 +1651,14 @@ return (
                 the filter icon lives up there, and the panel must be fully
                 visible without scrolling the page. */}
             {showDrawFilters && isSlipBowl && (
-              <RestaurantFilterSheet
+              <TagFilterSheet
                 dialogRef={filterDialogRef}
-                choices={cuisineChoices}
-                excluded={excludedCuisines}
-                onChange={setExcludedCuisines}
-                open={hasPlaceSlips || isOpenFilterOn ? {
-                  choice: openChoice,
-                  onChange: setOpenChoice,
-                  status: placeHours.status,
-                  counts: openSorted && {
-                    open: openSorted.open.length,
-                    closed: openSorted.closed.length,
-                    unknown: openSorted.unknown.length,
-                  },
-                } : null}
-                summary={placeHours.status === "loading"
-                  ? "\u00a0"
-                  : `${drawPoolCount === drawPoolTotalCount
-                    ? `All ${countSlips(bowlKind, drawPoolTotalCount)}`
-                    : `${drawPoolCount} of ${countSlips(bowlKind, drawPoolTotalCount)}`} in the draw${
-                    isOpenFilterOn ? ` ${describeOpenChoice(openChoice, openClock)}` : ""}`}
+                choices={tagChoices}
+                excluded={excludedTags}
+                onChange={setExcludedTags}
+                summary={`${drawPoolCount === drawPoolTotalCount
+                  ? `All ${countSlips(bowlKind, drawPoolTotalCount)}`
+                  : `${drawPoolCount} of ${countSlips(bowlKind, drawPoolTotalCount)}`} in the draw`}
                 onClose={() => setShowDrawFilters(false)}
               />
             )}
@@ -2183,10 +2094,10 @@ return (
               />
             )}
             {drawnMovie && isSlipBowl && (
-              <RestaurantSheet slip={drawnMovie} tonight bowlId={bowlId} onClose={closeReveal} />
+              <SlipSheet slip={drawnMovie} onClose={closeReveal} />
             )}
             {selectedDetailMovie && isSlipBowl && (
-              <RestaurantSheet
+              <SlipSheet
                 slip={selectedDetailMovie}
                 onClose={() => {
                   setSelectedDetailMovie(null);
@@ -2214,12 +2125,8 @@ return (
                   selectedDetailContext !== "watched"
                     ? null
                     : canReturnDrawToBowl(selectedDetailMovie)
-                      // Only a draw made for a day says so; the two hours never did.
-                      ? describePlannedReturnDay(selectedDetailMovie) &&
-                        `It can go back in the bowl until the end of ${describePlannedReturnDay(selectedDetailMovie)}.`
-                      : describePlannedReturnDay(selectedDetailMovie)
-                        ? "Moving a pick back was available until the end of the day it was drawn for. Add the restaurant again to go another night."
-                        : `Moving a pick back is available for two hours after the draw. ${isAnythingKind(bowlKind) ? "Add it again to draw it another time." : "Add the restaurant again to go another night."}`
+                      ? null
+                      : "Moving a pick back is available for two hours after the draw. Add it again to draw it another time."
                 }
                 onPrimaryAction={
                   selectedDetailContext === "watched" && canReturnDrawToBowl(selectedDetailMovie)
@@ -2543,7 +2450,6 @@ return (
               onClose={closeCreateBowl}
               isCreating={isCreatingBowl}
               errorMessage={createErrorMessage}
-              offerKinds={restaurantBowlsEnabled}
               kind={newBowlKind}
               onChangeKind={setNewBowlKind}
               emoji={newBowlEmoji}

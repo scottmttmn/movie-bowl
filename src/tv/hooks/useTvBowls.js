@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { DEFAULT_DRAW_METHOD, normalizeDrawMethod } from "../../utils/drawMethods";
-import { isSlipKind } from "../../utils/restaurants";
+import { isSlipKind } from "../../utils/slips";
 
 const SLIP_BOWL_ON_TV_MESSAGE = "That bowl is not for movies. Draw it on your phone.";
 
@@ -59,9 +59,9 @@ export function useTvBowls(userId) {
 
       const [{ data: rows, error }, { data: kindRows, error: kindError }, homeResult] = await Promise.all([
         supabase.rpc("get_my_bowls_with_counts"),
-        // The television plays movies, so a restaurant bowl stays on the
+        // The television plays movies, so an anything bowl stays on the
         // phone. The kind is read from the bowls themselves and a failed read
-        // fails the list: guessing "movies" would open a restaurant bowl here.
+        // fails the list: guessing "movies" would open an anything bowl here.
         supabase.from("bowls").select("id, kind").in("id", [...allowedBowlIds]),
         // The house is a mark, not a route: a failed read leaves every card
         // unmarked rather than failing the list.
@@ -203,7 +203,7 @@ export function useTvBowlAccess(bowlId, userId) {
           throw new Error("This television no longer has access to that bowl.");
         }
 
-        // A saved or typed link can still name a restaurant or anything bowl; the list
+        // A saved or typed link can still name an anything bowl; the list
         // leaving it out is not enough.
         if (isSlipKind(bowlRow.kind)) {
           throw new Error(SLIP_BOWL_ON_TV_MESSAGE);

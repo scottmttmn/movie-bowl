@@ -35,13 +35,13 @@ function harness() {
 }
 
 describe("shared bowl add service", () => {
-  it("writes a restaurant's cuisine and leaves a movie's insert without one", async () => {
+  it("writes a slip's tag and leaves a movie's insert without one", async () => {
     const h = harness();
-    expect(await h.service.add(h.operation({ title: " La Rana Bistro ", cuisine: " Mediterranean ", isCustomEntry: true }))).toMatchObject({ ok: true });
-    expect(h.insert.mock.calls[0][0]).toMatchObject({ title: "La Rana Bistro", cuisine: "Mediterranean", tmdb_id: null });
+    expect(await h.service.add(h.operation({ title: " Fondue night ", cuisine: " At home ", isCustomEntry: true }))).toMatchObject({ ok: true });
+    expect(h.insert.mock.calls[0][0]).toMatchObject({ title: "Fondue night", cuisine: "At home", tmdb_id: null });
     expect(await h.service.add(h.operation({ id: 101, title: "Movie" }))).toMatchObject({ ok: true });
     expect(h.insert.mock.calls[1][0]).not.toHaveProperty("cuisine");
-    expect(h.insert.mock.calls[1][0]).not.toHaveProperty("place_id");
+    expect(h.insert.mock.calls[1][0]).not.toHaveProperty("link");
   });
   it("writes an anything slip's tag and web link, and drops a link that is not one", async () => {
     const h = harness();

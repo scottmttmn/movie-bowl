@@ -4,7 +4,7 @@ import {
 } from "./selectDrawCandidate";
 import { extractUsMovieRating, MPAA_RATING_OPTIONS, normalizeMpaaRating } from "./movieRatings";
 import { createFilterMetadataFetchers } from "./filterMetadataFetchers";
-import { filterRestaurantSlips, filterSlipsByCuisine, filterSlipsByOpen } from "./restaurants";
+import { filterSlipsByTag } from "./slips";
 
 const MOVIE_RATING_CACHE_TTL_MS = 60 * 60 * 1000;
 const movieRatingCache = new Map();
@@ -117,10 +117,10 @@ function filterCandidatesByGenre(movies, genreFilter) {
 // presentation readout cannot drift from selection behavior.
 export function getLocallyFilteredCandidates(
   movies,
-  { genreFilter = null, runtimeFilter = null, restaurantFilter = null } = {}
+  { genreFilter = null, runtimeFilter = null, tagFilter = null } = {}
 ) {
   let candidates = Array.isArray(movies) ? movies : [];
-  if (restaurantFilter) candidates = filterRestaurantSlips(candidates, restaurantFilter);
+  if (tagFilter) candidates = filterSlipsByTag(candidates, tagFilter);
   if (genreFilter) candidates = filterCandidatesByGenre(candidates, genreFilter);
   if (runtimeFilter) candidates = filterCandidatesByRuntime(candidates, runtimeFilter);
   return candidates;
@@ -157,7 +157,7 @@ export async function getDrawCandidates({
   ratingFilter = null,
   genreFilter = null,
   runtimeFilter = null,
-  restaurantFilter = null,
+  tagFilter = null,
   fetchMovieDetails,
   ratingLast = false,
 }) {
@@ -170,13 +170,9 @@ export async function getDrawCandidates({
     run: (movies) => filterCandidatesByRating(movies, ratingFilter, fetchMovieDetails),
   };
   const cheapStages = [
-    restaurantFilter?.excluded?.length > 0 && {
+    tagFilter?.excluded?.length > 0 && {
       errorMessage: "Nothing in the bowl matches your filter. Check your filters.",
-      run: (movies) => filterSlipsByCuisine(movies, restaurantFilter),
-    },
-    restaurantFilter?.closedPlaceIds?.length > 0 && {
-      errorMessage: "No restaurants in the draw are open then. Check your filters.",
-      run: (movies) => filterSlipsByOpen(movies, restaurantFilter),
+      run: (movies) => filterSlipsByTag(movies, tagFilter),
     },
     genreFilter && {
       errorMessage: "No titles match your genre filter. Check your filters.",
@@ -211,7 +207,7 @@ export async function getDrawSelection({
   ratingFilter = null,
   genreFilter = null,
   runtimeFilter = null,
-  restaurantFilter = null,
+  tagFilter = null,
   fetchProviders,
   fetchMovieDetails,
   fetchFilterMetadata,
@@ -230,7 +226,7 @@ export async function getDrawSelection({
     ratingFilter,
     genreFilter,
     runtimeFilter,
-    restaurantFilter,
+    tagFilter,
     fetchProviders,
     fetchMovieDetails,
     fetchFilterMetadata,
@@ -261,7 +257,7 @@ export async function getResolvedDrawPool({
   ratingFilter = null,
   genreFilter = null,
   runtimeFilter = null,
-  restaurantFilter = null,
+  tagFilter = null,
   fetchProviders,
   fetchMovieDetails,
   fetchFilterMetadata,
@@ -291,7 +287,7 @@ export async function getResolvedDrawPool({
     ratingFilter: ratingFilterForSelection,
     genreFilter,
     runtimeFilter,
-    restaurantFilter,
+    tagFilter,
     fetchMovieDetails: movieDetailsFetcher,
   });
   if (errorMessage) return { candidates: [], errorMessage };

@@ -1,8 +1,8 @@
 import { expect, test } from "./support/fakeBackend";
 
-// An anything bowl end to end, on the real create, add and draw paths: made by
-// an account that never turned restaurant bowls on, a slip with a tag and a
-// link, the tag filter, and the drawn slip's link as its one button.
+// An anything bowl end to end, on the real create, add and draw paths: a slip
+// with a tag and a link, the tag filter, and the drawn slip's link as its one
+// button.
 test("anyone makes an anything bowl, adds a tagged slip with a link and draws it", async ({ page, backend }) => {
   // A first bowl already exists: the first-run screen makes a movie bowl.
   backend.state.bowls.push({
@@ -62,6 +62,5 @@ test("anyone makes an anything bowl, adds a tagged slip with a link and draws it
   await expect(sheet).toBeVisible({ timeout: 10_000 });
   await expect(sheet.getByRole("link", { name: "claywork.example" })).toHaveAttribute("href", "https://claywork.example/night");
   await expect(sheet.getByRole("link", { name: "Directions" })).toHaveCount(0);
-  expect(backend.state.placeDetailsRequests).toEqual([]);
   expect(backend.state.user_watch_events).toHaveLength(0);
 });

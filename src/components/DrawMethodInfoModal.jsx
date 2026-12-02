@@ -1,7 +1,7 @@
 import DrawMethodMark from "./DrawMethodMark";
 import { getDrawMethod } from "../utils/drawMethods";
 import { useBowlKind } from "../context/BowlKindContext";
-import { inBowlWords } from "../utils/restaurants";
+import { inBowlWords } from "../utils/slips";
 
 // One small picture per step, so the sheet reads at a glance: the same person
 // badge and paper slip the method's mark is built from, plus the ribbon a

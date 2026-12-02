@@ -9,9 +9,8 @@ import useModalFocus from "../hooks/useModalFocus";
 import useSearchMarks from "../hooks/useSearchMarks";
 import MovieSearch from "./MovieSearch";
 import AddedMoviesList from "./AddedMoviesList";
-import RestaurantSearch from "./RestaurantSearch";
 import AnythingAddForm from "./AnythingAddForm";
-import { getBowlKindWords, inBowlWords, isAnythingKind, isSlipKind } from "../utils/restaurants";
+import { getBowlKindWords, inBowlWords, isSlipKind } from "../utils/slips";
 
 function choiceDescription(bowl, bowls) {
   const matches = bowls.filter((other) => other.name === bowl.name);
@@ -188,12 +187,8 @@ export default function BowlAddDialog() {
           ? <><AddedMoviesList add={add} bowls={bowls} controllerRef={additions} onRemoved={() => setSessionView(false)} />{feedback}</>
           // Keyed by the session and the bowl, so a reopened sheet or a new
           // destination starts from an empty slip.
-          : isAnythingKind(destination.kind)
-            ? <AnythingAddForm key={`${add.id}:${destination.id}`} bowlId={destination.id} bowlName={destination.name}
-              initialName={add.query || ""} disabled={disabled || expanded} pending={add.pending}
-              onDraftChange={() => add.clearFeedback()} onSubmit={add.submit} feedback={feedback} />
-            : <RestaurantSearch key={`${add.id}:${destination.id}`} bowlName={destination.name}
-            initialQuery={add.query || ""} disabled={disabled || expanded} pending={add.pending}
+          : <AnythingAddForm key={`${add.id}:${destination.id}`} bowlId={destination.id} bowlName={destination.name}
+            initialName={add.query || ""} disabled={disabled || expanded} pending={add.pending}
             onDraftChange={() => add.clearFeedback()} onSubmit={add.submit} feedback={feedback} />)
         : destination ? <MovieSearch controllerRef={search} initialSearchTerm={add.query} inlineDetails disabled={disabled} submissionPending={add.pending}
           includeComment={false} autoFocusSearch={false}

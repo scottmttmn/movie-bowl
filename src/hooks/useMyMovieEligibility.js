@@ -78,15 +78,15 @@ export default function useMyMovieEligibility(
   const ratingFilter = filters?.ratingFilter ?? null;
   const genreFilter = filters?.genreFilter ?? null;
   const runtimeFilter = filters?.runtimeFilter ?? null;
-  const restaurantFilter = filters?.restaurantFilter ?? null;
+  const tagFilter = filters?.tagFilter ?? null;
   const prioritizeByServices = Boolean(filters?.prioritizeByServices);
   const prioritizeByServiceRank = filters?.prioritizeByServiceRank !== false;
   const userStreamingServices = filters?.userStreamingServices || [];
   const needsRatingLookups = !isRatingFilterExhaustive(ratingFilter);
   const needsStreamingLookups = prioritizeByServices && userStreamingServices.length > 0;
   const locallyEligibleMyMovies = useMemo(
-    () => getLocallyFilteredCandidates(persistedMyMovies, { genreFilter, runtimeFilter, restaurantFilter }),
-    [persistedMyMovies, genreFilter, runtimeFilter, restaurantFilter]
+    () => getLocallyFilteredCandidates(persistedMyMovies, { genreFilter, runtimeFilter, tagFilter }),
+    [persistedMyMovies, genreFilter, runtimeFilter, tagFilter]
   );
   const ownLookupTitleCount = locallyEligibleMyMovies.reduce(
     (count, movie) => count + (getPositiveTmdbId(movie) ? 1 : 0),
@@ -111,7 +111,7 @@ export default function useMyMovieEligibility(
     ratingFilter,
     genreFilter,
     runtimeFilter,
-    restaurantFilter,
+    tagFilter,
     prioritizeByServices,
     prioritizeByServiceRank,
     userStreamingServices,
@@ -146,7 +146,7 @@ export default function useMyMovieEligibility(
       ratingFilter,
       genreFilter,
       runtimeFilter,
-      restaurantFilter,
+      tagFilter,
       fetchMovieDetails: fetchMovieDetailsRef.current,
       fetchProviders: fetchProvidersRef.current,
       fetchFilterMetadata: fetchFilterMetadataRef.current,

@@ -40,7 +40,7 @@ select is(
   (select row(b.kind, b.emoji)::text
    from public.create_owned_bowl('10000000-0000-0000-0000-000000001201', 'Date Ideas', 'anything', U&'\+01F4A1') b),
   row('anything', U&'\+01F4A1')::text,
-  'an account with restaurant bowls off creates an anything bowl with its emoji'
+  'any signed-in account creates an anything bowl with its emoji'
 );
 select is(
   (public.create_owned_bowl('10000000-0000-0000-0000-000000001202', 'Chores', 'anything', null)).emoji,
@@ -123,17 +123,17 @@ select throws_ok(
   'a TMDB title cannot land in an anything bowl'
 );
 select throws_ok(
-  $$ insert into public.bowl_movies (bowl_id, added_by, tmdb_id, title, place_id)
-     values ('10000000-0000-0000-0000-000000001201', '00000000-0000-0000-0000-000000001201', -1204, 'Somewhere', 'ChIJabc') $$,
+  $$ insert into public.bowl_movies (bowl_id, added_by, tmdb_id, title, cuisine)
+     values ('10000000-0000-0000-0000-000000001203', '00000000-0000-0000-0000-000000001201', -1204, 'Tagged', 'Out') $$,
   '22023',
-  'Only restaurant bowls hold Google places.',
-  'a Google place cannot land in an anything bowl'
+  'Movie bowls hold movies, not slips.',
+  'a tag cannot land in a movie bowl'
 );
 select throws_ok(
   $$ insert into public.bowl_movies (bowl_id, added_by, tmdb_id, title, link)
      values ('10000000-0000-0000-0000-000000001203', '00000000-0000-0000-0000-000000001201', -1205, 'Heat', 'https://example.com') $$,
   '22023',
-  'Movie bowls hold movies, not restaurants.',
+  'Movie bowls hold movies, not slips.',
   'a link cannot land in a movie bowl'
 );
 select throws_ok(
@@ -227,7 +227,7 @@ select is(
   'the returned slip keeps its tag and link'
 );
 
--- The planned-day window belongs to restaurants
+-- Returning is a two-hour undo, for slips as for movies
 
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-000000001201');
@@ -237,25 +237,29 @@ select lives_ok(
         and drawn_at is null and title = 'Fondue night'), 'UTC') $$,
   'the owner draws again'
 );
-select is(
-  public.set_bowl_draw_return_window(
-    (select id from public.bowl_movies where bowl_id = '10000000-0000-0000-0000-000000001201' and title = 'Fondue night'),
-    now() + interval '1 day'),
-  null,
-  'an anything draw keeps the ordinary two-hour return'
+reset role;
+update public.bowl_draw_events set drawn_at = now() - interval '3 hours'
+where bowl_id = '10000000-0000-0000-0000-000000001201' and title = 'Fondue night';
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000001201');
+select throws_ok(
+  $$ select public.return_bowl_draw_to_bowl(
+       (select id from public.bowl_draw_events where bowl_id = '10000000-0000-0000-0000-000000001201'
+        and title = 'Fondue night')) $$,
+  'P0001',
+  'This draw is too old to move back to the bowl. Add the movie again instead.',
+  'a slip drawn three hours ago cannot be returned'
 );
 reset role;
 
--- A restaurant slip takes no link
+-- Restaurant bowls are gone as a kind
 
-insert into public.bowls (id, owner_id, name, kind)
-values ('10000000-0000-0000-0000-000000001206', '00000000-0000-0000-0000-000000001201', 'Eats', 'restaurants');
 select throws_ok(
-  $$ insert into public.bowl_movies (bowl_id, added_by, tmdb_id, title, link)
-     values ('10000000-0000-0000-0000-000000001206', '00000000-0000-0000-0000-000000001201', -1210, 'La Rana', 'https://example.com') $$,
-  '22023',
-  'Restaurant slips take no link.',
-  'a restaurant slip cannot carry a link'
+  $$ insert into public.bowls (id, owner_id, name, kind)
+     values ('10000000-0000-0000-0000-000000001206', '00000000-0000-0000-0000-000000001201', 'Eats', 'restaurants') $$,
+  '23514',
+  null,
+  'no bowl can be a restaurant bowl'
 );
 
 select * from finish();

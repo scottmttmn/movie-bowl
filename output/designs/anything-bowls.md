@@ -1,9 +1,9 @@
 # Anything Bowls
 
-Status: step 1 built (December 2026): anyone can create an anything bowl,
+Status: built (December 2026). Step 1: anyone can create an anything bowl,
 add slips with a tag and a link, narrow the draw by tag and open the drawn
-slip's link. Step 2, folding restaurant bowls into anything bowls and retiring
-Google Places, is decided and next.
+slip's link. Step 2: restaurant bowls were folded into anything bowls and
+Google Places retired.
 
 ## Why
 
@@ -51,21 +51,21 @@ restaurants in.
   can never reach someone else's screen.
 - **Nothing is looked up.** No search to add, no hours, no details. The add
   sheet is the slip itself: what it is, the tag, the link, why it is in.
-- **Draws work as they do for restaurants.** The draw event copies the tag
+- **Draws work as they did for restaurants.** The draw event copies the tag
   and the link; a return puts both back; no personal history is written. The
-  two-hour return applies; the planned-day window stays a restaurant thing
-  until step 2 removes it.
+  two-hour return applies, as it does to a movie.
 
 ## Step 2: folding restaurant bowls in
 
-Decided, not built. Each restaurant bowl becomes an anything bowl with the
-plate emoji in place, keeping its members, slips and drawn list. Cuisine is
-already the tag. A saved Google place id becomes a Maps link that names the
-place (`https://www.google.com/maps/search/?api=1&query=<name>&query_place_id=<id>`),
-so Directions keeps landing on the exact place with no lookup. Then the
-Places routes, their budgets and tables, the restaurant switch, the
-planned-day return window, `GOOGLE_PLACES_API_KEY` and the scheduled Places
-check go.
+Built (migration `20261203180000_fold_restaurant_bowls_into_anything`).
+Each restaurant bowl became an anything bowl with the plate emoji, keeping
+its members, slips and drawn list. Cuisine was already the tag. Every
+restaurant, drawn ones included, got a Maps link
+(`https://www.google.com/maps/search/?api=1&query=<name>&query_place_id=<id>`,
+the place id only where Google gave one), so Directions keeps landing on the
+place with no lookup. The Places routes, their budgets and table, the
+restaurant switch, the planned-day return window, `GOOGLE_PLACES_API_KEY`
+and the scheduled Places check went with it.
 
 What restaurant bowls lose: Google search to add, the Open filter, returning
 a draw until the end of the day it was drawn for, and the drawn sheet's

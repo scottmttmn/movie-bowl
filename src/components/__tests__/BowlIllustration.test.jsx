@@ -26,12 +26,12 @@ describe("BowlIllustration", () => {
     expect(stage).not.toHaveClass("is-holding");
   });
 
-  it("is the teal bowl on a restaurant bowl's page and the red bowl everywhere else", () => {
+  it("is the violet bowl on an anything bowl's page and the red bowl everywhere else", () => {
     expect(stageFor().querySelector("img").getAttribute("src")).toMatch(/movie-bowl/);
     cleanup();
     const { container } = render(
-      <BowlKindProvider value="restaurants"><BowlIllustration /></BowlKindProvider>
+      <BowlKindProvider value="anything"><BowlIllustration /></BowlKindProvider>
     );
-    expect(container.querySelector("img").getAttribute("src")).toMatch(/restaurant-bowl/);
+    expect(container.querySelector("img").getAttribute("src")).toMatch(/anything-bowl/);
   });
 });

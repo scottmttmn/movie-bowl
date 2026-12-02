@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { getBowlTags } from "../utils/restaurants";
+import { getBowlTags } from "../utils/slips";
 
 // The tags an anything bowl already uses, for the add sheet's chips. The add
 // sheet opens from anywhere in the app, not only from the bowl's own page,
