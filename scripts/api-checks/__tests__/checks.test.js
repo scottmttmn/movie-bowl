@@ -265,7 +265,16 @@ describe("api checks", () => {
     expect((await checkMovieOfTheNight(env, reshaped)).detail).toMatch(/^Invalid departure response: /);
 
     const renamed = fakeFetch([["movieofthenight.com", json(200, show([{ ...netflix(), service: { id: "netflix-us", name: "Netflix" } }]))]]);
-    expect(await checkMovieOfTheNight(env, renamed)).toMatchObject({ ok: false, detail: "Glass Onion has no netflix subscription option" });
+    expect(await checkMovieOfTheNight(env, renamed)).toMatchObject({ ok: false, detail: "Glass Onion has no Netflix option the app would read" });
+
+    // A Netflix id without the name the app matches is skipped by the app, so
+    // a departure on it would never show.
+    const expiresOn = Math.floor(Date.now() / 1000) + 86400;
+    const unnamed = fakeFetch([["movieofthenight.com", json(200, show([netflix({ service: { id: "netflix" }, expiresSoon: true, expiresOn })]))]]);
+    expect(await checkMovieOfTheNight(env, unnamed)).toMatchObject({ ok: false, detail: "Glass Onion has no Netflix option the app would read" });
+
+    const addon = fakeFetch([["movieofthenight.com", json(200, show([netflix({ addon: { id: "x" } })]))]]);
+    expect((await checkMovieOfTheNight(env, addon)).ok).toBe(false);
 
     const slow = fakeFetch([["movieofthenight.com", timeout]]);
     expect(await checkMovieOfTheNight(env, slow)).toMatchObject({ ok: false, detail: "The operation was aborted due to timeout" });

@@ -16,7 +16,7 @@ import {
   toPlaceHours,
   toPlaceResults,
 } from "../../api/_lib/googlePlaces.js";
-import { normalizeTitleDepartures, titleDeparturesUrl } from "../../api/_lib/titleDepartures.js";
+import { departureServiceFor, normalizeTitleDepartures, titleDeparturesUrl } from "../../api/_lib/titleDepartures.js";
 
 const TIMEOUT_MS = 20000;
 
@@ -320,17 +320,17 @@ export async function checkGooglePlaces(env, fetchImpl = fetch) {
 // one film the way the app does and reads the answer through the app's own
 // normalizer, which throws on a reply it does not recognize. Whether the film
 // is leaving does not matter, only that the answer has the shape the app
-// reads and still lists the film on Netflix under the id the app maps.
+// reads and still lists the film on Netflix in a form the app counts.
 //
 // One request a week, outside the app's rolling budget
 // (MOVIE_OF_THE_NIGHT_REQUEST_BUDGET), so whatever key this runs with needs
 // about five a month left over beyond the budgets of every project sharing it.
-export const DEPARTURES_TITLE = { tmdbId: 661374, title: "Glass Onion", serviceId: "netflix" };
+export const DEPARTURES_TITLE = { tmdbId: 661374, title: "Glass Onion", service: "Netflix" };
 
 export async function checkMovieOfTheNight(env, fetchImpl = fetch) {
   const name = "Movie of the Night departures";
   if (!env.MOVIE_OF_THE_NIGHT_API_KEY) return missing(name, ["MOVIE_OF_THE_NIGHT_API_KEY"]);
-  const { tmdbId, title, serviceId } = DEPARTURES_TITLE;
+  const { tmdbId, title, service } = DEPARTURES_TITLE;
   try {
     const response = await fetchImpl(titleDeparturesUrl(tmdbId), {
       headers: { "X-API-Key": env.MOVIE_OF_THE_NIGHT_API_KEY },
@@ -347,8 +347,10 @@ export async function checkMovieOfTheNight(env, fetchImpl = fetch) {
     } catch (error) {
       return { name, ok: false, detail: `${error.message}: ${text.slice(0, 200)}` };
     }
-    const listed = json.streamingOptions.us?.some((option) => option?.service?.id === serviceId && option.type === "subscription");
-    if (!listed) return { name, ok: false, detail: `${title} has no ${serviceId} subscription option` };
+    // Through the normalizer's own test, so an option it would skip (a renamed
+    // id or name, say) fails here rather than reading as "nothing leaving".
+    const listed = json.streamingOptions.us?.some((option) => departureServiceFor(option) === service);
+    if (!listed) return { name, ok: false, detail: `${title} has no ${service} option the app would read` };
     const leaving = departures.map((entry) => `leaving ${entry.service}${entry.expiresOn ? ` ${entry.expiresOn.slice(0, 10)}` : ""}`);
     return { name, ok: true, detail: `${title} read: ${leaving.join(", ") || "nothing leaving"}` };
   } catch (error) {

@@ -3,6 +3,13 @@ import { MOVIE_OF_THE_NIGHT_SERVICE_IDS } from "../../src/utils/titleDepartures.
 
 // Only base subscriptions/free catalogs count. A Prime or Apple channel
 // expiring does not mean the movie is leaving Prime Video or Apple TV+.
+// Answers the app's name for the service an option counts toward, or null.
+export function departureServiceFor(option) {
+  if (!["subscription", "free"].includes(option?.type) || option.addon) return null;
+  const service = MOVIE_OF_THE_NIGHT_SERVICE_IDS[option.service?.id];
+  return service && normalizeServiceName(option.service?.name) === service ? service : null;
+}
+
 export function normalizeTitleDepartures(show, tmdbId, now = Date.now()) {
   if (
     show?.showType !== "movie" ||
@@ -16,9 +23,8 @@ export function normalizeTitleDepartures(show, tmdbId, now = Date.now()) {
   if (!Array.isArray(options)) throw new Error("Invalid departure response");
   const byService = new Map();
   for (const option of options) {
-    if (!["subscription", "free"].includes(option?.type) || option.addon) continue;
-    const service = MOVIE_OF_THE_NIGHT_SERVICE_IDS[option.service?.id];
-    if (!service || normalizeServiceName(option.service?.name) !== service) continue;
+    const service = departureServiceFor(option);
+    if (!service) continue;
     const group = byService.get(service) || [];
     const timestamp = option.expiresOn;
     const expiresAt = Number.isSafeInteger(timestamp) && timestamp > 0 ? timestamp * 1000 : null;
