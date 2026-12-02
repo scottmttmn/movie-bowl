@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import handler, { locationBiasFrom } from "../_lib/placesSearch.js";
-import { cuisineFromTypes, shortenAddress, toPlaceResults } from "../_lib/googlePlaces.js";
+import handler, { cuisineFromTypes, locationBiasFrom, shortenAddress, toPlaceResults } from "../_lib/placesSearch.js";
 
 function response() {
   return {

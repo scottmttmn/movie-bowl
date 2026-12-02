@@ -1,5 +1,4 @@
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
-import { DETAILS_FIELDS, DETAILS_URL, toPlaceDetails } from "./googlePlaces.js";
 
 // What the drawn restaurant's sheet shows beyond Directions: whether it is
 // open, Reserve, Website and Call, through Google Place Details
@@ -7,9 +6,25 @@ import { DETAILS_FIELDS, DETAILS_URL, toPlaceDetails } from "./googlePlaces.js";
 // answer goes straight to the sheet, and only a count is kept, by
 // begin_place_details_fetch, which also checks the caller can see the place.
 
+const DETAILS_URL = "https://places.googleapis.com/v1/places/";
 const REQUEST_TIMEOUT_MS = 4_000;
 export const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{1,512}$/;
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const TIME_ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,2}$/;
+const DETAILS_FIELDS = [
+  "currentOpeningHours.openNow",
+  "currentOpeningHours.nextOpenTime",
+  "currentOpeningHours.nextCloseTime",
+  "utcOffsetMinutes",
+  "timeZone",
+  "businessStatus",
+  "nationalPhoneNumber",
+  "internationalPhoneNumber",
+  "websiteUri",
+  "googleMapsUri",
+  "reservable",
+].join(",");
+
 const UNAVAILABLE = Object.freeze({ available: false, details: null });
 
 // Google's free monthly allowance is 1,000. A staging project counts
@@ -20,6 +35,38 @@ export function monthlyBudget(env = process.env, variable = "PLACE_DETAILS_MONTH
   if (value === undefined || value === "") return ceiling;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed >= 0 ? Math.min(parsed, ceiling) : 0;
+}
+
+function httpsUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function isoTime(value) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null;
+}
+
+export function toPlaceDetails(body) {
+  const hours = body?.currentOpeningHours;
+  const phone = String(body?.internationalPhoneNumber || "").replace(/[^\d+]/g, "");
+  return {
+    closedForGood: body?.businessStatus === "CLOSED_PERMANENTLY",
+    openNow: typeof hours?.openNow === "boolean" ? hours.openNow : null,
+    nextOpenTime: isoTime(hours?.nextOpenTime),
+    nextCloseTime: isoTime(hours?.nextCloseTime),
+    utcOffsetMinutes: Number.isInteger(body?.utcOffsetMinutes) ? body.utcOffsetMinutes : null,
+    // The IANA zone, so a time past a daylight-saving change reads right.
+    timeZone: TIME_ZONE_PATTERN.test(String(body?.timeZone?.id || "")) ? body.timeZone.id : null,
+    phone: phone.length >= 5 ? phone : null,
+    phoneLabel: String(body?.nationalPhoneNumber || "").trim() || null,
+    website: httpsUrl(body?.websiteUri),
+    // Google Maps is where its reservation partners take the booking.
+    reserveUrl: body?.reservable === true ? httpsUrl(body?.googleMapsUri) : null,
+  };
 }
 
 export function readBody(req) {

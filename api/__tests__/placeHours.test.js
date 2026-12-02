@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import handler, { MAX_PLACES_PER_REQUEST } from "../_lib/placeHours.js";
-import { toPlaceHours } from "../_lib/googlePlaces.js";
+import handler, { MAX_PLACES_PER_REQUEST, toPlaceHours } from "../_lib/placeHours.js";
 
 const BOWL_ID = "10000000-0000-0000-0000-000000000921";
 

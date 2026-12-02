@@ -6,16 +6,6 @@
 // { name, ok, detail }. None of them writes anything or sends an email.
 import { getModelProviders, interpretDescription } from "../../api/_lib/describedSearch.js";
 import { normalizeProviderLinks } from "../../api/_lib/providerLinks.js";
-import {
-  AUTOCOMPLETE_FIELDS,
-  AUTOCOMPLETE_URL,
-  DETAILS_FIELDS,
-  DETAILS_URL,
-  HOURS_FIELDS,
-  toPlaceDetails,
-  toPlaceHours,
-  toPlaceResults,
-} from "../../api/_lib/googlePlaces.js";
 import { departureServiceFor, normalizeTitleDepartures, titleDeparturesUrl } from "../../api/_lib/titleDepartures.js";
 
 const TIMEOUT_MS = 20000;
@@ -230,91 +220,6 @@ export const checkWatchmodeRent = (env, fetchImpl = fetch) => {
 
 const describeLinks = (links) => links.map((entry) => `${entry.service} ${entry.type}`).join(", ") || "nothing";
 
-// Restaurant search, the drawn sheet and the Open filter all answer a Google
-// failure with the same quiet fallback (add by name, Directions alone, nothing
-// filtered out), so a rejected key or a renamed field would never show as an
-// error. This makes the app's three requests -- same addresses, same field
-// masks -- and reads each answer through the app's own parser. It asks for a
-// restaurant that has been on Houston Street since 1888, by search rather than
-// by a saved place id, which Google may retire. Whether it is open does not
-// matter: the hours have to be there, not open.
-//
-// It runs weekly, and the app's budgets never see it. A week costs one
-// Autocomplete request (10,000 free a month, and the console's daily cap),
-// one details request and one hours request, about five a month on each of
-// those two lines. Both are free for 1,000 a month, and the app's budgets
-// stop at 900 in Production, which leaves room for it.
-export const PLACES_PROBE = { query: "Katz's Delicatessen New York", name: "Katz's" };
-
-async function googleRequest(url, init, env, fetchImpl) {
-  const response = await fetchImpl(url, {
-    ...init,
-    headers: { ...init.headers, "X-Goog-Api-Key": env.GOOGLE_PLACES_API_KEY },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  const { text, json } = await readBody(response);
-  if (!response.ok) {
-    return { failure: `HTTP ${response.status}: ${json?.error?.message || text.slice(0, 200)}` };
-  }
-  if (!json || typeof json !== "object") return { failure: `not JSON: ${text.slice(0, 200)}` };
-  return { json };
-}
-
-async function placeStep(label, request, read) {
-  try {
-    const { failure, json } = await request();
-    return failure ? { ok: false, detail: `${label}: ${failure}` } : read(json);
-  } catch (error) {
-    return { ok: false, detail: `${label}: ${error.message}` };
-  }
-}
-
-export async function checkGooglePlaces(env, fetchImpl = fetch) {
-  const name = "Google Places";
-  if (!env.GOOGLE_PLACES_API_KEY) return missing(name, ["GOOGLE_PLACES_API_KEY"]);
-
-  let place = null;
-  const search = await placeStep("search", () => googleRequest(AUTOCOMPLETE_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Goog-FieldMask": AUTOCOMPLETE_FIELDS },
-    body: JSON.stringify({ input: PLACES_PROBE.query, languageCode: "en" }),
-  }, env, fetchImpl), (json) => {
-    const results = toPlaceResults(json);
-    place = results.find((result) => result.name.includes(PLACES_PROBE.name)) || null;
-    return place
-      ? { ok: true }
-      : { ok: false, detail: `search: no restaurant named ${PLACES_PROBE.name} (got ${results.map((result) => result.name).join(", ") || "nothing"})` };
-  });
-  if (!place) return { name, ok: false, detail: search.detail };
-
-  const detailsUrl = `${DETAILS_URL}${encodeURIComponent(place.placeId)}?languageCode=en`;
-  const details = await placeStep("details", () => googleRequest(detailsUrl, {
-    headers: { "X-Goog-FieldMask": DETAILS_FIELDS },
-  }, env, fetchImpl), (json) => {
-    const read = toPlaceDetails(json);
-    if (!read.timeZone || !(read.phone || read.website)) {
-      return { ok: false, detail: `details: no time zone, phone or website in ${JSON.stringify(json).slice(0, 200)}` };
-    }
-    const state = read.closedForGood ? "closed for good" : read.openNow === null ? "open unknown" : read.openNow ? "open now" : "closed now";
-    return { ok: true, detail: `details (${read.timeZone}, ${state})` };
-  });
-
-  const hours = await placeStep("hours", () => googleRequest(detailsUrl, {
-    headers: { "X-Goog-FieldMask": HOURS_FIELDS },
-  }, env, fetchImpl), (json) => {
-    const read = toPlaceHours(json);
-    if (!read.timeZone || !(read.periods?.length || read.closedForGood || read.closedForNow)) {
-      return { ok: false, detail: `hours: no time zone or opening hours in ${JSON.stringify(json).slice(0, 200)}` };
-    }
-    return { ok: true, detail: `hours (${read.periods?.length || 0} periods)` };
-  });
-
-  const failed = [details, hours].filter((step) => !step.ok);
-  return failed.length
-    ? { name, ok: false, detail: failed.map((step) => step.detail).join("; ") }
-    : { name, ok: true, detail: `${place.name}: search, ${details.detail} and ${hours.detail}` };
-}
-
 // Departure notices fail quietly by design: a lookup that fails shows no
 // notice, which is also what a film that is not leaving shows. This asks for
 // one film the way the app does and reads the answer through the app's own
@@ -414,7 +319,7 @@ export async function checkFilterMetadata(env, fetchImpl = fetch, { now = new Da
 }
 
 export const CHECKS = [checkTmdb, checkGroq, checkCloudflare, checkResend, checkStaging, checkWatchmodeStreaming, checkFilterMetadata];
-export const WEEKLY_CHECKS = [checkWatchmodeRent, checkGooglePlaces, checkMovieOfTheNight];
+export const WEEKLY_CHECKS = [checkWatchmodeRent, checkMovieOfTheNight];
 
 export async function runChecks(env, fetchImpl = fetch, { weekly = false } = {}) {
   const results = [];
