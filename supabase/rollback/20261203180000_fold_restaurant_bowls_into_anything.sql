@@ -16,17 +16,10 @@ comment on column public.bowls.kind is
 comment on column public.bowl_movies.cuisine is
   'Restaurant bowls: the cuisine the adder picked. Anything bowls: the slip''s tag.';
 
-alter table public.bowl_movies
-  add column place_id text
-    constraint bowl_movies_place_id_length check (char_length(place_id) between 1 and 512);
-alter table public.bowl_draw_events
-  add column place_id text;
-
+-- The retired columns were kept, so only their comments come back.
 comment on column public.bowl_movies.place_id is
   'Restaurant bowls only: the Google place id, when the slip came from search.';
-
-alter table public.profiles
-  add column restaurant_bowls_enabled boolean not null default false;
+comment on column public.bowl_draw_events.place_id is null;
 
 comment on column public.profiles.restaurant_bowls_enabled is
   'Whether this account is offered restaurant bowls when creating a bowl.';
@@ -365,9 +358,6 @@ grant execute on function public.begin_place_hours_fetch(uuid, uuid, text[], int
 
 comment on function public.begin_place_hours_fetch(uuid, uuid, text[], integer) is
   'Checks the caller can see a restaurant bowl, then reserves one Google hours request per place it still holds, within the month.';
-
-alter table public.bowl_draw_events
-  add column return_until timestamptz;
 
 comment on column public.bowl_draw_events.return_until is
   'When set, a restaurant draw may be returned until this time rather than for two hours. Written only by set_bowl_draw_return_window.';

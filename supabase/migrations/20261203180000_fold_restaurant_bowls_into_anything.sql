@@ -112,15 +112,23 @@ begin
 end;
 $$;
 
-alter table public.profiles drop column restaurant_bowls_enabled;
+-- profiles.restaurant_bowls_enabled, bowl_movies.place_id and
+-- bowl_draw_events.place_id and return_until stay for one release, unread and
+-- unwritten. A release applies this before the new client ships, and the
+-- client already open in people's tabs still selects them, so dropping them
+-- here would break every bowl until that tab reloads. A later migration drops
+-- them once that client is gone.
+comment on column public.profiles.restaurant_bowls_enabled is
+  'Retired with restaurant bowls; kept only for clients older than December 2026. To be dropped.';
+comment on column public.bowl_movies.place_id is
+  'Retired with Google Places; always null. Kept only for older clients. To be dropped.';
+comment on column public.bowl_draw_events.place_id is
+  'Retired with Google Places; always null. Kept only for older clients. To be dropped.';
+comment on column public.bowl_draw_events.return_until is
+  'Retired with restaurant bowls; no longer read. Kept only for older clients. To be dropped.';
 
--- The trigger names place_id, so it goes before the column.
+-- The trigger named place_id; the new one watches only what still matters.
 drop trigger match_bowl_movie_to_bowl_kind on public.bowl_movies;
-
-alter table public.bowl_movies drop column place_id;
-alter table public.bowl_draw_events
-  drop column place_id,
-  drop column return_until;
 
 create or replace function public._match_bowl_movie_to_bowl_kind()
 returns trigger

@@ -73,7 +73,10 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   (`output/designs/anything-bowls.md`). Restaurant bowls were folded into
   them and Google Places retired (decided by Scott, December 2). Later:
   change a bowl's emoji in Settings; anything bowls on the TV and in solo
-  draw.
+  draw. After the release that ships them, drop the retired columns
+  (`profiles.restaurant_bowls_enabled`, `bowl_movies.place_id`,
+  `bowl_draw_events.place_id` and `return_until`), which stay one release so
+  a tab still running the old client keeps loading.
 
 - Departure notices: **built October 19, 2026** for search, movie details, and
   My Movies cards. Active bowl movies with a supported saved-service match

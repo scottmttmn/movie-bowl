@@ -22,10 +22,11 @@ $$;
 
 -- Google leaves nothing behind
 
-select hasnt_column('public', 'bowl_movies', 'place_id', 'slips no longer carry a Google place');
-select hasnt_column('public', 'bowl_draw_events', 'place_id', 'draws no longer carry a Google place');
-select hasnt_column('public', 'bowl_draw_events', 'return_until', 'no draw has a later return deadline');
-select hasnt_column('public', 'profiles', 'restaurant_bowls_enabled', 'the restaurant switch is gone');
+-- Kept for one release so a tab still on the old client keeps loading.
+select has_column('public', 'bowl_movies', 'place_id', 'slips keep the retired place column for older clients');
+select has_column('public', 'bowl_draw_events', 'place_id', 'draws keep the retired place column for older clients');
+select has_column('public', 'bowl_draw_events', 'return_until', 'draws keep the retired deadline column for older clients');
+select has_column('public', 'profiles', 'restaurant_bowls_enabled', 'profiles keep the retired switch for older clients');
 select hasnt_table('public', 'place_details_usage', 'the Google budget table is gone');
 select hasnt_function('public', 'begin_place_details_fetch', 'the place details budget is gone');
 select hasnt_function('public', 'begin_place_hours_fetch', 'the opening hours budget is gone');
