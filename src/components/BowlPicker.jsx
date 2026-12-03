@@ -187,7 +187,7 @@ export default function BowlPicker({
           </span>
         )}
         <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-950/70 sm:h-16 sm:w-16">
-          <BowlArt kind={bowl.kind} className="h-9 w-9 sm:h-12 sm:w-12" />
+          <BowlArt kind={bowl.kind} emoji={bowl.emoji} className="h-9 w-9 sm:h-12 sm:w-12" />
         </span>
         <span className={`min-w-0 ${isHome ? "pr-6" : ""}`}>
           {isCurrent && (

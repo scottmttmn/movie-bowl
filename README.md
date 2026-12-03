@@ -301,13 +301,6 @@ These are visible in the browser bundle by design.
 - `WATCHMODE_API_KEY`, `PROVIDER_LINKS_ENABLED`, `PROVIDER_LINKS_MONTHLY_BUDGET`
   — optional, and off unless set; production sets them. See
   [Provider title links](#provider-title-links).
-- `GOOGLE_PLACES_API_KEY` — optional; restaurant bowls search Google Places
-  with it and add by name without it. Restrict the key to Places API (New) and
-  use a separate key per environment. The drawn restaurant's hours and links
-  use the same key; `PLACE_DETAILS_MONTHLY_BUDGET` may lower their
-  monthly budget (900 in Production, at most 100 elsewhere). The Open filter's
-  hours lookups are counted apart, under `PLACE_HOURS_MONTHLY_BUDGET`, with
-  the same default and ceiling.
 - `MOVIE_OF_THE_NIGHT_API_KEY` — optional server secret for US departure notices;
   no departure lookups run without it. `MOVIE_OF_THE_NIGHT_REQUEST_BUDGET` may
   lower the rolling 32-UTC-date cap: 900 in Production, 100 in nonproduction.
@@ -662,8 +655,10 @@ CLOUDFLARE_ACCOUNT_ID=...   # Workers AI, free daily allocation
 CLOUDFLARE_AI_TOKEN=...     # API token with Workers AI read permission
 ```
 
-Either one is enough. `GROQ_MODEL`, `GROQ_REASONING_EFFORT` and
-`CLOUDFLARE_AI_MODEL` override the models without a code deploy. With neither, or when both are over their daily limit or
+Either one is enough. `GROQ_MODEL`, `GROQ_HELP_MODEL` (the ? panel's own
+model, so it never spends smart search's daily requests),
+`GROQ_REASONING_EFFORT` and `CLOUDFLARE_AI_MODEL` override the models without
+a code deploy. With neither, or when both are over their daily limit or
 down, a described search shows ordinary title results with a struck-through
 sparkle and "Smart search is resting." It is offered to signed-in people only,
 so a public add link never spends the quota. Do not use Gemini's free tier
@@ -725,7 +720,7 @@ rollback is in `supabase/rollback/20260830120000_remove_title_provider_links.sql
 revert the server's cleanup call before removing its RPC.
 
 The account-deletion, provider-lookup, filter-metadata warmup, starter-pack
-candidate, starter-pack photo, feedback and restaurant-search URLs share `api/movie-cache.js` through
+candidate, starter-pack photo, departure and feedback URLs share `api/movie-cache.js` through
 explicit rewrites in `vercel.json`. Their private
 handlers live in `api/_lib/`; keeping them together holds the deployment at
 Vercel Hobby's 12-function limit without changing the client URLs or

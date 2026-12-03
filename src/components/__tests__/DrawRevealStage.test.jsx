@@ -78,16 +78,16 @@ describe("DrawRevealStage", () => {
   });
 
   // The bowl that lifts out of the page is the one the page showed.
-  it("lifts the teal bowl out of a restaurant bowl and the red one out of a movie bowl", () => {
+  it("lifts the violet bowl out of an anything bowl and the red one out of a movie bowl", () => {
     const { unmount } = renderStage({ methodId: "person_first" });
     const movieBowl = document.querySelector(".draw-reveal-bowl img").getAttribute("src");
     unmount();
     render(
-      <BowlKindProvider value="restaurants">
+      <BowlKindProvider value="anything">
         <DrawRevealStage method={getDrawMethod("person_first")} startedAt={Date.now()} />
       </BowlKindProvider>
     );
-    expect(document.querySelector(".draw-reveal-bowl img").getAttribute("src")).toMatch(/restaurant-bowl/);
+    expect(document.querySelector(".draw-reveal-bowl img").getAttribute("src")).toMatch(/anything-bowl/);
     expect(movieBowl).toMatch(/movie-bowl/);
   });
 

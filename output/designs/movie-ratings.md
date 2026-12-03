@@ -53,9 +53,8 @@ can show whose taste matches yours and whose picks the group enjoys.
 | Bowl movie sheet | Your thumbs, then the bowl's: face down until you rate, then in columns. |
 | Shared link `/w/:token` | The owner's thumb on the poster corner, with comments on. |
 
-Restaurant bowls, solo draw's reveal and the television get nothing: a
-restaurant draw writes no personal history, and rating with a remote is its
-own design.
+Anything bowls, solo draw's reveal and the television get nothing: a slip
+draw writes no personal history, and rating with a remote is its own design.
 
 ## Data
 

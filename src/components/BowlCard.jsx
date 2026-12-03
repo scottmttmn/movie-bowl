@@ -2,7 +2,7 @@ import BowlArt from "./BowlArt";
 import BowlCountGlyph from "./BowlCountGlyph";
 import HomeGlyph from "./HomeGlyph";
 import PeopleGlyph from "./PeopleGlyph";
-import { inBowlWords } from "../utils/restaurants";
+import { inBowlWords } from "../utils/slips";
 
 // One row per bowl: the bowl, its name, and two counts drawn as icons -- a
 // film strip for titles left to draw, people for members -- with a chevron
@@ -26,7 +26,7 @@ export default function BowlCard({ bowl, onSelect, isHome = false }) {
       className="panel bowl-card group flex w-full items-center gap-3 p-3 text-left transition hover:border-slate-600 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-800/60"
       onClick={() => onSelect(bowl.id)}
     >
-      <BowlArt kind={bowl.kind} className="h-12 w-12 shrink-0" />
+      <BowlArt kind={bowl.kind} emoji={bowl.emoji} className="h-12 w-12 shrink-0" />
       <span className="min-w-0 flex-1" aria-hidden="true">
         <span className="flex items-center gap-1.5">
           {isHome && <HomeGlyph className="h-4 w-4 shrink-0 text-slate-400" />}

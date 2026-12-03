@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import movieBowlImage from "../assets/movie-bowl.webp";
-import restaurantBowlImage from "../assets/restaurant-bowl.webp";
 import { useBowlKind } from "../context/BowlKindContext";
-import { isRestaurantKind } from "../utils/restaurants";
+import anythingBowlImage from "../assets/anything-bowl.webp";
+import { isSlipKind } from "../utils/slips";
 import {
   getDrawRevealPhaseAt,
   getDrawRevealProgress,
@@ -551,7 +551,7 @@ export default function DrawRevealStage({
         className={`draw-reveal-bowl ${bowlClass}`}
         style={{ left: bowl.x, top: bowl.y, width: bowl.w, height: bowl.w }}
       >
-        <img src={isRestaurantKind(bowlKind) ? restaurantBowlImage : movieBowlImage} alt="" />
+        <img src={isSlipKind(bowlKind) ? anythingBowlImage : movieBowlImage} alt="" />
       </div>
 
       {stage === "people" && piles.map((pile, pileIndex) => {

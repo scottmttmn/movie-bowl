@@ -1,7 +1,7 @@
-import RestaurantSlip from "./RestaurantSlip";
+import PaperSlip from "./PaperSlip";
 import { RatingMark } from "./MovieThumbs";
 import { useBowlKind } from "../context/BowlKindContext";
-import { isRestaurantKind } from "../utils/restaurants";
+import { isSlipKind } from "../utils/slips";
 import { getMovieAttributionAccent, getMovieAttributionLabel, getMovieAttributionLine } from "../utils/drawBuckets";
 
 export default function WatchedMovieCard({ movie, onClick, myRating = null }) {
@@ -11,8 +11,8 @@ export default function WatchedMovieCard({ movie, onClick, myRating = null }) {
   const drawnDateLabel = drawnDate && !Number.isNaN(displayDate.getTime())
     ? displayDate.toLocaleDateString()
     : null;
-  const isRestaurant = isRestaurantKind(useBowlKind());
-  const isCustomEntry = !isRestaurant && Boolean(
+  const isSlip = isSlipKind(useBowlKind());
+  const isCustomEntry = !isSlip && Boolean(
     movie.isCustomEntry || movie.tmdb_id == null || Number(movie.tmdb_id) <= 0
   );
   const addedByLabel = getMovieAttributionLabel(movie);
@@ -33,9 +33,9 @@ export default function WatchedMovieCard({ movie, onClick, myRating = null }) {
             ? `https://image.tmdb.org/t/p/w200${movie.poster_path}`
             : movie.poster || null;
 
-          if (isRestaurant) {
+          if (isSlip) {
             return (
-              <RestaurantSlip
+              <PaperSlip
                 slip={movie}
                 className="border-2"
                 style={{ borderColor: contributorAccent?.borderColor || "transparent" }}
@@ -60,7 +60,7 @@ export default function WatchedMovieCard({ movie, onClick, myRating = null }) {
             </div>
           );
           })()}
-          {!isRestaurant && <RatingMark value={myRating} className="absolute bottom-1.5 left-1.5" />}
+          {!isSlip && <RatingMark value={myRating} className="absolute bottom-1.5 left-1.5" />}
           {contributorInitial && (
             <span
               role="img"
@@ -74,7 +74,7 @@ export default function WatchedMovieCard({ movie, onClick, myRating = null }) {
           )}
         </div>
       </button>
-      {!isRestaurant && (
+      {!isSlip && (
         <p className="mt-1 line-clamp-2 min-h-[2rem] text-xs font-medium leading-tight text-slate-200">
           {movie.title}
         </p>

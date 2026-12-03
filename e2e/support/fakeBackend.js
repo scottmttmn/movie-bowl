@@ -98,16 +98,6 @@ function createInitialState() {
     starterPackPeople: {},
     // Each pack's TMDB candidates by slug; a pack nobody seeded has none.
     starterPackCandidates: {},
-    // What Google Places would list for the restaurant add sheet; off answers
-    // the way a deploy without a key does.
-    places: [],
-    placesAvailable: true,
-    placeDetails: {},
-    placeDetailsRequests: [],
-    // Opening hours by place id for the Open filter; a place not listed here
-    // is one Google was not asked about.
-    placeHours: {},
-    placeHoursRequests: [],
   };
 }
 
@@ -492,6 +482,7 @@ export class FakeBackend {
       || this.state.bowl_members.some((member) => member.bowl_id === bowl.id && member.user_id === userId))
       .map((bowl) => ({ ...bowl,
         kind: bowl.kind || "movies",
+        emoji: bowl.emoji ?? null,
         remaining_count: this.state.bowl_movies.filter((movie) => movie.bowl_id === bowl.id && movie.drawn_at == null).length,
         member_count: new Set([bowl.owner_id, ...this.state.bowl_members.filter((member) => member.bowl_id === bowl.id).map((member) => member.user_id)]).size,
         last_activity_at: bowl.updated_at || bowl.created_at || null,
@@ -506,9 +497,7 @@ export class FakeBackend {
         || a.name.trim().toLowerCase().localeCompare(b.name.trim().toLowerCase()) || a.id.localeCompare(b.id));
       this.state.defaults[userId] = ranked[0]?.id || null;
     }
-    const profile = this.state.profiles.find((row) => row.id === userId);
-    return { default_bowl_id: this.state.defaults[userId], bowls,
-      restaurant_bowls_enabled: profile?.restaurant_bowls_enabled === true };
+    return { default_bowl_id: this.state.defaults[userId], bowls };
   }
 
   // The share-link functions, shaped as the database answers them: the owner's
@@ -676,6 +665,7 @@ export class FakeBackend {
           draw_access_mode: "all_members",
           draw_method: "person_first",
           kind: args.p_kind || "movies",
+          emoji: args.p_kind === "anything" ? (args.p_emoji || "\u2728") : null,
         };
         this.state.bowls.push(bowl);
       }
@@ -822,9 +812,9 @@ export class FakeBackend {
           .filter((member) => member.bowl_id === movie.bowl_id)
           .map((member) => member.user_id),
       ]);
-      // A restaurant bowl's draw writes no personal watch history.
+      // Only a movie bowl's draw writes personal watch history.
       participantIds.forEach((userId) => {
-        if (!userId || bowl?.kind === "restaurants") return;
+        if (!userId || (bowl?.kind && bowl.kind !== "movies")) return;
         this.state.user_watch_events.push({
           id: nextId(this.state, "watch", "user_watch_events"),
           user_id: userId,
@@ -1228,15 +1218,6 @@ export class FakeBackend {
       return;
     }
 
-    if (rpcName === "set_bowl_draw_return_window") {
-      const drawEvent = this.state.bowl_draw_events.find(
-        (row) => row.source_bowl_movie_id === args.p_bowl_movie_id && !row.returned_at
-      );
-      if (drawEvent && !drawEvent.return_until) drawEvent.return_until = args.p_until;
-      await fulfillJson(route, drawEvent?.return_until || null);
-      return;
-    }
-
     if (rpcName === "leave_away_members_out_of_draw") {
       const drawEvent = this.state.bowl_draw_events.find(
         (row) => row.source_bowl_movie_id === args.p_bowl_movie_id && !row.returned_at
@@ -1264,10 +1245,7 @@ export class FakeBackend {
       const drawnAt = new Date(drawEvent.drawn_at);
       if (
         !Number.isNaN(drawnAt.getTime()) &&
-        returnedAt.getTime() > Math.max(
-          drawnAt.getTime() + 2 * 60 * 60 * 1000,
-          new Date(drawEvent.return_until || 0).getTime()
-        )
+        returnedAt.getTime() > drawnAt.getTime() + 2 * 60 * 60 * 1000
       ) {
         await fulfillJson(
           route,
@@ -1476,33 +1454,6 @@ export class FakeBackend {
 
     if (url.pathname === "/api/tmdb/movie/warm-filter-metadata" && method === "POST") {
       await fulfillJson(route, { ok: true });
-      return;
-    }
-
-    if (url.pathname === "/api/places/search" && method === "POST") {
-      const query = String(body?.query || "").trim().toLowerCase();
-      await fulfillJson(route, this.state.placesAvailable
-        ? { available: true, results: this.state.places.filter((place) => place.name.toLowerCase().includes(query)) }
-        : { available: false, results: [] });
-      return;
-    }
-
-    if (url.pathname === "/api/places/details" && method === "POST") {
-      this.state.placeDetailsRequests.push(body);
-      const known = this.state.placeDetails[body?.placeId];
-      await fulfillJson(route, known
-        ? { available: true, details: known.details }
-        : { available: false, details: null });
-      return;
-    }
-
-    if (url.pathname === "/api/places/hours" && method === "POST") {
-      this.state.placeHoursRequests.push(body);
-      const hours = {};
-      (body?.placeIds || []).forEach((placeId) => {
-        if (placeId in this.state.placeHours) hours[placeId] = this.state.placeHours[placeId];
-      });
-      await fulfillJson(route, { hours });
       return;
     }
 

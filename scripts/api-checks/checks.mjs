@@ -90,7 +90,9 @@ async function checkModel(name, providerName, variables, env, fetchImpl) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       failure = null;
       explanation = null;
-      const interpretation = await interpretDescription(MODEL_QUERY, { providers: [provider], fetchImpl: recordingFetch });
+      // Fresh: asked even if an earlier attempt was told to wait, and never
+      // answered from what another check's provider said.
+      const interpretation = await interpretDescription(MODEL_QUERY, { providers: [provider], fetchImpl: recordingFetch, fresh: true });
       if (interpretation) {
         const terms = [...interpretation.titles.map((title) => title.title), ...interpretation.genres].join(", ");
         return { name, ok: true, detail: `${provider.model} answered${terms ? `: ${terms}` : ""}` };

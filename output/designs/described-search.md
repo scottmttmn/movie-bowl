@@ -103,6 +103,28 @@ OpenAI's chat format and are tried in order, each with a five-second limit:
 Gemini's free tier was ruled out: Google may use and human-review what is
 sent, and its terms bar serving EU or UK users on it.
 
+### Groq's free limits (December 14, 2026)
+
+Groq's free tier went from token budgets to 10 requests a minute and 100 a
+day for each model, with a 429 past either. Three things keep that from
+becoming "Smart search is resting":
+
+- **The help panel asks another model.** Limits are per model, so help uses
+  `openai/gpt-oss-20b` (`GROQ_HELP_MODEL`) and smart search keeps 120B's 100
+  a day to itself. Help only picks a topic id, which 20B does as well; see
+  `output/designs/help-panel.md`.
+- **A 429 is remembered.** A provider that answered 429 is skipped for as long
+  as its Retry-After said (a minute when it says nothing, a day at most), so
+  once the day's quota is spent a search goes straight to Cloudflare. Already
+  before this a 429 moved on at once rather than waiting out the five seconds.
+- **A repeat costs nothing.** An answer is kept for a day by its words, case
+  and punctuation aside, so the sheet reopened or a quote searched twice is
+  answered without the model.
+
+The resting map and the answers live in the function's memory, so they hold
+on a warm instance and start empty on a cold one, which then asks once more.
+The daily API check asks every provider fresh, and so do the evals.
+
 Both actions require a signed-in session, so a public add link never spends
 the quota and never shows the sparkle.
 
@@ -117,7 +139,8 @@ known answer lands: a movie in the top three, a person named, or a category's
 terms read. It waits past the app's five seconds so a slow answer is measured,
 then counts it as one the app would not show. `--config 120b:medium,20b:low`
 compares settings and `--runs 3` shows how consistent one is. It spends the
-app's Groq quota. Trying the same five searches by hand could not tell a better
+app's Groq quota, one request a search out of the model's 100 a day, and
+starts one every 6.5 seconds to stay under 10 a minute. Trying the same five searches by hand could not tell a better
 model from a luckier day, which is why it exists.
 
 ## People it names

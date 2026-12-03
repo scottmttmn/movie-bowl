@@ -110,6 +110,7 @@ describe("useCreateBowl", () => {
       ownedBowlCount: 0,
       bowlId: expect.any(String),
       kind: "movies",
+      emoji: "\u2728",
     });
     expect(result.current.isOpen).toBe(true);
     expect(result.current.bowlName).toBe("Weekend Bowl");
@@ -356,15 +357,15 @@ describe("useCreateBowl", () => {
     expect(result.current.kind).toBe("movies");
     act(() => {
       result.current.open();
-      result.current.setBowlName("Date Night Eats");
-      result.current.setKind("restaurants");
+      result.current.setBowlName("Date Ideas");
+      result.current.setKind("anything");
     });
     await act(async () => {
       await result.current.create();
     });
     expect(service.create).toHaveBeenCalledWith(expect.objectContaining({
-      bowlName: "Date Night Eats",
-      kind: "restaurants",
+      bowlName: "Date Ideas",
+      kind: "anything",
     }));
     expect(result.current.kind).toBe("movies");
   });

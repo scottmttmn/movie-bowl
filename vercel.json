@@ -63,18 +63,6 @@
       "destination": "/api/movie-cache?action=feedback"
     },
     {
-      "source": "/api/places/search",
-      "destination": "/api/movie-cache?action=places-search"
-    },
-    {
-      "source": "/api/places/details",
-      "destination": "/api/movie-cache?action=place-details"
-    },
-    {
-      "source": "/api/places/hours",
-      "destination": "/api/movie-cache?action=place-hours"
-    },
-    {
       "source": "/api/health/filter-metadata",
       "destination": "/api/movie-cache?action=filter-metadata-health"
     },

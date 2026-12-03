@@ -7,6 +7,7 @@ vi.mock("../_lib/supabaseAdmin.js", () => ({ getSupabaseAdmin: () => ({ auth: { 
 
 import handler from "../tmdb/search.js";
 import { clearProviderListCache } from "../_lib/personOnServices.js";
+import { forgetModelAnswers } from "../_lib/describedSearch.js";
 
 function createRes() {
   return {
@@ -340,6 +341,7 @@ describe("api/tmdb/search help action", () => {
     json: async () => ({ choices: [{ message: { content } }] }),
   })));
   beforeEach(() => {
+    forgetModelAnswers();
     mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -366,6 +368,8 @@ describe("api/tmdb/search help action", () => {
     modelSays('{"topic":"solo_draw_removal"}');
     const res = await ask("take a movie out of the bowl if I watched it alone");
     expect(res.body).toEqual({ status: "ok", topic: "solo_draw_removal" });
+    // Not smart search's model: Groq's free limits are per model.
+    expect(JSON.parse(fetch.mock.calls[0][1].body).model).toBe("openai/gpt-oss-20b");
   });
 
   it("treats an invented id as no topic rather than passing it on", async () => {

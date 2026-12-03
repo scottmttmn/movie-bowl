@@ -1,10 +1,11 @@
 # Restaurant Bowls
 
-Status: built, all five steps, behind the Settings switch: the schema,
-restaurant bowls drawn with a Directions link, added through Google search or
-by name, the Cuisine and Open filters with the drawn sheet's place details,
-and a draw made for a later day that can go back in the bowl until that day
-ends.
+Status: retired (December 2026). Restaurant bowls were folded into anything
+bowls and Google Places removed; see `anything-bowls.md`. This file is kept
+as the record of what was built and why it went: the schema, restaurant
+bowls drawn with a Directions link, added through Google search or by name,
+the Cuisine and Open filters with the drawn sheet's place details, and a draw
+made for a later day that could go back in the bowl until that day ended.
 
 ## Why
 

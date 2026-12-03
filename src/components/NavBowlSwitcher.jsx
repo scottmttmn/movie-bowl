@@ -18,7 +18,7 @@ import BowlArt from "./BowlArt";
 // for the bowl being viewed, and away from a bowl there is none.
 export default function NavBowlSwitcher({ homeBowlName }) {
   const navigate = useNavigate();
-  const { bowls, defaultBowlId, loading, error, refresh, restaurantBowlsEnabled } = useUserBowls();
+  const { bowls, defaultBowlId, loading, error, refresh } = useUserBowls();
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef(null);
   const ownedBowlCount = bowls.filter((bowl) => bowl.role === "Owner").length;
@@ -37,6 +37,8 @@ export default function NavBowlSwitcher({ homeBowlName }) {
     setInviteEmails: setCreateInviteEmails,
     kind: newBowlKind,
     setKind: setNewBowlKind,
+    emoji: newBowlEmoji,
+    setEmoji: setNewBowlEmoji,
   } = useCreateBowl({ ownedBowlCount, refresh });
 
   // Opening a bowl is a visit, so push: browser Back returns to the page the
@@ -59,7 +61,7 @@ export default function NavBowlSwitcher({ homeBowlName }) {
   const markBowl = bowls.length === 1 ? bowls[0] : bowls.find((bowl) => bowl.id === defaultBowlId);
   const bowlMark = (
     <span className="flex h-9 w-9 shrink-0 items-center justify-center">
-      <BowlArt kind={markBowl?.kind} className="h-8 w-8" />
+      <BowlArt kind={markBowl?.kind} emoji={markBowl?.emoji} className="h-8 w-8" />
     </span>
   );
 
@@ -141,9 +143,10 @@ export default function NavBowlSwitcher({ homeBowlName }) {
         onClose={closeCreateBowl}
         isCreating={isCreatingBowl}
         errorMessage={createErrorMessage}
-        offerKinds={restaurantBowlsEnabled}
         kind={newBowlKind}
         onChangeKind={setNewBowlKind}
+        emoji={newBowlEmoji}
+        onChangeEmoji={setNewBowlEmoji}
       />
       {createActionMessage && !isCreateBowlOpen && (
         <p className="sr-only" role="status">{createActionMessage}</p>

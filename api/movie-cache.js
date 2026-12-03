@@ -4,9 +4,6 @@ import lookupProviderLinks from "./_lib/lookupProviderLinks.js";
 import starterPackCandidates, { starterPackPeople } from "./_lib/starterPackCandidates.js";
 import warmFilterMetadata from "./_lib/warmFilterMetadata.js";
 import lookupTitleDepartures from "./_lib/lookupTitleDepartures.js";
-import searchPlaces from "./_lib/placesSearch.js";
-import placeDetails from "./_lib/placeDetails.js";
-import placeHours from "./_lib/placeHours.js";
 import filterMetadataHealth from "./_lib/filterMetadataHealth.js";
 
 // Public URLs are rewritten here to stay within Vercel Hobby's
@@ -32,15 +29,6 @@ export default async function handler(req, res) {
   }
   if (req.query?.action === "feedback") {
     return sendFeedback(req, res);
-  }
-  if (req.query?.action === "places-search") {
-    return searchPlaces(req, res);
-  }
-  if (req.query?.action === "place-details") {
-    return placeDetails(req, res);
-  }
-  if (req.query?.action === "place-hours") {
-    return placeHours(req, res);
   }
   if (req.query?.action === "filter-metadata-health") {
     return filterMetadataHealth(req, res);

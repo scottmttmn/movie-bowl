@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CreateBowlModal from "../CreateBowlModal";
 
@@ -118,7 +118,7 @@ describe("CreateBowlModal", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("offers a kind only to an account with restaurant bowls on", () => {
+  it("offers movies and anything, and no restaurants", () => {
     const props = {
       isOpen: true,
       bowlName: "",
@@ -128,13 +128,36 @@ describe("CreateBowlModal", () => {
       onCreate: vi.fn(),
       onClose: vi.fn(),
     };
-    const { rerender } = render(<CreateBowlModal {...props} />);
-    expect(screen.queryByRole("radiogroup", { name: "Kind of bowl" })).not.toBeInTheDocument();
-
     const onChangeKind = vi.fn();
-    rerender(<CreateBowlModal {...props} offerKinds kind="movies" onChangeKind={onChangeKind} />);
+    render(<CreateBowlModal {...props} kind="movies" onChangeKind={onChangeKind} />);
     expect(screen.getByRole("radio", { name: "Movies" })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByRole("radio", { name: "Restaurants" }));
-    expect(onChangeKind).toHaveBeenCalledWith("restaurants");
+    expect(screen.queryByRole("radio", { name: "Restaurants" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Anything" }));
+    expect(onChangeKind).toHaveBeenCalledWith("anything");
+    // The emoji only matters once the bowl is an anything bowl.
+    expect(screen.queryByRole("radiogroup", { name: "Bowl emoji" })).not.toBeInTheDocument();
+  });
+
+  it("lets an anything bowl pick its emoji", () => {
+    const onChangeEmoji = vi.fn();
+    render(
+      <CreateBowlModal
+        isOpen
+        bowlName="Date Ideas"
+        inviteEmails=""
+        onChangeBowlName={vi.fn()}
+        onChangeInviteEmails={vi.fn()}
+        onCreate={vi.fn()}
+        onClose={vi.fn()}
+        kind="anything"
+        emoji={"\u{1F4A1}"}
+        onChangeEmoji={onChangeEmoji}
+      />
+    );
+    const emoji = screen.getByRole("radiogroup", { name: "Bowl emoji" });
+    expect(within(emoji).getAllByRole("radio")).toHaveLength(8);
+    expect(within(emoji).getByRole("radio", { name: "\u{1F4A1}" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(within(emoji).getByRole("radio", { name: "\u{1F3B2}" }));
+    expect(onChangeEmoji).toHaveBeenCalledWith("\u{1F3B2}");
   });
 });

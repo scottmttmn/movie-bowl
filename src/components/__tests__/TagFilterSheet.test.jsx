@@ -1,17 +1,17 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import RestaurantFilterSheet from "../RestaurantFilterSheet";
+import TagFilterSheet from "../TagFilterSheet";
 
 const choices = ["Pizza", "Thai", "Mexican", "Other"];
 
 function renderSheet(excluded, onChange = vi.fn()) {
   render(
-    <RestaurantFilterSheet choices={choices} excluded={excluded} onChange={onChange} summary="" onClose={vi.fn()} />
+    <TagFilterSheet choices={choices} excluded={excluded} onChange={onChange} summary="" onClose={vi.fn()} />
   );
   return onChange;
 }
 
-describe("RestaurantFilterSheet", () => {
+describe("TagFilterSheet", () => {
   afterEach(cleanup);
 
   it("says what is in the draw the shorter way round", () => {
@@ -29,7 +29,7 @@ describe("RestaurantFilterSheet", () => {
     expect(screen.getByText("None", { selector: "p" })).toBeInTheDocument();
   });
 
-  it("toggles one cuisine, keeps only one, or takes them all in or out", () => {
+  it("toggles one tag, keeps only one, or takes them all in or out", () => {
     const onChange = renderSheet(["Thai"]);
     fireEvent.click(screen.getByRole("button", { name: "Thai", pressed: false }));
     expect(onChange).toHaveBeenLastCalledWith([]);

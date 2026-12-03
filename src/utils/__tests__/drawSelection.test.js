@@ -34,17 +34,17 @@ describe("getDrawSelection", () => {
     expect(fetchProviders).toHaveBeenCalledWith(201);
   });
 
-  it("draws a restaurant only from the cuisines left in, and says so when none are", async () => {
+  it("draws a slip only from the tags left in, and says so when none are", async () => {
     const remainingMovies = [
       { id: "pizza", tmdb_id: null, title: "Mabe's", cuisine: "Pizza", added_by: "user-1" },
       { id: "thai", tmdb_id: null, title: "Thai Haus", cuisine: "Thai", added_by: "user-2" },
-      { id: "ramen", tmdb_id: null, title: "Ramen Bar", cuisine: "Ramen", added_by: "user-2" },
+      { id: "ramen", tmdb_id: null, title: "Ramen Bar", cuisine: null, added_by: "user-2" },
     ];
     const fetchProviders = vi.fn(async () => ({ providers: [], region: "US", fetchedAt: null }));
 
     const kept = await getResolvedDrawPool({
       remainingMovies,
-      restaurantFilter: { excluded: ["Thai", "Other"] },
+      tagFilter: { excluded: ["Thai", "Other"] },
       fetchProviders,
       fetchMovieDetails: vi.fn(),
     });
@@ -53,13 +53,13 @@ describe("getDrawSelection", () => {
 
     const none = await getDrawSelection({
       remainingMovies,
-      restaurantFilter: { excluded: ["Pizza", "Thai", "Other"] },
+      tagFilter: { excluded: ["Pizza", "Thai", "Other"] },
       fetchProviders,
       fetchMovieDetails: vi.fn(),
       randomFn: () => 0,
     });
     expect(none.selected).toBeFalsy();
-    expect(none.errorMessage).toBe("No restaurants match your cuisine filter. Check your filters.");
+    expect(none.errorMessage).toBe("Nothing in the bowl matches your filter. Check your filters.");
   });
 
   it("resolves the exact post-filter and post-service-rank pool", async () => {
