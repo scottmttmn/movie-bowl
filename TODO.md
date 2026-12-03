@@ -83,6 +83,8 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   refresh a shared, budgeted Movie of the Night cache. Search and unsaved
   details only read fresh cached notices. Dates are service-specific; missing
   dates remain "Leaving soon." Departure-driven refresh priority stays deferred below.
+  The scheduled API checks read one film through it every Tuesday (December 2,
+  2026), since a failed lookup looks the same as nothing leaving.
 
 - Change-aware daily refresh prioritization: **deferred October 19, 2026 until
   capacity is needed.** Revisit when daily runs consistently leave a backlog

@@ -6,6 +6,7 @@
 // { name, ok, detail }. None of them writes anything or sends an email.
 import { getModelProviders, interpretDescription } from "../../api/_lib/describedSearch.js";
 import { normalizeProviderLinks } from "../../api/_lib/providerLinks.js";
+import { departureServiceFor, normalizeTitleDepartures, titleDeparturesUrl } from "../../api/_lib/titleDepartures.js";
 
 const TIMEOUT_MS = 20000;
 
@@ -221,8 +222,106 @@ export const checkWatchmodeRent = (env, fetchImpl = fetch) => {
 
 const describeLinks = (links) => links.map((entry) => `${entry.service} ${entry.type}`).join(", ") || "nothing";
 
-export const CHECKS = [checkTmdb, checkGroq, checkCloudflare, checkResend, checkStaging, checkWatchmodeStreaming];
-export const WEEKLY_CHECKS = [checkWatchmodeRent];
+// Departure notices fail quietly by design: a lookup that fails shows no
+// notice, which is also what a film that is not leaving shows. This asks for
+// one film the way the app does and reads the answer through the app's own
+// normalizer, which throws on a reply it does not recognize. Whether the film
+// is leaving does not matter, only that the answer has the shape the app
+// reads and still lists the film on Netflix in a form the app counts.
+//
+// One request a week, outside the app's rolling budget
+// (MOVIE_OF_THE_NIGHT_REQUEST_BUDGET), so whatever key this runs with needs
+// about five a month left over beyond the budgets of every project sharing it.
+export const DEPARTURES_TITLE = { tmdbId: 661374, title: "Glass Onion", service: "Netflix" };
+
+export async function checkMovieOfTheNight(env, fetchImpl = fetch) {
+  const name = "Movie of the Night departures";
+  if (!env.MOVIE_OF_THE_NIGHT_API_KEY) return missing(name, ["MOVIE_OF_THE_NIGHT_API_KEY"]);
+  const { tmdbId, title, service } = DEPARTURES_TITLE;
+  try {
+    const response = await fetchImpl(titleDeparturesUrl(tmdbId), {
+      headers: { "X-API-Key": env.MOVIE_OF_THE_NIGHT_API_KEY },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      redirect: "error",
+    });
+    const { text, json } = await readBody(response);
+    // The app reads a 404 as "nothing leaving", but this film exists: here it
+    // means the address or the id scheme changed.
+    if (!response.ok) return { name, ok: false, detail: `HTTP ${response.status}: ${json?.message || text.slice(0, 200)}` };
+    let departures;
+    try {
+      departures = normalizeTitleDepartures(json, tmdbId);
+    } catch (error) {
+      return { name, ok: false, detail: `${error.message}: ${text.slice(0, 200)}` };
+    }
+    // Through the normalizer's own test, so an option it would skip (a renamed
+    // id or name, say) fails here rather than reading as "nothing leaving".
+    const listed = json.streamingOptions.us?.some((option) => departureServiceFor(option) === service);
+    if (!listed) return { name, ok: false, detail: `${title} has no ${service} option the app would read` };
+    const leaving = departures.map((entry) => `leaving ${entry.service}${entry.expiresOn ? ` ${entry.expiresOn.slice(0, 10)}` : ""}`);
+    return { name, ok: true, detail: `${title} read: ${leaving.join(", ") || "nothing leaving"}` };
+  } catch (error) {
+    return { name, ok: false, detail: error.message };
+  }
+}
+
+// The cron that keeps the filters' ratings and services fresh, and TMDB's
+// copies inside their six-month limit, runs at 08:00 UTC and leaves a report.
+// This reads production's through a counts-only endpoint with its own secret
+// (no database credential lives here) and fails on anything but a clean
+// night: a completed US run today with no failures and nothing left stale,
+// no active title stale or never fetched, no abandoned lease, and no expired
+// TMDB copy still holding details. FILTER_METADATA_HEALTH_URL points it
+// elsewhere, at staging say.
+export const FILTER_METADATA_HEALTH_URL = "https://moviebowl.app/api/health/filter-metadata";
+
+export function describeFilterMetadataHealth(health, now = new Date()) {
+  const problems = [];
+  const run = health?.latest_run;
+  const today = now.toISOString().slice(0, 10);
+  if (!run || typeof run !== "object") {
+    problems.push("no refresh run on record");
+  } else {
+    const day = typeof run.completed_at === "string" ? new Date(run.completed_at) : null;
+    if (!day || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== today) {
+      problems.push(`no refresh run today (last ${run.completed_at ?? "unknown"})`);
+    }
+    if (run.status !== "completed") problems.push(`last run ${run.status ?? "has no status"}`);
+    if (run.failed !== 0) problems.push(`last run failed ${run.failed ?? "?"} titles`);
+    if (run.remaining_stale !== 0) problems.push(`last run left ${run.remaining_stale ?? "?"} stale`);
+  }
+  for (const [key, label] of [["never_fetched", "never fetched"], ["stale", "stale"], ["leases", "abandoned leases"]]) {
+    if (health?.[key] !== 0) problems.push(`${health?.[key] ?? "?"} ${label}`);
+  }
+  const snapshots = health?.expired_snapshots;
+  for (const table of ["bowl_movies", "bowl_draw_events", "user_watch_events", "solo_draw_removed_copies"]) {
+    if (snapshots?.[table] !== 0) problems.push(`${snapshots?.[table] ?? "?"} expired TMDB copies in ${table}`);
+  }
+  return problems;
+}
+
+export async function checkFilterMetadata(env, fetchImpl = fetch, { now = new Date() } = {}) {
+  const name = "Filter metadata refresh";
+  if (!env.FILTER_METADATA_HEALTH_SECRET) return missing(name, ["FILTER_METADATA_HEALTH_SECRET"]);
+  try {
+    const response = await fetchImpl(env.FILTER_METADATA_HEALTH_URL || FILTER_METADATA_HEALTH_URL, {
+      headers: { Authorization: `Bearer ${env.FILTER_METADATA_HEALTH_SECRET}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const { text, json } = await readBody(response);
+    if (!response.ok) return { name, ok: false, detail: `HTTP ${response.status}: ${json?.error || text.slice(0, 200)}` };
+    if (!json || typeof json !== "object") return { name, ok: false, detail: `not JSON: ${text.slice(0, 200)}` };
+    const problems = describeFilterMetadataHealth(json, now);
+    return problems.length
+      ? { name, ok: false, detail: problems.join("; ") }
+      : { name, ok: true, detail: `completed ${json.latest_run.completed_at}, nothing stale or expired` };
+  } catch (error) {
+    return { name, ok: false, detail: error.message };
+  }
+}
+
+export const CHECKS = [checkTmdb, checkGroq, checkCloudflare, checkResend, checkStaging, checkWatchmodeStreaming, checkFilterMetadata];
+export const WEEKLY_CHECKS = [checkWatchmodeRent, checkMovieOfTheNight];
 
 export async function runChecks(env, fetchImpl = fetch, { weekly = false } = {}) {
   const results = [];

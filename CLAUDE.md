@@ -132,9 +132,10 @@ output/designs/      design specs and roadmaps for shipped + planned features
 
 Vercel Hobby allows 12 functions per deployment, and this app uses all 12.
 `vercel.json` rewrites account deletion, provider-link lookups,
-filter-metadata warmups, starter-pack candidates, starter-pack photos, departure lookups
-and feedback to `api/movie-cache.js`, which dispatches to their authorized handlers
-in `_lib/`. Preserve all seven public URLs when changing that shared entry point.
+filter-metadata warmups, starter-pack candidates, starter-pack photos, departure lookups,
+feedback and the filter-metadata health read to `api/movie-cache.js`, which
+dispatches to their authorized handlers in `_lib/`. Preserve all eight public
+URLs when changing that shared entry point.
 
 ### Layer rules
 
@@ -222,13 +223,18 @@ not. It adds only the bowls the account does not already have by name, and
 remakes one an interrupted run left without movies.
 
 The outside services are checked on a schedule from the private
-`movie-bowl-issues` repository, which holds their keys and checks out this one:
+`movie-bowl-issues` repository, which holds their keys and checks out this
+one's `release` branch, so a check reads answers with the code production runs:
 `npm run check:apis` (`scripts/api-checks/`) daily, making one real call each to
-TMDB, Groq, Cloudflare, Resend and Watchmode (a streaming link; a rent link
-too on Tuesdays, with `--weekly`) and one read that keeps the free staging
-project from pausing, and `npm run eval:search` on Tuesdays, the day before a
-release. A failure opens an issue there. The checks run there rather than here
-because this repository's logs are public.
+TMDB, Groq, Cloudflare, Resend and Watchmode (a streaming link), one read
+that keeps the free staging project from pausing, and production's
+filter-metadata health. On Tuesdays `--weekly` adds a
+Watchmode rent link and a Movie of the Night departure read, each through the
+app's own request and parser, because both fail quietly in the app. Those
+probes are outside the app's budgets; `checks.mjs` says what each one costs.
+And `npm run eval:search` runs on Tuesdays, the day before a release. A
+failure opens an issue there. The checks run there rather than here because
+this repository's logs are public.
 
 ### Routes (`src/App.jsx`)
 
@@ -689,6 +695,14 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   It also deletes provider-link rows at 29 days, even with lookups disabled,
   to satisfy the free vendor plan's 30-day retention limit. This spends no
   Watchmode quota. Apply the provider-link migration before deploying this call.
+- `api/health/filter-metadata` (through `movie-cache`) is that refresh's
+  report card: a GET with `FILTER_METADATA_HEALTH_SECRET` as its bearer,
+  answered with `get_tmdb_filter_metadata_health`'s counts -- the latest US
+  run, never-fetched and stale active titles, abandoned leases, and TMDB
+  copies past six months -- and nothing that names a title or a person. The
+  daily API check reads it from `movie-bowl-issues` and fails on any nonzero
+  count, so that workflow holds this secret and never a database credential.
+  Off (503) without the secret.
 - `api/feedback` (through `movie-cache`) takes what the "Send feedback" sheet
   and the error screen's "Send report" send: signed-in only, saved through the
   service-role `record_feedback_report` (ten an hour per account) into

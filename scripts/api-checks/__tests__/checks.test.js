@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   checkCloudflare,
+  checkFilterMetadata,
   checkGroq,
+  checkMovieOfTheNight,
   checkResend,
   checkStaging,
   checkTmdb,
@@ -35,7 +37,16 @@ const env = {
   STAGING_SUPABASE_URL: "https://staging.supabase.co/",
   STAGING_SUPABASE_ANON_KEY: "anon",
   WATCHMODE_API_KEY: "wm",
+  MOVIE_OF_THE_NIGHT_API_KEY: "motn",
+  FILTER_METADATA_HEALTH_SECRET: "health",
 };
+
+const timeout = () => {
+  throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+};
+
+const show = (options) => ({ showType: "movie", tmdbId: "movie/661374", title: "Glass Onion", streamingOptions: { us: options } });
+const netflix = (extra = {}) => ({ service: { id: "netflix", name: "Netflix" }, type: "subscription", ...extra });
 
 const source = (name, type, webUrl = `https://example.com/${type}`) => ({ name, type, region: "US", web_url: webUrl });
 
@@ -143,12 +154,128 @@ describe("api checks", () => {
     expect((await checkWatchmodeRent({})).detail).toBe("WATCHMODE_API_KEY is not set");
   });
 
+  it("passes Movie of the Night on a readable answer, leaving or not", async () => {
+    const staying = fakeFetch([["movieofthenight.com", json(200, show([netflix()]))]]);
+    expect(await checkMovieOfTheNight(env, staying)).toEqual({
+      name: "Movie of the Night departures",
+      ok: true,
+      detail: "Glass Onion read: nothing leaving",
+    });
+    expect(staying.calls[0].url).toBe("https://api.movieofthenight.com/v4/shows/movie%2F661374?country=us");
+    expect(staying.calls[0].options.headers["X-API-Key"]).toBe("motn");
+    expect(staying.calls[0].options.redirect).toBe("error");
+
+    const expiresOn = Math.floor(Date.now() / 1000) + 5 * 86400;
+    const leaving = fakeFetch([["movieofthenight.com", json(200, show([netflix({ expiresSoon: true, expiresOn })]))]]);
+    expect((await checkMovieOfTheNight(env, leaving)).detail).toMatch(/^Glass Onion read: leaving Netflix \d{4}-\d{2}-\d{2}$/);
+    expect((await checkMovieOfTheNight({})).detail).toBe("MOVIE_OF_THE_NIGHT_API_KEY is not set");
+  });
+
+  it("fails Movie of the Night on a rejected key, a missing film, a reshaped answer or a timeout", async () => {
+    const rejected = fakeFetch([["movieofthenight.com", json(401, { message: "Invalid API key" })]]);
+    expect(await checkMovieOfTheNight(env, rejected)).toMatchObject({ ok: false, detail: "HTTP 401: Invalid API key" });
+
+    // The app reads a 404 as nothing leaving; for a film that exists it is a failure.
+    const missingFilm = fakeFetch([["movieofthenight.com", json(404, { message: "Not found" })]]);
+    expect(await checkMovieOfTheNight(env, missingFilm)).toMatchObject({ ok: false, detail: "HTTP 404: Not found" });
+
+    const reshaped = fakeFetch([["movieofthenight.com", json(200, { showType: "movie", tmdbId: "movie/661374", streamingInfo: {} })]]);
+    expect((await checkMovieOfTheNight(env, reshaped)).detail).toMatch(/^Invalid departure response: /);
+
+    const renamed = fakeFetch([["movieofthenight.com", json(200, show([{ ...netflix(), service: { id: "netflix-us", name: "Netflix" } }]))]]);
+    expect(await checkMovieOfTheNight(env, renamed)).toMatchObject({ ok: false, detail: "Glass Onion has no Netflix option the app would read" });
+
+    // A Netflix id without the name the app matches is skipped by the app, so
+    // a departure on it would never show.
+    const expiresOn = Math.floor(Date.now() / 1000) + 86400;
+    const unnamed = fakeFetch([["movieofthenight.com", json(200, show([netflix({ service: { id: "netflix" }, expiresSoon: true, expiresOn })]))]]);
+    expect(await checkMovieOfTheNight(env, unnamed)).toMatchObject({ ok: false, detail: "Glass Onion has no Netflix option the app would read" });
+
+    const addon = fakeFetch([["movieofthenight.com", json(200, show([netflix({ addon: { id: "x" } })]))]]);
+    expect((await checkMovieOfTheNight(env, addon)).ok).toBe(false);
+
+    const slow = fakeFetch([["movieofthenight.com", timeout]]);
+    expect(await checkMovieOfTheNight(env, slow)).toMatchObject({ ok: false, detail: "The operation was aborted due to timeout" });
+  });
+
+  describe("filter metadata refresh", () => {
+    const now = new Date("2026-12-02T13:17:00Z");
+    const clean = {
+      latest_run: { status: "completed", completed_at: "2026-12-02T08:00:41.5+00:00", failed: 0, remaining_stale: 0 },
+      never_fetched: 0,
+      stale: 0,
+      leases: 0,
+      expired_snapshots: { bowl_movies: 0, bowl_draw_events: 0, user_watch_events: 0, solo_draw_removed_copies: 0 },
+    };
+    const health = (body, status = 200) => fakeFetch([["moviebowl.app", json(status, body)]]);
+
+    it("passes a clean night, asking production with the secret", async () => {
+      const fetchImpl = health(clean);
+      expect(await checkFilterMetadata(env, fetchImpl, { now })).toEqual({
+        name: "Filter metadata refresh",
+        ok: true,
+        detail: "completed 2026-12-02T08:00:41.5+00:00, nothing stale or expired",
+      });
+      expect(fetchImpl.calls[0].url).toBe("https://moviebowl.app/api/health/filter-metadata");
+      expect(fetchImpl.calls[0].options.headers.Authorization).toBe("Bearer health");
+      expect((await checkFilterMetadata({})).detail).toBe("FILTER_METADATA_HEALTH_SECRET is not set");
+    });
+
+    it("fails when today's run is missing, failed or left work", async () => {
+      const yesterday = { ...clean, latest_run: { ...clean.latest_run, completed_at: "2026-12-01T08:00:00+00:00" } };
+      expect((await checkFilterMetadata(env, health(yesterday), { now })).detail).toBe("no refresh run today (last 2026-12-01T08:00:00+00:00)");
+
+      const failed = { ...clean, latest_run: { ...clean.latest_run, status: "failed", failed: 3, remaining_stale: 12 } };
+      expect((await checkFilterMetadata(env, health(failed), { now })).detail).toBe(
+        "last run failed; last run failed 3 titles; last run left 12 stale",
+      );
+
+      expect((await checkFilterMetadata(env, health({ ...clean, latest_run: null }), { now })).detail).toBe("no refresh run on record");
+    });
+
+    it("fails on stale or never-fetched titles, abandoned leases and expired copies", async () => {
+      const dirty = {
+        ...clean,
+        never_fetched: 2,
+        stale: 1,
+        leases: 4,
+        expired_snapshots: { ...clean.expired_snapshots, user_watch_events: 7 },
+      };
+      expect(await checkFilterMetadata(env, health(dirty), { now })).toMatchObject({
+        ok: false,
+        detail: "2 never fetched; 1 stale; 4 abandoned leases; 7 expired TMDB copies in user_watch_events",
+      });
+    });
+
+    it("fails on a rejected secret, a reshaped answer or a timeout", async () => {
+      expect(await checkFilterMetadata(env, health({ error: "Unauthorized" }, 401), { now })).toMatchObject({ ok: false, detail: "HTTP 401: Unauthorized" });
+
+      // A field that stops arriving is a failure, never a zero.
+      const reshaped = await checkFilterMetadata(env, health({ latest_run: clean.latest_run }), { now });
+      expect(reshaped.ok).toBe(false);
+      expect(reshaped.detail).toContain("? never fetched");
+
+      const slow = fakeFetch([["moviebowl.app", timeout]]);
+      expect(await checkFilterMetadata(env, slow, { now })).toMatchObject({ ok: false, detail: "The operation was aborted due to timeout" });
+    });
+
+    it("can be pointed at another deployment", async () => {
+      const fetchImpl = fakeFetch([["staging.moviebowl.app", json(200, clean)]]);
+      await checkFilterMetadata({ ...env, FILTER_METADATA_HEALTH_URL: "https://staging.moviebowl.app/api/health/filter-metadata" }, fetchImpl, { now });
+      expect(fetchImpl.calls[0].url).toBe("https://staging.moviebowl.app/api/health/filter-metadata");
+    });
+  });
+
   it("runs every check and summarizes failures first", async () => {
     const results = await runChecks({}, fakeFetch([]));
     expect(results.map((result) => result.name)).not.toContain("Watchmode rent link");
     const weekly = await runChecks({}, fakeFetch([]), { weekly: true });
-    expect(weekly).toHaveLength(results.length + 1);
-    expect(weekly.at(-1).name).toBe("Watchmode rent link");
+    expect(weekly.slice(results.length).map((result) => result.name)).toEqual([
+      "Watchmode rent link",
+      "Movie of the Night departures",
+    ]);
+    expect(results.map((result) => result.name)).not.toContain("Movie of the Night departures");
+    expect(results.at(-1).name).toBe("Filter metadata refresh");
     const summary = formatSummary([...results.slice(0, 1), { name: "Groq describe", ok: true, detail: "a | b" }]);
     expect(summary.split("\n")[0]).toBe("1 of 2 API checks failed.");
     expect(summary).toContain("| Groq describe | ✅ | a \\| b |");

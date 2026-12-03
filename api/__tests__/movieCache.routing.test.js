@@ -69,6 +69,22 @@ describe("movie cache public routing", () => {
     expect(posted.statusCode).toBe(405);
   });
 
+  it("keeps /api/health/filter-metadata behind its secret and GET only after rewriting", async () => {
+    vi.stubEnv("FILTER_METADATA_HEALTH_SECRET", "s3cret");
+    try {
+      const request = rewrittenRequest("/api/health/filter-metadata", "GET");
+      const res = response();
+      await handler({ ...request, headers: { authorization: "Bearer guess" } }, res);
+      expect(res.statusCode).toBe(401);
+
+      const posted = response();
+      await handler({ ...request, method: "POST" }, posted);
+      expect(posted.statusCode).toBe(405);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each([["unknown"], [["account-delete", "provider-links", "warm-filter-metadata"]]])("rejects an unknown or ambiguous action", async (action) => {
     const res = response();
     await handler({ query: { action } }, res);
