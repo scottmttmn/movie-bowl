@@ -123,6 +123,16 @@ export default function MovieSearch({
     includeComment = true,
     // (movie) => mark from utils/searchMarks, or null when nothing is known.
     getResultMark = null,
+    // Adding several from one search: a successful add leaves the query and
+    // its results where they are, and marks the row instead of clearing it.
+    keepResultsAfterAdd = false,
+    // TMDB ids added from this sheet, whose rows wear the fresh mark. With
+    // onUndoAdd that mark is the way to take the movie back out.
+    justAddedIds = null,
+    onUndoAdd = null,
+    // (movie, posterElement) after a successful add from the list, so the
+    // sheet can show the movie going into the bowl.
+    onAdded = null,
 }) {
     // Controlled input state for the search field
     const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
@@ -199,10 +209,20 @@ export default function MovieSearch({
     // The movies on screen: a chosen person's, or the title results.
     const listMovies = personView ? discovery.visibleMovies : searchResults;
 
+    // Set when a kept search hands focus back: the next title typed replaces
+    // the last one instead of being appended to it.
+    const selectOnFocusRef = useRef(false);
+    // How the last control in the sheet was pressed. Pointer and key
+    // listeners on the whole search see it before any button handles it.
+    const lastInputRef = useRef("keyboard");
+    const [undoingId, setUndoingId] = useState(null);
+
     useEffect(() => {
         if (focusRequest === handledFocusRequest.current || isAdding || detailMovie) return;
         if (inputRef.current?.closest("[hidden]")) return;
         inputRef.current?.focus();
+        if (selectOnFocusRef.current) inputRef.current?.select();
+        selectOnFocusRef.current = false;
         handledFocusRequest.current = focusRequest;
     }, [focusRequest, isAdding, detailMovie]);
 
@@ -510,6 +530,20 @@ export default function MovieSearch({
     // successful add keeps the person, role and position and clears only the
     // add itself. Title results reset exactly as they always have.
     const finishSuccessfulAdd = () => {
+        if (keepResultsAfterAdd) {
+            setSearchError(null);
+            setDetailActionError("");
+            setDetailMovie(null);
+            onDetailChange?.(false);
+            setCommentDraft("");
+            // A tap leaves the field alone: focusing it raises the on-screen
+            // keyboard over the list someone is still adding from.
+            if (lastInputRef.current !== "touch") {
+                selectOnFocusRef.current = true;
+                setFocusRequest((request) => request + 1);
+            }
+            return;
+        }
         if (!discovery.person) {
             resetAfterSuccessfulAdd();
             return;
@@ -598,7 +632,7 @@ export default function MovieSearch({
         if (isAdding || submittingRef.current) return;
         // Already in the bowl: there is no + to press, and Enter opens the
         // movie instead of an add that would only be refused.
-        if (getResultMark?.(movie)?.blocksAdd) {
+        if (getResultMark?.(movie)?.blocksAdd || justAddedIds?.has(movie?.id)) {
             await openDetails(movie);
             return;
         }
@@ -611,6 +645,7 @@ export default function MovieSearch({
                 if (!onSubmitMovie) setSearchError(result.message);
                 return;
             }
+            onAdded?.(movie, gridRef.current?.querySelector(`[id="movie-option-${movie?.id}"] img`) || null);
             finishSuccessfulAdd();
         } catch (error) {
             console.error("Failed to fetch movie details", error);
@@ -647,6 +682,16 @@ export default function MovieSearch({
         } finally {
             submittingRef.current = false;
             setIsAdding(false);
+        }
+    };
+
+    const undoAdd = async (movie) => {
+        if (!onUndoAdd || undoingId !== null) return;
+        setUndoingId(movie.id);
+        try {
+            await onUndoAdd(movie);
+        } finally {
+            setUndoingId(null);
         }
     };
 
@@ -895,7 +940,9 @@ export default function MovieSearch({
 
     // Render search UI and list of results
     return (
-        <div className={inlineDetails ? "bowl-add-search" : "mt-2"}>
+        <div className={inlineDetails ? "bowl-add-search" : "mt-2"}
+            onPointerDownCapture={(event) => { lastInputRef.current = event.pointerType || "mouse"; }}
+            onKeyDownCapture={() => { lastInputRef.current = "keyboard"; }}>
           <div className={inlineDetails ? "bowl-add-search-form" : undefined} hidden={inlineDetails && Boolean(detailMovie)}>
             <div className="sticky top-0 z-10 -mx-1 bg-slate-900/95 px-1 pb-3 backdrop-blur">
                 {searchHeader}
@@ -1232,8 +1279,11 @@ export default function MovieSearch({
                         userStreamingServices
                     );
                     const isAddingThis = isSubmitting && addingMovieId === movie.id;
+                    const fresh = Boolean(justAddedIds?.has(movie.id));
                     const mark = getResultMark?.(movie) || null;
-                    const inBowl = mark?.kind === "in_bowl";
+                    // Dimmed means it was there before; what was just added
+                    // stays bright, so the two never read alike.
+                    const inBowl = mark?.kind === "in_bowl" && !fresh;
 
                     return (
                         <div
@@ -1242,7 +1292,7 @@ export default function MovieSearch({
                             role="row"
                             aria-selected={highlightedPerson === null && index === highlightedIndex}
                             onMouseMove={() => highlightFromPointer(null, index)}
-                            className={`flex items-center gap-2 rounded-2xl border border-slate-700/70 p-2 transition ${
+                            className={`${fresh ? "search-row-added " : ""}flex items-center gap-2 rounded-2xl border border-slate-700/70 p-2 transition ${
                                 highlightedPerson === null && index === highlightedIndex ? "bg-slate-800/90 ring-1 ring-rose-800/40" : "bg-slate-950/35"
                             }`}
                         >
@@ -1312,7 +1362,23 @@ export default function MovieSearch({
                                 )}
                             </div>
                             <div role="gridcell" className="flex-shrink-0">
-                                {mark?.blocksAdd ? (
+                                {fresh && onUndoAdd ? (
+                                    <button
+                                        type="button"
+                                        className="search-in-bowl search-added"
+                                        onClick={() => undoAdd(movie)}
+                                        aria-label={`Undo adding ${movie.title}`}
+                                        disabled={undoingId !== null || isAdding}
+                                    >
+                                        <img src={bowlImage} alt="" />
+                                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                                    </button>
+                                ) : fresh ? (
+                                    <span className="search-in-bowl search-added" role="img" aria-label={`${movie.title} added`}>
+                                        <img src={bowlImage} alt="" />
+                                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                                    </span>
+                                ) : mark?.blocksAdd ? (
                                     <span className="search-in-bowl" role="img" aria-label={`${movie.title} is already in ${mark.bowl?.name || "this bowl"}`}>
                                         <img src={bowlImage} alt="" />
                                         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>

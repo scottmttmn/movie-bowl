@@ -71,7 +71,8 @@ describe("add dialog search marks", () => {
     await waitFor(() => expect(mocks.add).toHaveBeenCalledTimes(1));
     fireEvent.change(screen.getByPlaceholderText("Movie, actor or director"), { target: { value: "apartment" } });
 
-    expect(await screen.findByRole("img", { name: "The Apartment is already in Friday Night" })).toBeInTheDocument();
+    // Added from this sheet, so its mark is the one that takes it back out.
+    expect(await screen.findByRole("button", { name: "Undo adding The Apartment" })).toBeInTheDocument();
   });
 
   it("keeps every + when the marks cannot be read, and the add still decides", async () => {

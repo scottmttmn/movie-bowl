@@ -624,3 +624,25 @@ Release remains open until this client is deployed and the Samsung installed
 app repeats the keyboard, background-scroll, close/reopen, and browser-Back
 checks. The non-reproducible TV activation observation should be logged
 separately if it returns with a repeatable route/history sequence.
+
+### Adding several from one search — December 3, 2026
+
+A person adding from a search is often adding more than one movie: several
+titles from one search, or a run through a director's films. The sheet used to
+clear a title search after every add, which read as the search closing.
+
+Now a successful add leaves the query and its results in place, for titles and
+people alike. The row's + drops into the bowl with a green check and the row
+takes a green edge; a movie that was already in the bowl stays dimmed, so the
+two never look alike. Tapping the check takes the movie back out through the
+same removal the session list uses. The poster flies from its row into a small
+bowl beside Close, whose count is the session's additions and which opens the
+**Added this session** list; the list's **Back to search** returns to the same
+results. The confirmation sentence is screen-reader-only for movies, so nothing
+lands above the list as it is tapped. A tap leaves the field unfocused, so the
+on-screen keyboard stays down; a click or Enter focuses it with the query
+selected, so the next title typed replaces it. Adding from a movie's details
+returns to the list rather than to an empty field. A custom title still clears
+the field, since its text was the title. Anything bowls keep their form, which
+already clears for the next slip, and guest add links keep their results with
+added rows marked.

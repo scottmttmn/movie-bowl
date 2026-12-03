@@ -26,11 +26,15 @@ vi.mock("../../lib/addLinks", () => ({
 }));
 
 vi.mock("../../components/MovieSearch", () => ({
-  default: function MockMovieSearch({ onAddMovie }) {
+  default: function MockMovieSearch({ onAddMovie, keepResultsAfterAdd, justAddedIds }) {
     return (
-      <button type="button" onClick={() => onAddMovie({ title: "Jaws" })}>
-        Add via Search
-      </button>
+      <>
+        <button type="button" onClick={() => onAddMovie({ id: 578, title: "Jaws" })}>
+          Add via Search
+        </button>
+        <output aria-label="Kept search">{keepResultsAfterAdd ? "kept" : "reset"}</output>
+        <output aria-label="Added rows">{[...(justAddedIds || [])].join(",")}</output>
+      </>
     );
   },
 }));
@@ -100,6 +104,17 @@ describe("PublicAddLinkPage", () => {
     });
 
     expect(screen.getByDisplayValue("Uncle Mike")).toBeInTheDocument();
+  });
+
+  it("keeps the guest's search and marks what they added", async () => {
+    render(<PublicAddLinkPage />);
+    await screen.findByRole("button", { name: /add via search/i });
+    expect(screen.getByLabelText("Kept search")).toHaveTextContent("kept");
+    expect(screen.getByLabelText("Added rows")).toHaveTextContent(/^$/);
+
+    fireEvent.click(screen.getByRole("button", { name: /add via search/i }));
+
+    await waitFor(() => expect(screen.getByLabelText("Added rows")).toHaveTextContent("578"));
   });
 
   it("shows an unavailable message for exhausted links", async () => {

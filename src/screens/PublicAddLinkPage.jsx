@@ -14,6 +14,8 @@ export default function PublicAddLinkPage() {
   const [errorMessage, setErrorMessage] = useState(null);
   const [actionMessage, setActionMessage] = useState(null);
   const [contributorName, setContributorName] = useState("");
+  // Movies this visit added, so their rows show it while the search stays.
+  const [addedIds, setAddedIds] = useState(() => new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +65,7 @@ export default function PublicAddLinkPage() {
 
     try {
       const result = await consumeAddLink(token, movie, contributorName);
+      if (Number(movie?.id) > 0) setAddedIds((previous) => new Set(previous).add(Number(movie.id)));
       setMetadata((prev) => ({
         ...prev,
         status: result.remainingAdds > 0 ? "active" : "exhausted",
@@ -133,7 +136,7 @@ export default function PublicAddLinkPage() {
                 You can keep the suggested name, change it, or leave it blank.
               </p>
             </div>
-            <MovieSearch onAddMovie={handleAddMovie} userStreamingServices={[]} />
+            <MovieSearch onAddMovie={handleAddMovie} userStreamingServices={[]} keepResultsAfterAdd justAddedIds={addedIds} />
           </div>
         )}
       </main>

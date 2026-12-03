@@ -104,8 +104,10 @@ test("movie details preserve search on Back, and comments are added after the mo
   await expect(page.getByPlaceholder("Movie, actor or director")).toBeFocused();
   await page.getByRole("button", { name: "Details for The Feature", exact: true }).click();
   await page.getByRole("button", { name: "Add to Friday Night", exact: true }).click();
-  await expect(page.getByPlaceholder("Movie, actor or director")).toHaveValue("");
+  // Back on the same results, with the movie marked as added.
+  await expect(page.getByPlaceholder("Movie, actor or director")).toHaveValue("Feature");
   await expect(page.getByPlaceholder("Movie, actor or director")).toBeFocused();
+  await expect(page.getByRole("button", { name: "Undo adding The Feature" })).toBeVisible();
   expect(backend.state.bowl_movies[0]).toMatchObject({ bowl_id: "default-bowl-0", tmdb_id: 42, note: null });
   await page.getByRole("button", { name: /Added this session/ }).click();
   await page.getByRole("button", { name: "Add comment for The Feature" }).click();
