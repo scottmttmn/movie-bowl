@@ -27,7 +27,7 @@ export const HELP_TOPICS = [
   {
     id: "remove_own_movie",
     ask: "Delete or remove a movie I added from the bowl; take back a slip I put in.",
-    answer: "Open the movie under My Movies and delete it.",
+    answer: "Just added it? Tap its check in the add sheet. Later, open it under My Movies and delete it.",
     to: "/bowl/:bowlId",
     target: "my-movies",
     label: "My Movies",

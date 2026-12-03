@@ -13,6 +13,8 @@ vi.mock("../../lib/streamingProviders", () => ({ fetchStreamingProviders: vi.fn(
 vi.mock("../../lib/searchMarkSources", () => ({ fetchSearchMarkSources: vi.fn(async () => ({ slips: [], watchEvents: [] })) }));
 
 import useBowlAdd, { BowlAddProvider } from "../../hooks/useBowlAdd";
+import { getTmdbMovieDetails, searchTmdbMovies } from "../../lib/tmdbApi";
+import { fetchStreamingProviders } from "../../lib/streamingProviders";
 import BowlAddDialog from "../BowlAddDialog";
 
 function Harness() {
@@ -182,4 +184,87 @@ describe("add dialog session list", () => {
     expect(screen.getByRole("button", { name: "Save comment", exact: true })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove First movie from Friday Night" })).toBeDisabled();
   });
+
+  describe("adding several from one search", () => {
+    const results = [
+      { id: 7, title: "Aliens", release_date: "1986-07-18" },
+      { id: 8, title: "Alien", release_date: "1979-05-25" },
+    ];
+    beforeEach(() => {
+      searchTmdbMovies.mockResolvedValue({ results, total_pages: 1, total_results: 2 });
+      getTmdbMovieDetails.mockImplementation(async (id) => ({ ...results.find((movie) => movie.id === Number(id)), runtime: 110, genres: [] }));
+      fetchStreamingProviders.mockResolvedValue({ providers: [], status: "ready" });
+      mocks.add.mockImplementation(async (op) => ({ ok: true,
+        movie: { ...op.movie, id: op.submissionId, tmdb_id: op.movie.tmdb_id ?? op.movie.id, note: null } }));
+    });
+    afterEach(() => searchTmdbMovies.mockResolvedValue({ results: [] }));
+
+    async function search() {
+      fireEvent.change(screen.getByPlaceholderText("Movie, actor or director"), { target: { value: "alien" } });
+      return screen.findByRole("button", { name: "Add Aliens", exact: true });
+    }
+
+    it("keeps the results, marks the row and counts it in the bowl", async () => {
+      await open();
+      fireEvent.click(await search());
+      await screen.findByRole("button", { name: "Undo adding Aliens" });
+      const field = screen.getByPlaceholderText("Movie, actor or director");
+      expect(field).toHaveValue("alien");
+      expect(screen.getByRole("button", { name: "Add Alien", exact: true })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Added this session 1" })).toBeVisible();
+      // The sentence is for screen readers; the row and the bowl show it.
+      expect(screen.getAllByRole("status").find((node) => node.textContent.includes("Added Aliens to Friday Night"))).toHaveClass("sr-only");
+      // Not a tap, so the field takes focus with the last query selected.
+      await waitFor(() => expect(field).toHaveFocus());
+      expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5]);
+
+      fireEvent.click(screen.getByRole("button", { name: "Add Alien", exact: true }));
+      expect(await screen.findByRole("button", { name: "Added this session 2" })).toBeVisible();
+      expect(mocks.add).toHaveBeenCalledTimes(2);
+    });
+
+    it("leaves the field alone after a tap, so the keyboard stays down", async () => {
+      await open();
+      const add = await search();
+      screen.getByPlaceholderText("Movie, actor or director").blur();
+      // jsdom has no PointerEvent, so the touch is a plain event that says so.
+      const touch = new Event("pointerdown", { bubbles: true });
+      Object.defineProperty(touch, "pointerType", { value: "touch" });
+      fireEvent(add, touch);
+      fireEvent.click(add);
+      await screen.findByRole("button", { name: "Undo adding Aliens" });
+      await act(async () => {});
+      expect(screen.getByPlaceholderText("Movie, actor or director")).not.toHaveFocus();
+    });
+
+    it("takes a movie back out from its row", async () => {
+      await open();
+      fireEvent.click(await search());
+      fireEvent.click(await screen.findByRole("button", { name: "Undo adding Aliens" }));
+      expect(await screen.findByRole("button", { name: "Add Aliens", exact: true })).toBeEnabled();
+      expect(mocks.remove).toHaveBeenCalledWith(expect.objectContaining({ bowlId: "a", movieId: expect.any(String) }));
+      expect(screen.queryByRole("button", { name: /Added this session/ })).not.toBeInTheDocument();
+    });
+
+    it("says so when taking it back out fails, and keeps the mark", async () => {
+      mocks.remove.mockResolvedValueOnce({ ok: false, code: "remove_failed", message: "Could not remove that movie." });
+      await open();
+      fireEvent.click(await search());
+      fireEvent.click(await screen.findByRole("button", { name: "Undo adding Aliens" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not remove that movie.");
+      expect(screen.getByRole("button", { name: "Undo adding Aliens" })).toBeInTheDocument();
+    });
+
+    it("opens what was added from the bowl, and comes back to the same results", async () => {
+      await open();
+      fireEvent.click(await search());
+      fireEvent.click(await screen.findByRole("button", { name: "Added this session 1" }));
+      const list = await screen.findByRole("list", { name: "Movies added this session" });
+      expect(within(list).getByText("Aliens")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Added this session 1" })).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Back to search", exact: true }));
+      expect(await screen.findByRole("button", { name: "Add Alien", exact: true })).toBeVisible();
+    });
+  });
 });
+

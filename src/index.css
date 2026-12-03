@@ -1870,6 +1870,12 @@
     stroke-linejoin: round;
     box-shadow: 0 0 0 2px #0f172a;
   }
+  /* Just added from this sheet: the + drops into the bowl. The row keeps its
+     brightness and takes a green edge, so it never reads as the dimmed slip
+     somebody added before. */
+  .search-added { animation: search-added-pop 420ms cubic-bezier(.3, 1.6, .5, 1) both; }
+  .search-added svg { animation: search-added-pop 420ms 120ms cubic-bezier(.3, 1.6, .5, 1) both; }
+  .search-added:disabled { opacity: .6; }
   .search-watched-stub {
     position: absolute;
     left: 50%;
@@ -2387,4 +2393,56 @@
     background: rgba(69, 26, 3, 0.45);
     color: rgb(252 211 77);
   }
+}
+
+/* Outside the layer, so the green edge wins over the row's own border utility. */
+.search-row-added {
+  border-color: rgb(16 185 129 / 55%);
+  box-shadow: inset 0 0 0 1px rgb(16 185 129 / 25%);
+}
+
+/* What the add sheet has added, beside its close button. A poster flies into
+   it from the row that was added, and the count bumps as it lands. */
+.add-tally {
+  position: relative;
+  display: flex;
+  height: 44px;
+  width: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+.add-tally[aria-pressed="true"] { background: rgb(30 41 59 / 90%); }
+.add-tally img { height: 34px; width: 34px; object-fit: contain; }
+.add-tally-count {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #0f172a;
+}
+.add-tally-bump img { animation: add-tally-bump 380ms ease-out; }
+.add-tally-bump .add-tally-count { animation: search-added-pop 380ms cubic-bezier(.3, 1.6, .5, 1); }
+.add-flight {
+  position: fixed;
+  z-index: 90;
+  border-radius: 6px;
+  object-fit: cover;
+  pointer-events: none;
+  transition: transform 480ms cubic-bezier(.5, 0, .75, 0), opacity 480ms ease-in;
+}
+@keyframes search-added-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes add-tally-bump { 40% { transform: scale(1.22) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .search-added, .search-added svg, .add-tally-bump img, .add-tally-bump .add-tally-count { animation: none; }
 }
