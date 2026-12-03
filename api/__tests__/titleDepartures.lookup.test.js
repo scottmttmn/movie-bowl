@@ -112,7 +112,7 @@ describe("departure lookup boundary", () => {
       if (reason === "no-key") vi.stubEnv("MOVIE_OF_THE_NIGHT_API_KEY", "");
       if (reason === "no-services") services = [];
       if (reason === "no-match") providers = ["Hulu"];
-      if (reason === "unsupported-services") services = providers = ["Kanopy", "Showtime"];
+      if (reason === "unsupported-services") services = providers = ["Showtime"];
       const res = response();
       await handler(
         {

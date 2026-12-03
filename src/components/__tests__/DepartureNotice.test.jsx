@@ -102,7 +102,7 @@ it("passes bowl context only for saved cards and skips unsupported preferences",
       {...props}
       tmdbId={78}
       providers={null}
-      userStreamingServices={["Kanopy", "Showtime"]}
+      userStreamingServices={["Showtime"]}
     />,
   );
   await act(async () => {});
