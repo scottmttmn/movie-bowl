@@ -62,3 +62,11 @@ export function withOwnedService(providerData, isOwned) {
   withOwned.set(providerData, value);
   return value;
 }
+
+// A provider name list with your mark as it stands now: the list a drawn movie
+// was fetched with keeps whatever the mark was then, and the mark can change
+// on the sheet that shows it.
+export function withOwnedProviderNames(providers, isOwned) {
+  const names = (Array.isArray(providers) ? providers : []).filter((name) => !isOwnedService(name));
+  return isOwned ? [OWNED_SERVICE, ...names] : names;
+}

@@ -89,6 +89,7 @@ import {
   RUNTIME_FILTER_MIN_MINUTES,
 } from "../utils/drawSettings";
 import { DEFAULT_DRAW_METHOD, getDrawMethod, normalizeDrawMethod } from "../utils/drawMethods";
+import { useLiveOwnedProviders } from "../hooks/useOwnedMovies";
 
 
 // Stable, so an empty room does not change the pool count's inputs each render.
@@ -812,9 +813,15 @@ export default function BowlDashboard() {
     // holding a stale number belongs to a draw nobody is looking at any more.
     const theaterRequestRef = useRef(0);
 
+    // The mark can change on the drawn movie's own sheet, after its providers
+    // were fetched.
+    const drawnMovieProviders = useLiveOwnedProviders(
+      drawnMovie?.tmdb_id ?? drawnMovie?.id,
+      drawnMovie?.streamingProviders
+    );
     const drawnMovieMatchingProviders = useMemo(
-      () => (drawnMovie ? matchUserServices(drawnMovie.streamingProviders || [], userStreamingServices) : []),
-      [drawnMovie, userStreamingServices]
+      () => (drawnMovie ? matchUserServices(drawnMovieProviders, userStreamingServices) : []),
+      [drawnMovie, drawnMovieProviders, userStreamingServices]
     );
     const preferredWebLaunchCandidate = useMemo(() => {
       if (!drawnMovie || !defaultDrawSettings.enablePreferredWebLaunch) return null;
@@ -823,11 +830,12 @@ export default function BowlDashboard() {
       return resolvePreferredLaunchTarget({
         providerLinks,
         userServices: userStreamingServices,
-        movieProviders: drawnMovie.streamingProviders || [],
+        movieProviders: drawnMovieProviders,
         title: drawnMovie.title || "",
       });
     }, [
       drawnMovie,
+      drawnMovieProviders,
       defaultDrawSettings.enablePreferredWebLaunch,
       drawnMovieMatchingProviders,
       userStreamingServices,
@@ -842,10 +850,10 @@ export default function BowlDashboard() {
         watchUrl: drawnMovie.streamingWatchUrl,
         canRent: (drawnMovie.streamingAvailability?.rent || []).length > 0,
         userServices: userStreamingServices,
-        movieProviders: drawnMovie.streamingProviders || [],
+        movieProviders: drawnMovieProviders,
         availabilityStatus: drawnMovie.streamingProviderStatus,
       });
-    }, [drawnMovie, userStreamingServices, providerLinks, defaultDrawSettings.rentFrom]);
+    }, [drawnMovie, drawnMovieProviders, userStreamingServices, providerLinks, defaultDrawSettings.rentFrom]);
 
     useEffect(() => {
       if (didApplyDefaultDrawSettings || isLoadingUserPreferences || preferencesLoadError) return;

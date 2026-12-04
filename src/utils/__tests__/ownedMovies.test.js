@@ -5,6 +5,7 @@ import {
   describeServicePlace,
   getServiceLogoUrl,
   isOwnedService,
+  withOwnedProviderNames,
   withOwnedService,
 } from "../ownedMovies";
 
@@ -59,5 +60,12 @@ describe("naming the service", () => {
     expect(getServiceLogoUrl(OWNED_SERVICE)).toBe(OWNED_SERVICE_LOGO_URL);
     expect(getServiceLogoUrl("Netflix")).toMatch(/^https:\/\/image\.tmdb\.org\/t\/p\/w92\//);
     expect(getServiceLogoUrl("A service nobody has heard of")).toBeNull();
+  });
+
+  it("puts a provider list in step with the mark as it is now", () => {
+    expect(withOwnedProviderNames(["Netflix"], true)).toEqual(["I have it", "Netflix"]);
+    expect(withOwnedProviderNames(["I have it", "Netflix"], false)).toEqual(["Netflix"]);
+    expect(withOwnedProviderNames(["I have it", "Netflix"], true)).toEqual(["I have it", "Netflix"]);
+    expect(withOwnedProviderNames(undefined, false)).toEqual([]);
   });
 });

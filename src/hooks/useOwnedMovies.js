@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { withOwnedProviderNames } from "../utils/ownedMovies";
 import {
   getOwnedMoviesVersion,
   isMovieOwned,
@@ -36,4 +37,16 @@ export default function useOwnedMovie(tmdbId) {
   }, [isSaving, tmdbId]);
 
   return { owned, toggle, isSaving, error };
+}
+
+/**
+ * A movie's provider names with your mark as it is now, for a sheet that stays
+ * open while the mark is pressed: the drawn movie's own list is a snapshot.
+ */
+export function useLiveOwnedProviders(tmdbId, providers) {
+  const version = useOwnedMoviesVersion();
+  const id = Number(tmdbId);
+  const owned = Number.isInteger(id) && id > 0 && isMovieOwned(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => withOwnedProviderNames(providers, owned), [providers, owned, version]);
 }
