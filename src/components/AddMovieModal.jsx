@@ -14,6 +14,7 @@ import PersonalCommentSection from "./PersonalCommentSection";
 import MovieThumbs, { BowlThumbs } from "./MovieThumbs";
 import { getMovieAttributionLabel, isStarterPackMovie } from "../utils/drawBuckets";
 import { getMovieReleaseStatus } from "../utils/movieReleaseStatus";
+import WikipediaLink from "./WikipediaLink";
 import {
   MAX_MOVIE_NOTE_LENGTH,
   getMovieNoteValidationError,
@@ -182,6 +183,8 @@ export default function AddMovieModal({
   isObscured = false,
   tonight = null,
   onAddService = null,
+  // A watched movie's sheet: what you watched, so where to read about it.
+  showWikipediaLink = false,
 }) {
   const [displayedNote, setDisplayedNote] = useState(() => normalizeMovieNote(movie?.note));
   const [noteDraft, setNoteDraft] = useState(() => movie?.note || "");
@@ -583,6 +586,7 @@ export default function AddMovieModal({
                   </p>
                 )}
                 {watchedDateLabel && <p className="mt-2 text-sm text-slate-400">Watched on: {watchedDateLabel}</p>}
+                {showWikipediaLink && !isCustomEntry && <WikipediaLink movie={movie} className="mt-3" />}
                 {hasTrailer && !tonight && (
                   <button
                     type="button"

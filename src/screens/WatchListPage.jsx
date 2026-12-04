@@ -650,6 +650,7 @@ export default function WatchListPage() {
         <AddMovieModal
           movie={selectedDetailMovie}
           showWhereToWatch={false}
+          showWikipediaLink
           noteHeading="Why it was in the bowl"
           noteCollapsed
           rating={ratings ? {

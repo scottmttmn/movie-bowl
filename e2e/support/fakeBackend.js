@@ -8,6 +8,7 @@ export const E2E_APP_ORIGIN = "http://127.0.0.1:4173";
 // through /api/*, so they are the one external origin this fake has to answer
 // for by name.
 export const TMDB_IMAGE_ORIGIN = "https://image.tmdb.org";
+export const WIKIDATA_ORIGIN = "https://www.wikidata.org";
 const AUTH_STORAGE_KEY = "sb-127-auth-token";
 
 // Nothing asserts a poster's pixels, only that one arrived, so a neutral slug
@@ -24,6 +25,7 @@ export function classifyRequest(url) {
   if (url.origin === E2E_SUPABASE_ORIGIN) return "supabase";
   if (url.pathname.startsWith("/api/")) return "appApi";
   if (url.origin === TMDB_IMAGE_ORIGIN) return "posterImage";
+  if (url.origin === WIKIDATA_ORIGIN && url.pathname === "/w/api.php") return "wikidata";
   if (url.origin === E2E_APP_ORIGIN) return "internal";
   return "external";
 }
@@ -73,6 +75,10 @@ function createInitialState() {
     addLinks: {},
     tmdbSearchResults: [],
     tmdbProviders: {},
+    // TMDB id -> Wikidata id, returned as the details' external_ids.
+    tmdbWikidataIds: {},
+    // Wikidata id -> English Wikipedia article URL.
+    wikipediaArticles: {},
     titleDepartures: {},
     titleDepartureCache: {},
     titleDepartureFetches: [],
@@ -300,6 +306,9 @@ export class FakeBackend {
             body: PLACEHOLDER_POSTER,
           });
           return;
+        case "wikidata":
+          await this.handleWikidata(route, url);
+          return;
         case "internal":
           await route.continue();
           return;
@@ -312,6 +321,16 @@ export class FakeBackend {
           await this.unhandled(route, `Unhandled external request ${url.origin}${url.pathname}`);
       }
     });
+  }
+
+  // Only the one lookup the app makes: an English sitelink for a Wikidata id.
+  async handleWikidata(route, url) {
+    const id = url.searchParams.get("ids");
+    const article = this.state.wikipediaArticles[id];
+    await fulfillJson(
+      route,
+      { entities: { [id]: { id, sitelinks: article ? { enwiki: { site: "enwiki", url: article } } : {} } } },
+    );
   }
 
   async authenticate(page, user = this.state.currentUser) {
@@ -1448,7 +1467,8 @@ export class FakeBackend {
       const creditMovies = Object.values(this.state.tmdbPersonMovies).flatMap((credits) => [...credits.acting, ...credits.directing]);
       const packMovies = Object.values(this.state.starterPackCandidates).flat();
       const movie = [...this.state.tmdbSearchResults, ...creditMovies, ...packMovies].find((row) => String(row.id) === url.searchParams.get("id"));
-      await fulfillJson(route, { ...movie, runtime: 110, genres: [{ name: "Drama" }], overview: "A movie for the next gathering." });
+      const wikidataId = this.state.tmdbWikidataIds[url.searchParams.get("id")] || null;
+      await fulfillJson(route, { ...movie, runtime: 110, genres: [{ name: "Drama" }], overview: "A movie for the next gathering.", external_ids: { wikidata_id: wikidataId } });
       return;
     }
 
