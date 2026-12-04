@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MovieSearch from "../MovieSearch";
 
@@ -6,7 +6,25 @@ const mocks = vi.hoisted(() => ({
   searchTmdbMovies: vi.fn(),
   getTmdbMovieDetails: vi.fn(),
   fetchStreamingProviders: vi.fn(),
+  owned: { ids: new Set(), version: 0, listeners: new Set() },
 }));
+
+vi.mock("../../lib/ownedMovies", () => ({
+  isMovieOwned: (id) => mocks.owned.ids.has(Number(id)),
+  loadOwnedMovies: async () => {},
+  getOwnedMoviesVersion: () => mocks.owned.version,
+  subscribeOwnedMovies: (listener) => {
+    mocks.owned.listeners.add(listener);
+    return () => mocks.owned.listeners.delete(listener);
+  },
+  setMovieOwned: async () => ({ ok: true }),
+}));
+
+function setOwned(ids) {
+  mocks.owned.ids = new Set(ids);
+  mocks.owned.version += 1;
+  mocks.owned.listeners.forEach((listener) => listener());
+}
 
 vi.mock("../../lib/tmdbApi", () => ({
   searchTmdbPeople: vi.fn(async () => ({ people: [] })), suggestTmdbQuery: vi.fn(async () => null),
@@ -38,6 +56,7 @@ async function search(term, results, { userStreamingServices = [], onAddMovie = 
 describe("MovieSearch result rows", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.owned.ids = new Set();
     mocks.fetchStreamingProviders.mockResolvedValue(providerResult([]));
     mocks.getTmdbMovieDetails.mockResolvedValue({ runtime: 100, genres: [], overview: "", trailer: null });
   });
@@ -146,12 +165,27 @@ describe("MovieSearch result rows", () => {
   });
 
   it("says a movie you have in words, ahead of the services that carry it", async () => {
+    mocks.owned.ids = new Set([1]);
     mocks.fetchStreamingProviders.mockResolvedValue(providerResult(["I have it", "Netflix", "Hulu"]));
     await search("Cast", [{ id: 1, title: "Cast Away", release_date: "2000-12-22" }], {
       userStreamingServices: ["Netflix", "I have it"],
     });
 
     expect(await screen.findByText("You have it · On Netflix · +1 more")).toBeInTheDocument();
+  });
+
+  it("follows a mark made or taken off after the results loaded", async () => {
+    mocks.fetchStreamingProviders.mockResolvedValue(providerResult(["Hulu"]));
+    await search("Cast", [{ id: 1, title: "Cast Away", release_date: "2000-12-22" }], {
+      userStreamingServices: ["Netflix", "I have it"],
+    });
+    expect(await screen.findByText("Hulu")).toBeInTheDocument();
+
+    act(() => setOwned([1]));
+    expect(await screen.findByText("You have it · +1 more")).toBeInTheDocument();
+
+    act(() => setOwned([]));
+    expect(await screen.findByText("Hulu")).toBeInTheDocument();
   });
 
   it("lists other services quietly when none are the viewer's", async () => {

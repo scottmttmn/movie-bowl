@@ -5,6 +5,8 @@ import { fetchStreamingProviders } from "../lib/streamingProviders";
 import DepartureNotice from "./DepartureNotice";
 import { matchUserServices, normalizeStreamingServices } from "../utils/streamingServices";
 import { isOwnedService } from "../utils/ownedMovies";
+import { isMovieOwned } from "../lib/ownedMovies";
+import { useOwnedMoviesVersion } from "../hooks/useOwnedMovies";
 import AddMovieModal from "./AddMovieModal";
 import { getTmdbMovieDetails, searchTmdbMovies, suggestTmdbQuery } from "../lib/tmdbApi";
 import { describeNetworkError } from "../utils/networkErrors";
@@ -77,17 +79,16 @@ async function mapWithConcurrency(items, concurrency, mapper) {
 // One line of availability per result. It says what is known and nothing
 // more: a check still running is a shimmer, a failed check says so, and a row
 // that was never checked says nothing rather than implying there is nothing.
-function describeResultAvailability(providerEntry, userStreamingServices) {
+function describeResultAvailability(providerEntry, userStreamingServices, isOwned = false) {
     if (!providerEntry) return null;
     if (providerEntry.status === "loading") return { tone: "loading" };
     if (providerEntry.status === "failed") {
         return { tone: "quiet", text: "Couldn\u2019t check availability" };
     }
     // A movie you marked is yours whatever your services say, and it is said
-    // in words rather than as "On I have it".
-    const allProviders = providerEntry.data?.providers || [];
-    const isOwned = allProviders.some(isOwnedService);
-    const providers = allProviders.filter((name) => !isOwnedService(name));
+    // in words rather than as "On I have it". The mark is read live, not from
+    // the provider answer, which keeps whatever it was when fetched.
+    const providers = (providerEntry.data?.providers || []).filter((name) => !isOwnedService(name));
     const mine = matchUserServices(providers, userStreamingServices);
     if (mine.length > 0 || isOwned) {
         const others = providers.length - mine.length;
@@ -141,6 +142,8 @@ export default function MovieSearch({
     onAdded = null,
 }) {
     // Controlled input state for the search field
+    // Re-renders the rows when a mark changes on a result's sheet.
+    useOwnedMoviesVersion();
     const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
     const [searchResults, setSearchResults] = useState([]);
     // What the results on screen were searched for. After a misspelling found
@@ -1282,7 +1285,8 @@ export default function MovieSearch({
                     const metaLabel = [releaseLabel, identityLabel, characterLabel].filter(Boolean).join(" · ");
                     const availability = describeResultAvailability(
                         providersByMovieId[movie.id],
-                        userStreamingServices
+                        userStreamingServices,
+                        isMovieOwned(movie.id)
                     );
                     const isAddingThis = isSubmitting && addingMovieId === movie.id;
                     const fresh = Boolean(justAddedIds?.has(movie.id));
