@@ -8,8 +8,13 @@ import ServiceLogo from "../components/ServiceLogo";
 import StreamingServiceRanking from "../components/StreamingServiceRanking";
 import { RENTAL_STORES, RENT_FROM_ANY, RENT_FROM_OFF } from "../utils/rentalStores";
 import { AVAILABLE_STREAMING_SERVICES } from "../utils/streamingServices";
+import { OWNED_SERVICE } from "../utils/ownedMovies";
 import { deleteMyAccount } from "../lib/account";
 import { DISPLAY_NAME_MAX_LENGTH } from "../utils/profileIdentity";
+
+// "I have it" is picked here like any service, so taking it out of your list
+// is never a one-way door: the movies you marked come back with it.
+const PICKABLE_SERVICES = [...AVAILABLE_STREAMING_SERVICES, OWNED_SERVICE];
 
 const MAJOR_STREAMING_SERVICES = [
   "Netflix",
@@ -123,9 +128,9 @@ export default function UserSettings() {
 
   const filteredServices = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    if (!query) return AVAILABLE_STREAMING_SERVICES;
+    if (!query) return PICKABLE_SERVICES;
 
-    return AVAILABLE_STREAMING_SERVICES.filter((service) =>
+    return PICKABLE_SERVICES.filter((service) =>
       service.toLowerCase().includes(query)
     );
   }, [searchTerm]);
@@ -434,7 +439,7 @@ export default function UserSettings() {
                   <button
                     type="button"
                     onClick={() => {
-                      const next = appendMissingServices(streamingServices, AVAILABLE_STREAMING_SERVICES);
+                      const next = appendMissingServices(streamingServices, PICKABLE_SERVICES);
                       setStreamingServices(next);
                     }}
                     className="btn btn-ghost px-2.5 py-1 text-xs"

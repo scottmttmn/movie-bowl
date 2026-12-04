@@ -21,7 +21,8 @@ A marked movie is carried by one more service of yours, also called **I have
 it**. The first mark adds it to the end of your ranked services, where you can
 drag it like any other. Taking a mark off never removes the service, and
 removing the service from your list leaves the marks in place, counting for
-nothing until it is back. Because it is a service, everything that already asks
+nothing until it is back: Settings offers it beside the other services, and
+the next mark adds it again too. Because it is a service, everything that already asks
 "can I watch this?" answers without special cases: favor my services, top
 service first, the count under the bowl, solo draw and the TV.
 
