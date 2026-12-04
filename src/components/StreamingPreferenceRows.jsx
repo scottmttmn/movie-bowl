@@ -1,6 +1,5 @@
 import ServiceLogo from "./ServiceLogo";
-import { getProviderLogoUrl } from "../utils/getProviderLogoUrl";
-import { getServiceLogoPath } from "../utils/providerLogos";
+import { getServiceLogoUrl } from "../utils/ownedMovies";
 
 function Switch({ id, label, checked, onChange, disabled }) {
   return (
@@ -68,7 +67,7 @@ export default function StreamingPreferenceRows({
                 counted, so the row never looks like fewer services than the
                 draw is using. */}
             {services.slice(0, MAX_LOGOS).map((service) => (
-              getProviderLogoUrl(getServiceLogoPath(service), "w92")
+              getServiceLogoUrl(service, "w92")
                 ? <ServiceLogo key={service} service={service} className="h-6 w-6" />
                 : <span key={service} className="shrink-0 rounded-md border border-slate-700/70 bg-slate-800/60 px-1.5 py-0.5 text-xs font-semibold text-slate-300">{service}</span>
             ))}

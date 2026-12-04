@@ -4,6 +4,7 @@ import useUserStreamingServices from "../useUserStreamingServices";
 import useAutosave from "../useAutosave";
 import { DEFAULT_DRAW_SETTINGS } from "../../utils/drawSettings";
 import { resetPageLifecycleForTests } from "../../utils/pageLifecycle";
+import { setMovieOwned } from "../../lib/ownedMovies";
 
 const mocks = vi.hoisted(() => {
   const state = {
@@ -98,6 +99,20 @@ describe("useUserStreamingServices", () => {
         runtimeMaxMinutes: 180,
       });
     });
+  });
+
+  it("shows \"I have it\" as soon as the first marked movie saves it, keeping your order", async () => {
+    // The marks read has no table in this mock; it fails quietly as nothing marked.
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.supabase.rpc = vi.fn(async () => ({ data: ["Netflix", "Max", "I have it"], error: null }));
+    const { result } = renderHook(() => useUserStreamingServices());
+    await waitFor(() => expect(result.current.streamingServices).toEqual(["Max", "Netflix"]));
+
+    await act(() => setMovieOwned(1793, true));
+
+    expect(result.current.streamingServices).toEqual(["Max", "Netflix", "I have it"]);
+    expect(mocks.state.updatedPayloads).toEqual([]);
+    consoleError.mockRestore();
   });
 
   it("skips auto load when disabled and supports local mutation helpers", async () => {

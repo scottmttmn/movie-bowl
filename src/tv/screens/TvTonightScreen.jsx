@@ -1,3 +1,4 @@
+import { describeServicePlace } from "../../utils/ownedMovies";
 import {
   useCallback,
   useEffect,
@@ -247,7 +248,7 @@ function TvDrawReadout({ readout, isApproximate, contributorReach, excludedContr
         <strong>{readout.count}</strong>
         {/* A non-breaking space, because the flex row trims an ordinary one
             off the front of loose text and the count runs into the name. */}
-        {readout.service ? `\u00a0on ${readout.service}` : ""}
+        {readout.service ? `\u00a0${describeServicePlace(readout.service)}` : ""}
       </span>
       {excludedContributorCount > 0 ? (
         <span className="tv-draw-readout-stat tv-draw-readout-reach">

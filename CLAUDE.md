@@ -318,7 +318,8 @@ Tables the app touches: `profiles`, `bowls`, `bowl_members`, `bowl_movies`,
 `user_watch_events`, `user_bowl_defaults`, `solo_draw_removed_copies`,
 `title_departures`, `title_departure_usage` (the last two are server-only),
 `watch_history_share_links` (sealed; its functions only), `user_movie_ratings`
-(read your own; written through `set_my_movie_rating`). `bowl_movie_queue` is legacy and is not written to.
+(read your own; written through `set_my_movie_rating`), `user_owned_movies`
+(read your own; written through `set_my_movie_owned`). `bowl_movie_queue` is legacy and is not written to.
 
 The interface says **home bowl**; the database says **default**, and likewise
 a **favorite** is a pin underneath. That drift is
@@ -405,7 +406,8 @@ because they are the atomic/permission-checked path:
 `update_user_watch_event`, `update_own_watch_event_note`,
 `delete_user_watch_event`, `get_my_watch_history_share_link`,
 `save_my_watch_history_share_link`, `delete_my_watch_history_share_link`,
-`get_shared_watch_history`, `set_my_movie_rating`, `get_bowl_watched_ratings`.
+`get_shared_watch_history`, `set_my_movie_rating`, `get_bowl_watched_ratings`,
+`set_my_movie_owned`.
 
 Invitations live at `/invites`, the one surface that sends, accepts, declines,
 and revokes them. Bowl Settings keeps the member roster and links into the hub
@@ -608,6 +610,15 @@ Bowl Settings' Streaming card (`BowlServiceChart`, `utils/bowlServiceChart.js`)
 charts which paid services carry the bowl's remaining titles, read from the same
 daily cache as the filters so it costs no TMDB calls. It counts titles, never
 chances of being drawn, and stays off the bowl page on purpose.
+
+**I have it.** A movie someone can watch without a service -- a disc, a copy
+bought on Apple TV, a free service the data does not track -- is marked on its
+sheet and is then carried by one more service of theirs, `I have it`, ranked in
+their list like any other (`utils/ownedMovies.js`, `lib/ownedMovies.js`). The
+mark is laid over provider data where it is read, by `fetchStreamingProviders`
+and over the bowl's filter cache, and never stored in either cache. Nothing in
+the draw knows it is special, which is the point. See
+`output/designs/i-have-it.md`.
 
 Draw access is per bowl: `bowls.draw_access_mode` is `"all_members"` or
 `"selected_members"`, with the allow-list in `bowl_draw_permissions`, saved

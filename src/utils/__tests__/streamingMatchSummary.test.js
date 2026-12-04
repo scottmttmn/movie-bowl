@@ -43,4 +43,16 @@ describe("describeStreamingMatch", () => {
     expect(summary.label).toMatch(/does not narrow the eligible pool further/i);
     expect(summary.count).toBeNull();
   });
+
+  it("favors the movies you have in words, not as \"on I have it\"", () => {
+    const summary = describeStreamingMatch({
+      matchCount: 4,
+      topService: "I have it",
+      topServiceCount: 1,
+      isPrioritized: true,
+      useServiceRank: true,
+    });
+    expect(summary.text).toBe("Favoring 1 you have");
+    expect(summary.label).toBe("The draw is favoring the 1 eligible title you have, your highest-ranked match.");
+  });
 });

@@ -145,6 +145,15 @@ describe("MovieSearch result rows", () => {
     expect(await screen.findByText("On Netflix · +2 more")).toBeInTheDocument();
   });
 
+  it("says a movie you have in words, ahead of the services that carry it", async () => {
+    mocks.fetchStreamingProviders.mockResolvedValue(providerResult(["I have it", "Netflix", "Hulu"]));
+    await search("Cast", [{ id: 1, title: "Cast Away", release_date: "2000-12-22" }], {
+      userStreamingServices: ["Netflix", "I have it"],
+    });
+
+    expect(await screen.findByText("You have it · On Netflix · +1 more")).toBeInTheDocument();
+  });
+
   it("lists other services quietly when none are the viewer's", async () => {
     mocks.fetchStreamingProviders.mockResolvedValue(providerResult(["Hulu", "Peacock"]));
     await search("Cast", [{ id: 1, title: "Cast Away", release_date: "2000-12-22" }], {

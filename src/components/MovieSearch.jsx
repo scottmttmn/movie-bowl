@@ -4,6 +4,7 @@ import { getPosterUrl } from "../utils/getPosterUrl";
 import { fetchStreamingProviders } from "../lib/streamingProviders";
 import DepartureNotice from "./DepartureNotice";
 import { matchUserServices, normalizeStreamingServices } from "../utils/streamingServices";
+import { isOwnedService } from "../utils/ownedMovies";
 import AddMovieModal from "./AddMovieModal";
 import { getTmdbMovieDetails, searchTmdbMovies, suggestTmdbQuery } from "../lib/tmdbApi";
 import { describeNetworkError } from "../utils/networkErrors";
@@ -82,13 +83,18 @@ function describeResultAvailability(providerEntry, userStreamingServices) {
     if (providerEntry.status === "failed") {
         return { tone: "quiet", text: "Couldn\u2019t check availability" };
     }
-    const providers = providerEntry.data?.providers || [];
+    // A movie you marked is yours whatever your services say, and it is said
+    // in words rather than as "On I have it".
+    const allProviders = providerEntry.data?.providers || [];
+    const isOwned = allProviders.some(isOwnedService);
+    const providers = allProviders.filter((name) => !isOwnedService(name));
     const mine = matchUserServices(providers, userStreamingServices);
-    if (mine.length > 0) {
+    if (mine.length > 0 || isOwned) {
         const others = providers.length - mine.length;
+        const where = [isOwned ? "You have it" : null, mine.length > 0 ? `On ${mine.join(", ")}` : null];
         return {
             tone: "mine",
-            text: `On ${mine.join(", ")}${others > 0 ? ` \u00b7 +${others} more` : ""}`,
+            text: `${where.filter(Boolean).join(" \u00b7 ")}${others > 0 ? ` \u00b7 +${others} more` : ""}`,
         };
     }
     if (providers.length > 0) return { tone: "quiet", text: providers.join(", ") };

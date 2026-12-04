@@ -69,6 +69,22 @@ describe("BowlStatLine", () => {
     expect(screen.queryByText(/favoring/i)).not.toBeInTheDocument();
   });
 
+  it("says \"you have\" when the movies you have are what the draw favors", () => {
+    renderLine({
+      poolStatus: DRAW_POOL_STATUS.ready,
+      poolCount: 5,
+      streamingStatus: STREAMING_MATCH_STATUS.ready,
+      streamingMatchCount: 3,
+      streamingTopService: "I have it",
+      streamingTopServiceCount: 2,
+      isPrioritized: true,
+      useServiceRank: true,
+    });
+
+    expect(pool()).toHaveTextContent(/^2 you have$/);
+    expect(pool()).toHaveAccessibleName("Drawing from 2 titles you have. Open draw filters.");
+  });
+
   it("names a single title in the singular", () => {
     renderLine({ poolStatus: DRAW_POOL_STATUS.ready, poolCount: 1 });
     expect(screen.getByRole("button", { name: "Drawing from 1 title. Open draw filters." })).toBeInTheDocument();

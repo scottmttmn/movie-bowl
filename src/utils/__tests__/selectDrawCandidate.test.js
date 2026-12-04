@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { selectDrawCandidate } from "../selectDrawCandidate";
+import { getStreamingPriorityPool, selectDrawCandidate } from "../selectDrawCandidate";
+import { withOwnedService } from "../ownedMovies";
 
 const REMAINING = [
   { id: "m1", tmdb_id: 101, title: "Movie A" },
@@ -354,5 +355,48 @@ describe("selectDrawCandidate", () => {
         drawMethod: "rotation",
       })
     ).rejects.toThrow(/atomic draw rpc/i);
+  });
+
+  // A marked movie is carried by "I have it", which ranks like any service.
+  describe("movies you have", () => {
+    const owned = new Set([101]);
+    const fetchProviders = async (tmdbId) => withOwnedService(
+      { providers: tmdbId === 202 ? ["Netflix"] : [], availability: {}, region: "US" },
+      owned.has(tmdbId)
+    );
+
+    it("stay in a draw that favors your services, which would otherwise drop them", async () => {
+      const { candidates, matchCount } = await getStreamingPriorityPool(REMAINING, {
+        prioritizeByServiceRank: false,
+        userStreamingServices: ["Netflix", "I have it"],
+        fetchProviders,
+      });
+      expect(matchCount).toBe(2);
+      expect(candidates.map((candidate) => candidate.movie.id)).toEqual(["m1", "m2"]);
+    });
+
+    it("lead or follow by where you ranked \"I have it\"", async () => {
+      const last = await getStreamingPriorityPool(REMAINING, {
+        userStreamingServices: ["Netflix", "I have it"],
+        fetchProviders,
+      });
+      expect(last.topService).toBe("Netflix");
+      expect(last.candidates.map((candidate) => candidate.movie.id)).toEqual(["m2"]);
+
+      const first = await getStreamingPriorityPool(REMAINING, {
+        userStreamingServices: ["I have it", "Netflix"],
+        fetchProviders,
+      });
+      expect(first.topService).toBe("I have it");
+      expect(first.candidates.map((candidate) => candidate.movie.id)).toEqual(["m1"]);
+    });
+
+    it("count for nothing once \"I have it\" is out of your services", async () => {
+      const { matchCount } = await getStreamingPriorityPool(REMAINING, {
+        userStreamingServices: ["Netflix"],
+        fetchProviders,
+      });
+      expect(matchCount).toBe(1);
+    });
   });
 });

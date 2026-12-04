@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getTmdbMovieDetails } from "../lib/tmdbApi";
 import { fetchStreamingProviders } from "../lib/streamingProviders";
+import { useOwnedMoviesVersion } from "./useOwnedMovies";
 import { fetchMovieFilterMetadata } from "../lib/movieFilterMetadata";
 import {
   getDrawCandidates,
@@ -103,6 +104,9 @@ export default function useDrawPoolCount(
   const prioritizeByServiceRank = filters?.prioritizeByServiceRank !== false;
   const userStreamingServices = filters?.userStreamingServices || [];
   const canPrioritizeStreaming = prioritizeByServices && userStreamingServices.length > 0;
+  // A marked movie is on one of your services, so a mark changes the count
+  // exactly when your services do.
+  const ownedMoviesVersion = useOwnedMoviesVersion();
   const filtersKey = JSON.stringify({
     ratingFilter,
     genreFilter,
@@ -111,6 +115,7 @@ export default function useDrawPoolCount(
     prioritizeByServices,
     prioritizeByServiceRank,
     userStreamingServices,
+    ownedMovies: canPrioritizeStreaming ? ownedMoviesVersion : null,
   });
   const countKey = `${poolKey}:${filtersKey}`;
 

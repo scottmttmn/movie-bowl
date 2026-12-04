@@ -68,6 +68,8 @@ function createInitialState() {
     // Rows as the database keys them: a TMDB movie by tmdb_id, a custom title
     // by the watch_event_id it was rated on.
     user_movie_ratings: [],
+    // Movies a person has marked "I have it", by TMDB id.
+    user_owned_movies: [],
     solo_draw_removed_copies: [],
     bowl_invites: [],
     bowl_add_links: [],
@@ -409,8 +411,8 @@ export class FakeBackend {
     const method = request.method();
 
     if (method === "GET") {
-      // RLS: a person reads only their own ratings.
-      const visible = table === "user_movie_ratings"
+      // RLS: a person reads only their own ratings and marks.
+      const visible = table === "user_movie_ratings" || table === "user_owned_movies"
         ? this.state[table].filter((row) => row.user_id === this.state.currentUser?.id)
         : this.state[table];
       const rows = filterRows(visible, url.searchParams);
@@ -585,6 +587,21 @@ export class FakeBackend {
 
   async handleRatingRpc(route, rpcName, args) {
     const userId = this.state.currentUser?.id;
+
+    if (rpcName === "set_my_movie_owned") {
+      const tmdbId = Number(args.p_tmdb_id);
+      const profile = this.state.profiles.find((row) => row.id === userId);
+      this.state.user_owned_movies = this.state.user_owned_movies.filter(
+        (row) => !(row.user_id === userId && Number(row.tmdb_id) === tmdbId)
+      );
+      if (args.p_owned) {
+        this.state.user_owned_movies.push({ user_id: userId, tmdb_id: tmdbId });
+        const services = profile?.streaming_services || [];
+        if (profile && !services.includes("I have it")) profile.streaming_services = [...services, "I have it"];
+      }
+      await fulfillJson(route, profile?.streaming_services || []);
+      return true;
+    }
 
     if (rpcName === "set_my_movie_rating") {
       const event = this.state.user_watch_events.find(

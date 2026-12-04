@@ -1,3 +1,5 @@
+import { isOwnedService } from "./ownedMovies.js";
+
 // Whether a streaming readout has anything to say yet. TV derives this itself
 // and the phone stat line reads it, so it lives with the shared copy rather
 // than inside any one caller.
@@ -54,6 +56,17 @@ export function describeStreamingMatch({
 
   // Ranked prioritization keeps only the highest-ranked service that matched,
   // so that service's tally is the pool rather than every match.
+  if (useServiceRank && topService && isOwnedService(topService)) {
+    const titleWord = topServiceCount === 1 ? "title" : "titles";
+    return build(
+      STREAMING_MATCH_TONE.active,
+      "Favoring",
+      topServiceCount,
+      "you have",
+      `The draw is favoring the ${topServiceCount} eligible ${titleWord} you have, your highest-ranked match.`
+    );
+  }
+
   if (useServiceRank && topService) {
     const titleWord = topServiceCount === 1 ? "title" : "titles";
     return build(
