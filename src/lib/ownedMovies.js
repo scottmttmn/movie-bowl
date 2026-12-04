@@ -18,6 +18,9 @@ const store = {
   // Bumped whenever the store is forgotten, so a read started for the account
   // before cannot land after it and hand its marks to the next one.
   generation: 0,
+  // Marks set here while a read is out, which the read's older snapshot must
+  // not undo when it lands.
+  edits: new Map(),
 };
 const listeners = new Set();
 const servicesListeners = new Set();
@@ -33,6 +36,7 @@ function forget() {
   store.userId = undefined;
   store.ids = new Set();
   store.loading = null;
+  store.edits = new Map();
   notify();
 }
 
@@ -75,9 +79,15 @@ export function loadOwnedMovies() {
   if (store.userId !== undefined) return Promise.resolve();
   if (!store.loading) {
     const generation = store.generation;
+    store.edits = new Map();
     const read = readOwnedMovies()
       .then(({ userId, ids }) => {
         if (generation !== store.generation) return;
+        store.edits.forEach((owned, id) => {
+          if (owned) ids.add(id);
+          else ids.delete(id);
+        });
+        store.edits = new Map();
         store.userId = userId;
         store.ids = ids;
         notify();
@@ -138,6 +148,7 @@ export async function setMovieOwned(tmdbId, owned) {
     if (value) next.add(id);
     else next.delete(id);
     store.ids = next;
+    if (store.userId === undefined) store.edits.set(id, value);
     notify();
   };
   apply(Boolean(owned));

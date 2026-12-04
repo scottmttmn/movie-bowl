@@ -168,4 +168,29 @@ describe("ownedMovies", () => {
     expect(isMovieOwned(655)).toBe(true);
     supabaseMock.from.mockImplementation(original);
   });
+
+  it("keeps a mark saved while a slow first read was still out", async () => {
+    vi.useFakeTimers();
+    let releaseRead;
+    const slowRead = new Promise((resolve) => { releaseRead = resolve; });
+    const original = supabaseMock.from.getMockImplementation();
+    supabaseMock.from.mockImplementationOnce(() => {
+      const query = {
+        select: () => query,
+        order: () => query,
+        range: async () => { await slowRead; return { data: [{ tmdb_id: 1793 }], error: null }; },
+      };
+      return query;
+    });
+    const saving = setMovieOwned(655, true);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect((await saving).ok).toBe(true);
+    expect(isMovieOwned(655)).toBe(true);
+
+    releaseRead();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isMovieOwned(655)).toBe(true);
+    expect(isMovieOwned(1793)).toBe(true);
+    supabaseMock.from.mockImplementation(original);
+  });
 });
