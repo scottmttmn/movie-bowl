@@ -96,6 +96,18 @@ describe("resolvePreferredLaunchTarget", () => {
     expect(resolvePreferredLaunchTarget({ ...options, title: "" })).toBeNull();
     expect(resolvePreferredLaunchTarget({ ...options, movieProviders: ["Unknown"] })).toBeNull();
   });
+  it("launches a service with no search page when Watchmode names the title", () => {
+    const kanopy = { service: "Kanopy", type: "free", webUrl: "https://www.kanopy.com/en/product/12345" };
+    expect(resolvePreferredLaunchTarget({
+      userServices: ["Kanopy", "Netflix"], movieProviders: ["Netflix", "Kanopy"], title: "Arrival", providerLinks: [kanopy],
+    })).toMatchObject({ serviceName: "Kanopy", url: kanopy.webUrl, linkType: "title" });
+  });
+  it("skips a service with no search page and no title link, keeping rank for the rest", () => {
+    expect(resolvePreferredLaunchTarget({
+      userServices: ["Kanopy", "Netflix"], movieProviders: ["Netflix", "Kanopy"], title: "Arrival",
+    })).toMatchObject({ serviceName: "Netflix", linkType: "search" });
+    expect(resolvePreferredLaunchTarget({ userServices: ["Kanopy"], movieProviders: ["Kanopy"], title: "Arrival" })).toBeNull();
+  });
   it("rejects executable URLs, falling back to the service's search", () => {
     const result = resolvePreferredLaunchTarget({ ...options, providerLinks: [{ ...netflix, webUrl: "javascript:alert(1)" }] });
     expect(result.linkType).toBe("search");

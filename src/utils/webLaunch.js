@@ -55,22 +55,35 @@ export function safeProviderUrl(value, { native = false } = {}) {
   return null;
 }
 
-export function resolvePreferredLaunchTarget({ providerLinks = [], ...options }) {
-  const candidate = resolvePreferredWebLaunchCandidate(options);
-  if (!candidate) return null;
-  const link = (Array.isArray(providerLinks) ? providerLinks : []).find((entry) =>
-    normalizeServiceName(entry?.service) === candidate.serviceName &&
-    ["sub", "free"].includes(entry?.type) && safeProviderUrl(entry?.webUrl)
-  );
-  return {
-    ...candidate,
-    url: link ? safeProviderUrl(link.webUrl) : candidate.url,
-    linkType: link ? "title" : "search",
-    deepLinks: {
-      ios: link ? safeProviderUrl(link.iosUrl, { native: true }) : null,
-      android: link ? safeProviderUrl(link.androidUrl, { native: true }) : null,
-    },
-  };
+// A service with no search page we know (Kanopy, Tubi and the other free
+// services) still gets a button when Watchmode names the title itself: the
+// rank order holds either way, and a service with neither is skipped.
+export function resolvePreferredLaunchTarget({ providerLinks = [], userServices = [], movieProviders = [], title = "" }) {
+  if (!String(title || "").trim()) return null;
+  const links = Array.isArray(providerLinks) ? providerLinks : [];
+  const providers = new Set(normalizeStreamingServices(movieProviders).map((name) => name.toLowerCase()));
+
+  for (const serviceName of normalizeStreamingServices(userServices)) {
+    if (!providers.has(serviceName.toLowerCase())) continue;
+    const link = links.find((entry) =>
+      normalizeServiceName(entry?.service) === serviceName &&
+      ["sub", "free"].includes(entry?.type) && safeProviderUrl(entry?.webUrl)
+    );
+    if (link) {
+      return {
+        serviceName,
+        url: safeProviderUrl(link.webUrl),
+        linkType: "title",
+        deepLinks: {
+          ios: safeProviderUrl(link.iosUrl, { native: true }),
+          android: safeProviderUrl(link.androidUrl, { native: true }),
+        },
+      };
+    }
+    const search = resolvePreferredWebLaunchCandidate({ userServices: [serviceName], movieProviders: [serviceName], title });
+    if (search) return { ...search, linkType: "search", deepLinks: { ios: null, android: null } };
+  }
+  return null;
 }
 
 // For a movie none of your services carry: one store's rental page, or the
