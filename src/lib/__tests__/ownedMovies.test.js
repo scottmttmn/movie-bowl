@@ -193,4 +193,28 @@ describe("ownedMovies", () => {
     expect(isMovieOwned(1793)).toBe(true);
     supabaseMock.from.mockImplementation(original);
   });
+
+  it("leaves the next account alone when a save from the last one fails late", async () => {
+    await loadOwnedMovies();
+    let rejectSave;
+    supabaseMock.rpc.mockImplementationOnce(() => new Promise((resolve) => {
+      rejectSave = () => resolve({ data: null, error: new Error("offline") });
+    }));
+    const saving = setMovieOwned(1793, false);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    state.userId = "user-2";
+    state.rows = [{ tmdb_id: 655 }];
+    state.authListener("SIGNED_IN", { user: { id: "user-2" } });
+    await loadOwnedMovies();
+
+    const heard = vi.fn();
+    const stop = subscribeOwnedServicesSaved(heard);
+    rejectSave();
+    expect((await saving).ok).toBe(false);
+    stop();
+    expect(isMovieOwned(1793)).toBe(false);
+    expect(isMovieOwned(655)).toBe(true);
+  });
 });

@@ -60,6 +60,22 @@ describe("resolvePreferredWebLaunchCandidate", () => {
     expect(result).toBeNull();
   });
 
+  it("hands off to nothing when your own copy outranks the services carrying it", () => {
+    const owned = resolvePreferredWebLaunchCandidate({
+      userServices: ["I have it", "Netflix"],
+      movieProviders: ["I have it", "Netflix"],
+      title: "Dune",
+    });
+    expect(owned).toBeNull();
+
+    const netflixFirst = resolvePreferredWebLaunchCandidate({
+      userServices: ["Netflix", "I have it"],
+      movieProviders: ["I have it", "Netflix"],
+      title: "Dune",
+    });
+    expect(netflixFirst?.serviceName).toBe("Netflix");
+  });
+
   it("returns null when title is missing", () => {
     const result = resolvePreferredWebLaunchCandidate({
       userServices: ["Netflix"],

@@ -36,7 +36,8 @@ the common case needs.
 - **A watched movie's sheet** (Watch History and a bowl's Watched), beside the
   Wikipedia pill. That is where you mark a movie you bought after seeing it.
 - **The drawn movie**: "You have it" in place of the Rent button. A service you
-  rank above I have it still leads with its Watch button.
+  rank above I have it still leads with its Watch button; ranked below it,
+  it starts nothing on its own.
 - **Search results** say "You have it" before the services that carry it.
 - **The count under the bowl** says "2 you have", never "2 on I have it".
 - **The TV** leaves the rental out and leads its logo row with the I have it

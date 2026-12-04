@@ -142,8 +142,11 @@ export async function setMovieOwned(tmdbId, owned) {
   if (!Number.isInteger(id) || id <= 0) return { ok: false, message: SAVE_ERROR };
 
   await loadOwnedMovies();
+  const generation = store.generation;
   const wasOwned = store.ids.has(id);
   const apply = (value) => {
+    // A save that outlives its account must not touch the next one's marks.
+    if (generation !== store.generation) return;
     const next = new Set(store.ids);
     if (value) next.add(id);
     else next.delete(id);
@@ -160,7 +163,9 @@ export async function setMovieOwned(tmdbId, owned) {
     });
     if (error) throw error;
     const services = Array.isArray(data) ? data : null;
-    if (services) servicesListeners.forEach((listener) => listener(services));
+    if (services && generation === store.generation) {
+      servicesListeners.forEach((listener) => listener(services));
+    }
     return { ok: true, services };
   } catch (error) {
     console.error("[ownedMovies] Failed to save a marked movie", error);
