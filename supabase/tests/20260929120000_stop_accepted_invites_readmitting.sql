@@ -150,14 +150,23 @@ select is(
   'finalizing does not duplicate the membership'
 );
 
--- The legacy queue helper is internal. Its callers are all definers.
+-- The legacy queue helper was internal, and 20261204180000 removed it with the
+-- rest of the queue. Either way no client role can run it.
 select ok(
-  not has_function_privilege('authenticated', 'public.promote_queued_movies_for_bowl(uuid)', 'execute'),
+  not exists (
+    select 1 from pg_proc p
+    where p.oid = to_regprocedure('public.promote_queued_movies_for_bowl(uuid)')
+      and has_function_privilege('authenticated', p.oid, 'execute')
+  ),
   'signed-in callers cannot run the queue promotion helper directly'
 );
 
 select ok(
-  not has_function_privilege('anon', 'public.promote_queued_movies_for_bowl(uuid)', 'execute'),
+  not exists (
+    select 1 from pg_proc p
+    where p.oid = to_regprocedure('public.promote_queued_movies_for_bowl(uuid)')
+      and has_function_privilege('anon', p.oid, 'execute')
+  ),
   'anonymous callers cannot run the queue promotion helper directly'
 );
 

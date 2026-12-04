@@ -159,8 +159,10 @@ Avoid dashboard-only schema/policy changes. If an emergency dashboard edit happe
 
 ## Legacy queue table note
 
-`public.bowl_movie_queue` remains for compatibility with older migrations and rows, but active app code no longer writes to it.
-The equal-probability contributor draw migration promotes pending queue rows into `public.bowl_movies`.
+`public.bowl_movie_queue` remains for its old rows, but nothing writes to it or promotes from it.
+`20261204180000_retire_legacy_queue.sql` removed its triggers, functions and client policies and sealed
+the table: row level security is on with no policy, and neither client role holds a grant. Bowl deletion,
+account deletion and the TMDB snapshot refresh still tidy it.
 
 ## Private profile identity and account deletion
 
