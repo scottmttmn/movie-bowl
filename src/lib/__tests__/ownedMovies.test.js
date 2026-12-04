@@ -139,4 +139,33 @@ describe("ownedMovies", () => {
     await loadOwnedMovies();
     expect(isMovieOwned(655)).toBe(true);
   });
+
+  it("drops a read that was still out when the account changed", async () => {
+    let releaseFirst;
+    const firstRead = new Promise((resolve) => { releaseFirst = resolve; });
+    const original = supabaseMock.from.getMockImplementation();
+    supabaseMock.from.mockImplementationOnce(() => {
+      const query = {
+        select: () => query,
+        order: () => query,
+        range: async () => { await firstRead; return { data: [{ tmdb_id: 1793 }], error: null }; },
+      };
+      return query;
+    });
+    const stale = loadOwnedMovies();
+    await Promise.resolve();
+
+    state.userId = "user-2";
+    state.rows = [{ tmdb_id: 655 }];
+    state.authListener("SIGNED_IN", { user: { id: "user-2" } });
+    await loadOwnedMovies();
+    expect(isMovieOwned(655)).toBe(true);
+
+    releaseFirst();
+    await stale;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(isMovieOwned(1793)).toBe(false);
+    expect(isMovieOwned(655)).toBe(true);
+    supabaseMock.from.mockImplementation(original);
+  });
 });

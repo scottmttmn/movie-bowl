@@ -215,7 +215,9 @@ export default function useBowlFilterMetadata(
 
   const fetchFilterMetadata = useCallback(async (tmdbId) => {
     const metadata = await getCachedMetadata(tmdbId);
-    return metadata || fetchFilterMetadataFallback(tmdbId);
+    // The draw can take providers from this combined read rather than from
+    // fetchProviders, so the marks go over it too.
+    return metadata ? withOwnedMovie(tmdbId, metadata) : fetchFilterMetadataFallback(tmdbId);
   }, [fetchFilterMetadataFallback, getCachedMetadata]);
 
   const currentSnapshot = snapshot.key === loaderKey

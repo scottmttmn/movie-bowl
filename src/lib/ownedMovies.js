@@ -15,6 +15,9 @@ const store = {
   ids: new Set(),
   loading: null,
   version: 0,
+  // Bumped whenever the store is forgotten, so a read started for the account
+  // before cannot land after it and hand its marks to the next one.
+  generation: 0,
 };
 const listeners = new Set();
 const servicesListeners = new Set();
@@ -23,6 +26,14 @@ let watchingAuth = false;
 function notify() {
   store.version += 1;
   listeners.forEach((listener) => listener());
+}
+
+function forget() {
+  store.generation += 1;
+  store.userId = undefined;
+  store.ids = new Set();
+  store.loading = null;
+  notify();
 }
 
 function watchAuth() {
@@ -34,10 +45,7 @@ function watchAuth() {
     supabase.auth.onAuthStateChange?.((_event, session) => {
       const userId = session?.user?.id ?? null;
       if (userId === store.userId) return;
-      store.userId = undefined;
-      store.ids = new Set();
-      store.loading = null;
-      notify();
+      forget();
     });
   } catch {
     // No auth events means no account switch to notice; marks still load.
@@ -66,15 +74,17 @@ export function loadOwnedMovies() {
   watchAuth();
   if (store.userId !== undefined) return Promise.resolve();
   if (!store.loading) {
+    const generation = store.generation;
     const read = readOwnedMovies()
       .then(({ userId, ids }) => {
+        if (generation !== store.generation) return;
         store.userId = userId;
         store.ids = ids;
         notify();
       })
       .catch((error) => {
         console.error("[ownedMovies] Failed to load your marked movies", error);
-        store.loading = null;
+        if (generation === store.generation) store.loading = null;
       });
     store.loading = read;
   }
@@ -150,8 +160,5 @@ export async function setMovieOwned(tmdbId, owned) {
 
 // Tests only: forget the account and its marks.
 export function resetOwnedMovies() {
-  store.userId = undefined;
-  store.ids = new Set();
-  store.loading = null;
-  notify();
+  forget();
 }
