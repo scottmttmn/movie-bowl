@@ -84,7 +84,6 @@ async function readOwnedMovies() {
 
 function startRead() {
   const generation = store.generation;
-  store.edits = new Map();
   const read = readOwnedMovies()
     .then(({ userId, ids }) => {
       if (generation !== store.generation) return undefined;
@@ -92,6 +91,7 @@ function startRead() {
       // of account could be noticed: read again for whoever it is now.
       if (authUserId !== undefined && authUserId !== userId) {
         store.generation += 1;
+        store.edits = new Map();
         return startRead();
       }
       store.edits.forEach((owned, id) => {

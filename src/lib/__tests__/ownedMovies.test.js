@@ -273,4 +273,25 @@ describe("ownedMovies", () => {
     expect(isMovieOwned(1793)).toBe(false);
     supabaseMock.from.mockImplementation(original);
   });
+
+  it("keeps a mark still saving when a retried read lands first", async () => {
+    state.readError = new Error("offline");
+    state.rows = [];
+
+    let finishSave;
+    supabaseMock.rpc.mockImplementationOnce(() => new Promise((resolve) => {
+      finishSave = () => resolve({ data: ["Netflix", "I have it"], error: null });
+    }));
+    const saving = setMovieOwned(655, true);
+    await vi.waitFor(() => expect(finishSave).toBeTypeOf("function"));
+    expect(isMovieOwned(655)).toBe(true);
+
+    state.readError = null;
+    await loadOwnedMovies();
+    expect(isMovieOwned(655)).toBe(true);
+
+    finishSave();
+    expect((await saving).ok).toBe(true);
+    expect(isMovieOwned(655)).toBe(true);
+  });
 });
