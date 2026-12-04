@@ -109,7 +109,8 @@ test("create a bowl, add a movie from TMDB, draw it, find it in history, and put
   await page.getByPlaceholder("Movie, actor or director").fill(MOVIE);
   await page.getByRole("button", { name: `Details for ${MOVIE}`, exact: true }).first().click();
   await page.getByRole("button", { name: `Add to ${bowlName}`, exact: true }).click();
-  await expect(page.getByPlaceholder("Movie, actor or director")).toHaveValue("");
+  // The sheet keeps its search after an add (#348); the tally shows it saved.
+  await expect(page.getByRole("button", { name: "Added this session 1" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Close add movie" }).click();
   await expect(page.getByRole("button", { name: /Drawing from 1 title\b/i })).toBeVisible();
 
