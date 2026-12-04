@@ -2166,6 +2166,7 @@ return (
                 departureBowlId={bowlId}
                 userStreamingServices={userStreamingServices}
                 showWhereToWatch={selectedDetailContext !== "watched"}
+                showWikipediaLink={selectedDetailContext === "watched"}
                 onDeleteMovie={
                   selectedDetailContext === "myAdds"
                     ? confirmAndDeleteMovie

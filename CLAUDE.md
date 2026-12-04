@@ -149,6 +149,11 @@ URLs when changing that shared entry point.
   `errorMessage`; screens render, they do not re-implement bowl mutations.
 - `lib/` wraps external services. `lib/tmdbApi.js` only ever talks to
   `/api/tmdb/*` — the browser must never see the TMDB token.
+  `lib/wikipedia.js` is the exception that proves it: a watched movie's sheet
+  links its English Wikipedia article, found from the `external_ids` the TMDB
+  details call already returns and one keyless Wikidata request made straight
+  from the browser. It shows the link only, never article text, so there is
+  no CC BY-SA attribution to carry; quoting Wikipedia would need one.
 - `screens/` compose hooks and components for one route. They are large; prefer
   extending an existing screen's section over adding a parallel one.
 

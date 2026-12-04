@@ -4,6 +4,7 @@ import {
   E2E_APP_ORIGIN,
   E2E_SUPABASE_ORIGIN,
   TMDB_IMAGE_ORIGIN,
+  WIKIDATA_ORIGIN,
 } from "./fakeBackend.js";
 
 function classify(href) {
@@ -19,6 +20,11 @@ describe("fake backend request boundary", () => {
 
   it("serves posters rather than reaching the real CDN", () => {
     expect(classify(`${TMDB_IMAGE_ORIGIN}/t/p/w500/abc.jpg`)).toBe("posterImage");
+  });
+
+  it("answers the Wikidata article lookup itself, and nothing else there", () => {
+    expect(classify(`${WIKIDATA_ORIGIN}/w/api.php?action=wbgetentities&ids=Q160946`)).toBe("wikidata");
+    expect(classify(`${WIKIDATA_ORIGIN}/wiki/Q160946`)).toBe("external");
   });
 
   it("lets the app serve itself", () => {
