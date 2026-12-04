@@ -25,6 +25,8 @@ const store = {
 const listeners = new Set();
 const servicesListeners = new Set();
 let watchingAuth = false;
+// Who the last auth event said was signed in; undefined before the first.
+let authUserId;
 
 function notify() {
   store.version += 1;
@@ -48,8 +50,19 @@ function watchAuth() {
     // of who is signed in, and read again the next time they are asked for.
     supabase.auth.onAuthStateChange?.((_event, session) => {
       const userId = session?.user?.id ?? null;
-      if (userId === store.userId) return;
+      const previous = authUserId;
+      authUserId = userId;
+      // The first event only says who was already signed in (Supabase sends
+      // INITIAL_SESSION once a listener is added): a read under way is that
+      // account's, so it stands unless a different account already loaded.
+      if (previous === undefined) {
+        if (store.userId === undefined || store.userId === userId) return;
+      } else if (previous === userId) {
+        return;
+      }
       forget();
+      // Screens already showing marks read the new account's straight away.
+      if (listeners.size > 0) loadOwnedMovies();
     });
   } catch {
     // No auth events means no account switch to notice; marks still load.
@@ -69,6 +82,38 @@ async function readOwnedMovies() {
   return { userId, ids: new Set((data || []).map((row) => Number(row.tmdb_id))) };
 }
 
+function startRead() {
+  const generation = store.generation;
+  store.edits = new Map();
+  const read = readOwnedMovies()
+    .then(({ userId, ids }) => {
+      if (generation !== store.generation) return undefined;
+      // Signed in as someone else while this read was out, before any change
+      // of account could be noticed: read again for whoever it is now.
+      if (authUserId !== undefined && authUserId !== userId) {
+        store.generation += 1;
+        return startRead();
+      }
+      store.edits.forEach((owned, id) => {
+        if (owned) ids.add(id);
+        else ids.delete(id);
+      });
+      store.edits = new Map();
+      store.userId = userId;
+      store.ids = ids;
+      notify();
+      return undefined;
+    })
+    .catch((error) => {
+      console.error("[ownedMovies] Failed to load your marked movies", error);
+      if (generation === store.generation) store.loading = null;
+    });
+  // A restarted read has already put itself here; this one only fills an
+  // empty slot.
+  if (generation === store.generation) store.loading = read;
+  return read;
+}
+
 /**
  * Resolves once this account's marks are known. A failed or slow read
  * resolves too, with nothing marked: a mark that cannot be read leaves the
@@ -77,27 +122,7 @@ async function readOwnedMovies() {
 export function loadOwnedMovies() {
   watchAuth();
   if (store.userId !== undefined) return Promise.resolve();
-  if (!store.loading) {
-    const generation = store.generation;
-    store.edits = new Map();
-    const read = readOwnedMovies()
-      .then(({ userId, ids }) => {
-        if (generation !== store.generation) return;
-        store.edits.forEach((owned, id) => {
-          if (owned) ids.add(id);
-          else ids.delete(id);
-        });
-        store.edits = new Map();
-        store.userId = userId;
-        store.ids = ids;
-        notify();
-      })
-      .catch((error) => {
-        console.error("[ownedMovies] Failed to load your marked movies", error);
-        if (generation === store.generation) store.loading = null;
-      });
-    store.loading = read;
-  }
+  if (!store.loading) startRead();
   let timer;
   return Promise.race([
     store.loading,
@@ -176,5 +201,6 @@ export async function setMovieOwned(tmdbId, owned) {
 
 // Tests only: forget the account and its marks.
 export function resetOwnedMovies() {
+  authUserId = undefined;
   forget();
 }

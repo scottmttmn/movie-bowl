@@ -42,6 +42,7 @@ import {
   loadOwnedMovies,
   resetOwnedMovies,
   setMovieOwned,
+  subscribeOwnedMovies,
   subscribeOwnedServicesSaved,
   withOwnedMovie,
 } from "../ownedMovies";
@@ -152,6 +153,7 @@ describe("ownedMovies", () => {
       };
       return query;
     });
+    state.authListener("INITIAL_SESSION", { user: { id: "user-1" } });
     const stale = loadOwnedMovies();
     await Promise.resolve();
 
@@ -216,5 +218,59 @@ describe("ownedMovies", () => {
     stop();
     expect(isMovieOwned(1793)).toBe(false);
     expect(isMovieOwned(655)).toBe(true);
+  });
+
+  it("keeps the first read when the first auth event only names the same account", async () => {
+    let releaseRead;
+    const slowRead = new Promise((resolve) => { releaseRead = resolve; });
+    const original = supabaseMock.from.getMockImplementation();
+    supabaseMock.from.mockImplementationOnce(() => {
+      const query = {
+        select: () => query,
+        order: () => query,
+        range: async () => { await slowRead; return { data: [{ tmdb_id: 1793 }], error: null }; },
+      };
+      return query;
+    });
+    const loading = loadOwnedMovies();
+    state.authListener("INITIAL_SESSION", { user: { id: "user-1" } });
+    releaseRead();
+    await loading;
+    expect(isMovieOwned(1793)).toBe(true);
+    supabaseMock.from.mockImplementation(original);
+  });
+
+  it("reads the next account's marks at once for screens already showing them", async () => {
+    await loadOwnedMovies();
+    const stop = subscribeOwnedMovies(() => {});
+    state.userId = "user-2";
+    state.rows = [{ tmdb_id: 655 }];
+    state.authListener("SIGNED_IN", { user: { id: "user-2" } });
+    await vi.waitFor(() => expect(isMovieOwned(655)).toBe(true));
+    stop();
+  });
+
+  it("reads again when the first auth event names someone other than the read found", async () => {
+    let releaseRead;
+    const slowRead = new Promise((resolve) => { releaseRead = resolve; });
+    const original = supabaseMock.from.getMockImplementation();
+    supabaseMock.from.mockImplementationOnce(() => {
+      const query = {
+        select: () => query,
+        order: () => query,
+        range: async () => { await slowRead; return { data: [{ tmdb_id: 1793 }], error: null }; },
+      };
+      return query;
+    });
+    const loading = loadOwnedMovies();
+    await Promise.resolve();
+    state.userId = "user-2";
+    state.rows = [{ tmdb_id: 655 }];
+    state.authListener("INITIAL_SESSION", { user: { id: "user-2" } });
+    releaseRead();
+    await loading;
+    await vi.waitFor(() => expect(isMovieOwned(655)).toBe(true));
+    expect(isMovieOwned(1793)).toBe(false);
+    supabaseMock.from.mockImplementation(original);
   });
 });
