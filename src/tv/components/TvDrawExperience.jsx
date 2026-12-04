@@ -13,8 +13,17 @@ import { getMovieAttributionLabel, isStarterPackMovie } from "../../utils/drawBu
 import { getMovieReleaseStatus } from "../../utils/movieReleaseStatus";
 import { normalizeRentalStore } from "../../utils/rentalStores";
 import { isFailedLaunchUrl } from "../../utils/webLaunch";
+import { OWNED_SERVICE_LOGO_URL, isOwnedService } from "../../utils/ownedMovies";
 import TvBrand from "./TvBrand";
 import TvFullscreenTrailer from "./TvFullscreenTrailer";
+
+function describeOtherLogos(logos) {
+  const owned = logos.some((logo) => isOwnedService(logo.name));
+  const others = logos.filter((logo) => !isOwnedService(logo.name)).map((logo) => logo.name);
+  return [owned ? "You have it" : null, others.length > 0 ? `Also on ${others.join(", ")}` : null]
+    .filter(Boolean)
+    .join(". ");
+}
 
 function getYear(movie) {
   return movie?.release_date ? String(movie.release_date).split("-")[0] : "";
@@ -116,7 +125,9 @@ export function TvMovieDetailStage({
   const canLaunch = canOfferLaunch && !launchFailed(webLaunchCandidate.url);
   // Only when there is nothing of yours to open, and only a store's own title
   // page: the TV has no browser to show a list of stores in.
-  const offersRent = showWhereToWatch && !canOfferLaunch && rentCandidate?.linkType === "rent";
+  // A movie you have needs no rental: you already own the way to watch it.
+  const isOwned = (movie.streamingProviders || []).some(isOwnedService);
+  const offersRent = showWhereToWatch && !canOfferLaunch && !isOwned && rentCandidate?.linkType === "rent";
   const canRent = offersRent && !launchFailed(rentCandidate.url);
 
   return (
@@ -203,7 +214,7 @@ function TvTonightPick({
     providerNames.forEach((name) => {
       if (seen.has(name)) return;
       seen.add(name);
-      otherLogos.push({ name, url: getProviderLogoUrl(providerLogos[name], "w92") });
+      otherLogos.push({ name, url: isOwnedService(name) ? OWNED_SERVICE_LOGO_URL : getProviderLogoUrl(providerLogos[name], "w92") });
     });
     ["rent", "buy"].forEach((group) => {
       (availability[group] || []).forEach((provider) => {
@@ -214,6 +225,8 @@ function TvTonightPick({
       });
     });
   }
+  // Yours leads the row, as it leads your services: the glyph says you have it.
+  otherLogos.sort((a, b) => Number(isOwnedService(b.name)) - Number(isOwnedService(a.name)));
   const shownLogos = otherLogos.filter((logo) => logo.url).slice(0, 4);
   const hiddenLogoCount = otherLogos.length - shownLogos.length;
 
@@ -347,7 +360,7 @@ function TvTonightPick({
             <span
               className="tv-tonight-logos"
               role="img"
-              aria-label={`Also on ${otherLogos.map((logo) => logo.name).join(", ")}`}
+              aria-label={describeOtherLogos(otherLogos)}
             >
               {shownLogos.map((logo) => <img key={logo.name} src={logo.url} alt="" />)}
               {hiddenLogoCount > 0 && <span>+{hiddenLogoCount}</span>}

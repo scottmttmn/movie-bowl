@@ -1,5 +1,4 @@
-import { getProviderLogoUrl } from "../utils/getProviderLogoUrl";
-import { getServiceLogoPath } from "../utils/providerLogos";
+import { getServiceLogoUrl } from "../utils/ownedMovies";
 
 // TMDB serves these as JPEGs, so each carries its own baked-in background --
 // Netflix black, Hulu green, Prime Video white. That cannot be stripped without
@@ -8,7 +7,7 @@ import { getServiceLogoPath } from "../utils/providerLogos";
 // it keeps the dark ones legible against a dark page and stops the white ones
 // flashing, without touching the artwork.
 export default function ServiceLogo({ service, className = "h-7 w-7" }) {
-  const logoUrl = getProviderLogoUrl(getServiceLogoPath(service), "w92");
+  const logoUrl = getServiceLogoUrl(service, "w92");
   if (!logoUrl) return null;
 
   return (

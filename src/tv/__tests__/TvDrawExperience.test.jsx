@@ -158,6 +158,12 @@ describe("TvRevealScreen", () => {
       expect(onProviderLaunch).toHaveBeenCalledTimes(1);
     });
 
+    it("leaves the rental out for a movie you have, and says you have it", () => {
+      renderReveal({ ...movie, streamingProviders: ["I have it"] }, { rentCandidate });
+      expect(screen.queryByRole("link", { name: /Rent on/ })).not.toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "You have it. Also on Apple TV" })).toBeInTheDocument();
+    });
+
     it("keeps the store's name on the button when its logo fails to load", () => {
       renderReveal(movie, { rentCandidate });
 

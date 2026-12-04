@@ -3,7 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
+  ownedIds: new Set(),
 }));
+
+vi.mock("../../lib/ownedMovies", async () => {
+  const { withOwnedService } = await import("../../utils/ownedMovies");
+  return {
+    withOwnedMovie: async (tmdbId, data) => withOwnedService(data, mocks.ownedIds.has(Number(tmdbId))),
+  };
+});
 
 vi.mock("../../lib/supabase", () => ({
   supabase: { rpc: mocks.rpc },
@@ -18,6 +26,39 @@ const MOVIES = [{ id: "movie-1", tmdb_id: 10 }, { id: "movie-2", tmdb_id: 20 }];
 describe("useBowlFilterMetadata", () => {
   beforeEach(() => {
     mocks.rpc.mockReset();
+    mocks.ownedIds = new Set();
+  });
+
+  it("lays your marks over both the provider read and the combined read", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [{
+        tmdb_id: 10,
+        region: "US",
+        certification: "PG",
+        providers: ["netflix"],
+        fetched_at: "2026-08-28T08:00:00.000Z",
+      }],
+      error: null,
+    });
+    mocks.ownedIds = new Set([10]);
+    const { result } = renderHook(() => useBowlFilterMetadata("bowl-1", [MOVIES[0]], {
+      fetchMovieDetailsFallback: vi.fn(),
+      fetchProvidersFallback: vi.fn(),
+      fetchFilterMetadataFallback: vi.fn(),
+    }));
+    await waitFor(() => expect(result.current.status).toBe(BOWL_FILTER_METADATA_STATUS.ready));
+
+    let providers;
+    let combined;
+    await act(async () => {
+      [providers, combined] = await Promise.all([
+        result.current.fetchProviders(10),
+        result.current.fetchFilterMetadata(10),
+      ]);
+    });
+    expect(providers.providers).toEqual(["I have it", "Netflix"]);
+    expect(combined.providers).toEqual(["I have it", "Netflix"]);
+    expect(combined.certification).toBe("PG");
   });
 
   it("serves rating and provider lookups from one bowl-scoped cache read", async () => {

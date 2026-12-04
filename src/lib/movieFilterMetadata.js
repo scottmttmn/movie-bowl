@@ -1,6 +1,7 @@
 import { getTmdbMovieFilterMetadata } from "./tmdbApi";
 import { primeStreamingProvidersCache } from "./streamingProviders";
 import { createEmptyStreamingProviderData } from "../utils/tmdbWatchProviders";
+import { withOwnedMovie } from "./ownedMovies";
 
 const FILTER_METADATA_CACHE_TTL_MS = 10 * 60 * 1000;
 const filterMetadataCache = new Map();
@@ -11,7 +12,15 @@ export function clearMovieFilterMetadataCache() {
   inflightRequests.clear();
 }
 
+// The cache holds TMDB's answer alone; your marks go over it on the way out,
+// so a mark made since still counts and an account switch leaves none behind.
 export async function fetchMovieFilterMetadata(tmdbId) {
+  const metadata = await readMovieFilterMetadata(tmdbId);
+  const numericId = Number(tmdbId);
+  return Number.isInteger(numericId) && numericId > 0 ? withOwnedMovie(numericId, metadata) : metadata;
+}
+
+async function readMovieFilterMetadata(tmdbId) {
   const numericId = Number(tmdbId);
   if (!Number.isInteger(numericId) || numericId <= 0) {
     return {

@@ -68,6 +68,14 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   it?" card after a draw. Not planned: a "first time?" question, a popularity
   prior, streaks, badges or push.
 
+- I have it: **built December 2026** -- one tap marks a movie you can watch
+  without a service (a disc, a bought copy, Google TV Freeplay), and it counts
+  as one more ranked service of yours (`output/designs/i-have-it.md`). Later:
+  open a marked movie bought on Apple TV or Prime Video straight to its title
+  page, from the store buy link the rent lookup already returns. Revisit
+  Freeplay as a real service once JustWatch lists it (it did not on
+  December 4, 2026).
+
 - Anything bowls: **built December 2026** -- a bowl for anything, open to
   everyone, with an emoji, a tag and a link on each slip
   (`output/designs/anything-bowls.md`). Restaurant bowls were folded into

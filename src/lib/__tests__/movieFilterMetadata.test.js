@@ -3,7 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getTmdbMovieFilterMetadata: vi.fn(),
   primeStreamingProvidersCache: vi.fn(),
+  ownedIds: new Set(),
 }));
+
+vi.mock("../ownedMovies", async () => {
+  const { withOwnedService } = await import("../../utils/ownedMovies");
+  return {
+    withOwnedMovie: async (tmdbId, data) => withOwnedService(data, mocks.ownedIds.has(Number(tmdbId))),
+  };
+});
 
 vi.mock("../tmdbApi", () => ({
   getTmdbMovieFilterMetadata: mocks.getTmdbMovieFilterMetadata,
@@ -23,6 +31,23 @@ describe("movieFilterMetadata", () => {
     clearMovieFilterMetadataCache();
     mocks.getTmdbMovieFilterMetadata.mockReset();
     mocks.primeStreamingProvidersCache.mockReset();
+    mocks.ownedIds = new Set();
+  });
+
+  it("lays your mark over the combined read without caching it", async () => {
+    mocks.getTmdbMovieFilterMetadata.mockResolvedValue({
+      details: { runtime: 100 },
+      providers: ["Netflix"],
+      availability: { subscription: [{ name: "Netflix" }] },
+    });
+    mocks.ownedIds = new Set([42]);
+    const marked = await fetchMovieFilterMetadata(42);
+    expect(marked.providers).toEqual(["I have it", "Netflix"]);
+    expect(marked.details).toEqual({ runtime: 100 });
+    expect(mocks.primeStreamingProvidersCache.mock.calls[0][1].providers).toEqual(["Netflix"]);
+
+    mocks.ownedIds = new Set();
+    expect((await fetchMovieFilterMetadata(42)).providers).toEqual(["Netflix"]);
   });
 
   it("returns a no-lookup fallback for custom ids", async () => {

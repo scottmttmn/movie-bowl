@@ -1,5 +1,4 @@
-import { getProviderLogoUrl } from "../../utils/getProviderLogoUrl";
-import { getServiceLogoPath } from "../../utils/providerLogos";
+import { getServiceLogoUrl } from "../../utils/ownedMovies";
 import { getStreamingModes } from "../utils/streamingMode";
 
 const MODE_LABELS = { off: "Off", all: "All", top: "Top" };
@@ -73,7 +72,7 @@ export default function TvStreamingRail({
 
       <ol className="tv-rail-stack">
         {services.map((service, index) => {
-          const logoUrl = getProviderLogoUrl(getServiceLogoPath(service), "w92");
+          const logoUrl = getServiceLogoUrl(service, "w92");
           const isTop = mode === "top" && service === topService;
           return (
             <li key={service} className="tv-rail-item" data-top={isTop ? "true" : undefined}>

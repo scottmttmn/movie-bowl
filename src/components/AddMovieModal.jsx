@@ -15,6 +15,9 @@ import MovieThumbs, { BowlThumbs } from "./MovieThumbs";
 import { getMovieAttributionLabel, isStarterPackMovie } from "../utils/drawBuckets";
 import { getMovieReleaseStatus } from "../utils/movieReleaseStatus";
 import WikipediaLink from "./WikipediaLink";
+import OwnedMovieToggle from "./OwnedMovieToggle";
+import useOwnedMovie from "../hooks/useOwnedMovies";
+import { OWNED_SERVICE_LOGO_URL, isOwnedService } from "../utils/ownedMovies";
 import {
   MAX_MOVIE_NOTE_LENGTH,
   getMovieNoteValidationError,
@@ -203,6 +206,13 @@ export default function AddMovieModal({
   const [failedPosterUrl, setFailedPosterUrl] = useState(null);
   const [isWhereOpen, setIsWhereOpen] = useState(false);
   const backButton = useRef(null);
+  // Only a movie from the movie database can be marked as one you have: a
+  // custom title has no id to keep the mark by.
+  const ownedTmdbId = (() => {
+    const id = Number(movie?.tmdb_id ?? movie?.tmdbId ?? (movie?.isCustomEntry ? null : movie?.id));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  })();
+  const { owned: isOwnedMovie } = useOwnedMovie(ownedTmdbId);
 
   useEffect(() => {
     if (inline) backButton.current?.focus();
@@ -307,12 +317,15 @@ export default function AddMovieModal({
   const watchedAt = movie.watched_on || movie.drawn_at || movie.drawnAt || null;
   const watchedDateLabel = formatDisplayDate(watchedAt);
   const addedByLabel = getMovieAttributionLabel(movie);
-  const availableProviders = normalizeStreamingServices(movie.streamingProviders || []);
+  // "I have it" is never listed as somewhere to stream: the toggle below
+  // stands for it.
+  const availableProviders = normalizeStreamingServices(movie.streamingProviders || []).filter((name) => !isOwnedService(name));
   const providerLogos = movie.streamingProviderLogos || {};
   const availability = movie.streamingAvailability || {};
   const availabilityGroups = AVAILABILITY_GROUPS.map((group) => ({
     ...group,
-    providers: Array.isArray(availability[group.key]) ? availability[group.key] : [],
+    providers: (Array.isArray(availability[group.key]) ? availability[group.key] : [])
+      .filter((provider) => !isOwnedService(provider.name)),
   })).filter((group) => group.providers.length > 0);
   const hasStructuredAvailability = availabilityGroups.length > 0;
   // Only the viewer's own services are shown open. Every other way to stream
@@ -339,6 +352,7 @@ export default function AddMovieModal({
     storeGroups.flatMap((group) => group.providers.map((provider) => provider.name.toLowerCase()))
   ).size;
   const hasAnyAvailability = streamingGroups.length > 0 || storeGroups.length > 0;
+  const ownedToggle = ownedTmdbId ? <OwnedMovieToggle tmdbId={ownedTmdbId} /> : null;
   const launchButton = webLaunchCandidate ? (
     <div>
       {/* Native links avoid mistaking a secure window.open result for a blocked popup. */}
@@ -388,6 +402,11 @@ export default function AddMovieModal({
         logo: <ServiceLogo service={webLaunchCandidate.serviceName} className="h-5 w-5" />,
         linksAttribution: webLaunchCandidate.linkType === "title",
       }
+      : isOwnedMovie
+        ? {
+          label: "You have it",
+          logo: <img src={OWNED_SERVICE_LOGO_URL} alt="" className="h-6 w-6 rounded-md" />,
+        }
       : rentCandidate
         ? {
           url: rentCandidate.url,
@@ -398,7 +417,7 @@ export default function AddMovieModal({
         : null;
   // The logos are everywhere else: the service or store already on the
   // primary button is not repeated behind them.
-  const primaryRentStore = !webLaunchCandidate && rentCandidate?.linkType === "rent" ? rentCandidate.storeName : null;
+  const primaryRentStore = !webLaunchCandidate && !isOwnedMovie && rentCandidate?.linkType === "rent" ? rentCandidate.storeName : null;
   const tonightProviders = tonight
     ? uniqueProvidersByName([
       ...streamingGroups.flatMap((group) => group.providers)
@@ -586,7 +605,12 @@ export default function AddMovieModal({
                   </p>
                 )}
                 {watchedDateLabel && <p className="mt-2 text-sm text-slate-400">Watched on: {watchedDateLabel}</p>}
-                {showWikipediaLink && !isCustomEntry && <WikipediaLink movie={movie} className="mt-3" />}
+                {showWikipediaLink && !isCustomEntry && (
+                  <div className="mt-3 flex flex-wrap items-start gap-2">
+                    <WikipediaLink movie={movie} />
+                    {ownedTmdbId && !showWhereToWatch && <OwnedMovieToggle tmdbId={ownedTmdbId} compact />}
+                  </div>
+                )}
                 {hasTrailer && !tonight && (
                   <button
                     type="button"
@@ -644,7 +668,14 @@ export default function AddMovieModal({
 
           {tonight && (
             <div className="space-y-3">
-              {tonightPrimary && (
+              {tonightPrimary && !tonightPrimary.url && (
+                // Nothing to open: the movie is yours, wherever it is.
+                <p className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/30 px-4 py-2.5 font-semibold text-emerald-200">
+                  {tonightPrimary.logo}
+                  {tonightPrimary.label}
+                </p>
+              )}
+              {tonightPrimary?.url && (
                 <div>
                   <a href={tonightPrimary.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">
                     {tonightPrimary.logo}
@@ -717,7 +748,7 @@ export default function AddMovieModal({
             <section id="movie-streaming-section" className="border-t border-slate-700/60 pt-5" aria-labelledby="movie-streaming-title">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 id="movie-streaming-title" className="text-sm font-semibold text-slate-200">Where to watch</h3>
-                {userServiceProviders.length > 0 && <p className="text-xs text-emerald-300">✓ Your services</p>}
+                {(userServiceProviders.length > 0 || isOwnedMovie) && <p className="text-xs text-emerald-300">✓ Your services</p>}
               </div>
               {providerStatus === "failed" || !hasAnyAvailability ? (
                 <div className="space-y-4">
@@ -726,8 +757,9 @@ export default function AddMovieModal({
                       ? "Availability could not be loaded right now. Try again later."
                       : "No US streaming providers found right now."}
                   </p>
+                  {ownedToggle}
                   {!tonight && launchButton}
-                  {!tonight && rentButton}
+                  {!tonight && !isOwnedMovie && rentButton}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -738,13 +770,14 @@ export default function AddMovieModal({
                       userStreamingServices={userStreamingServices}
                       eligible
                     />
-                  ) : streamingGroups.length === 0 ? (
+                  ) : isOwnedMovie ? null : streamingGroups.length === 0 ? (
                     <p className="text-sm text-slate-300">Not streaming on any service right now.</p>
                   ) : normalizeStreamingServices(userStreamingServices).length > 0 ? (
                     <p className="text-sm text-slate-300">Not on any of your services.</p>
                   ) : null}
+                  {ownedToggle}
                   {!tonight && launchButton}
-                  {!tonight && rentButton}
+                  {!tonight && !isOwnedMovie && rentButton}
                   {(otherStreamingGroups.length > 0 || storeGroups.length > 0) && (
                     <div className="border-b border-slate-700/60">
                       {otherStreamingGroups.length > 0 && (

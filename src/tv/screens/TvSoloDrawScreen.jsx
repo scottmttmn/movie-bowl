@@ -16,8 +16,7 @@ import { fetchStreamingProviders } from "../../lib/streamingProviders";
 import { fetchMovieTrailer, resolveEligiblePreviewIds } from "../../lib/theaterPreviews";
 import { getTmdbMovieDetails } from "../../lib/tmdbApi";
 import { clampTheaterTrailerCount } from "../../utils/drawSettings";
-import { getProviderLogoUrl } from "../../utils/getProviderLogoUrl";
-import { getServiceLogoPath } from "../../utils/providerLogos";
+import { getServiceLogoUrl } from "../../utils/ownedMovies";
 import { getDisplayInitial, getProfileDisplayName } from "../../utils/profileIdentity";
 import { getStreamingMode, getStreamingModeSettings } from "../utils/streamingMode";
 import {
@@ -246,7 +245,7 @@ export default function TvSoloDrawScreen({ userId }) {
     () =>
       summaryServices.slice(0, MAX_SUMMARY_SERVICE_LOGOS).map((service) => ({
         service,
-        logoUrl: getProviderLogoUrl(getServiceLogoPath(service), "w92"),
+        logoUrl: getServiceLogoUrl(service, "w92"),
       })),
     [summaryServices]
   );

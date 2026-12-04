@@ -5,6 +5,8 @@ import { DEFAULT_DRAW_SETTINGS, normalizeDefaultDrawSettings } from "../utils/dr
 import { valuesAreEqual } from "./useAutosave";
 import { getDisplayNameValidationError, normalizeDisplayName } from "../utils/profileIdentity";
 import { isPageUnloading } from "../utils/pageLifecycle";
+import { subscribeOwnedServicesSaved } from "../lib/ownedMovies";
+import { isOwnedService } from "../utils/ownedMovies";
 
 export default function useUserStreamingServices({ autoLoad = true } = {}) {
   const [streamingServices, setStreamingServicesState] = useState([]);
@@ -78,6 +80,17 @@ export default function useUserStreamingServices({ autoLoad = true } = {}) {
     if (!autoLoad) return;
     loadStreamingServices();
   }, [autoLoad, loadStreamingServices]);
+
+  // The first movie you mark adds "I have it" to your saved services. Only
+  // that row is taken from the save, so an unsaved edit on the settings page
+  // is not replaced by the list the database held a moment ago.
+  useEffect(() => subscribeOwnedServicesSaved((saved) => {
+    const owned = saved.find(isOwnedService);
+    if (!owned) return;
+    setStreamingServicesState((current) =>
+      current.some(isOwnedService) ? current : [...current, owned]
+    );
+  }), []);
 
   useEffect(() => {
     const reloadAfterRestore = (event) => {

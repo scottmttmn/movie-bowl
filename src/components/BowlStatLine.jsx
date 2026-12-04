@@ -7,6 +7,7 @@ import BowlCountGlyph from "./BowlCountGlyph";
 import { countSlips, inBowlWords, isSlipKind } from "../utils/slips";
 import PeopleGlyph from "./PeopleGlyph";
 import DrawMethodMark from "./DrawMethodMark";
+import { describeServicePlace } from "../utils/ownedMovies";
 
 // One quiet sentence under the bowl instead of a row of chips. Each segment is
 // still a readout of what the draw is about to do, so the chip tone vocabulary
@@ -72,7 +73,7 @@ function PoolSegment({ count, service, tone, onOpenFilters }) {
       <BowlCountGlyph kind={kind} className="block h-4 w-4" />
       <span>
         <Count tone={tone}>{count}</Count>
-        {service ? ` on ${service}` : ""}
+        {service ? ` ${describeServicePlace(service)}` : ""}
       </span>
     </span>
   );
@@ -85,7 +86,7 @@ function PoolSegment({ count, service, tone, onOpenFilters }) {
   }
   const titles = count === 1 ? "1 title" : `${count} titles`;
   const label = service
-    ? `Drawing from ${titles} on ${service}. Open draw filters.`
+    ? `Drawing from ${titles} ${describeServicePlace(service)}. Open draw filters.`
     : `Drawing from ${titles}. Open draw filters.`;
   return (
     <Segment as="button" tone={tone} onClick={onOpenFilters} ariaLabel={label}>

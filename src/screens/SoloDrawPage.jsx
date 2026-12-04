@@ -38,6 +38,7 @@ import { matchUserServices } from "../utils/streamingServices";
 import { getAutoStartMode, getAutoStartSurface, resolvePreferredLaunchTarget, resolveRentTarget } from "../utils/webLaunch";
 import { getPosterUrl } from "../utils/getPosterUrl";
 import { getRememberedValueFor, readRememberedReadout, rememberReadout } from "../utils/rememberedReadouts";
+import { useLiveOwnedProviders } from "../hooks/useOwnedMovies";
 
 const SOLO_FILTER_METADATA_FETCHERS = {
   fetchMovieDetails: getTmdbMovieDetails,
@@ -171,12 +172,18 @@ export default function SoloDrawPage() {
   );
   const isTheaterModeEnabled = Boolean(settings.theaterModeEnabled);
   const theaterTrailerCount = clampTheaterTrailerCount(settings.theaterTrailerCount);
+  // The mark can change on the drawn movie's own sheet, after its providers
+  // were fetched.
+  const revealedMovieProviders = useLiveOwnedProviders(
+    revealedMovie?.tmdb_id ?? revealedMovie?.id,
+    revealedMovie?.streamingProviders
+  );
   const revealedMovieMatchingProviders = useMemo(
     () =>
       revealedMovie
-        ? matchUserServices(revealedMovie.streamingProviders || [], streamingServices)
+        ? matchUserServices(revealedMovieProviders, streamingServices)
         : [],
-    [revealedMovie, streamingServices]
+    [revealedMovie, revealedMovieProviders, streamingServices]
   );
   const preferredWebLaunchCandidate = useMemo(() => {
     if (!revealedMovie || !settings.enablePreferredWebLaunch) return null;
@@ -185,11 +192,12 @@ export default function SoloDrawPage() {
     return resolvePreferredLaunchTarget({
       providerLinks,
       userServices: streamingServices,
-      movieProviders: revealedMovie.streamingProviders || [],
+      movieProviders: revealedMovieProviders,
       title: revealedMovie.title || "",
     });
   }, [
     revealedMovie,
+    revealedMovieProviders,
     settings.enablePreferredWebLaunch,
     revealedMovieMatchingProviders,
     providerLinks,
@@ -204,10 +212,10 @@ export default function SoloDrawPage() {
       watchUrl: revealedMovie.streamingWatchUrl,
       canRent: (revealedMovie.streamingAvailability?.rent || []).length > 0,
       userServices: streamingServices,
-      movieProviders: revealedMovie.streamingProviders || [],
+      movieProviders: revealedMovieProviders,
       availabilityStatus: revealedMovie.streamingProviderStatus,
     });
-  }, [revealedMovie, streamingServices, providerLinks, settings.rentFrom]);
+  }, [revealedMovie, revealedMovieProviders, streamingServices, providerLinks, settings.rentFrom]);
 
   const toggleBowl = (bowlId) => {
     setScopeOverride((previous) => {

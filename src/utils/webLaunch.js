@@ -1,4 +1,5 @@
 import { matchUserServices, normalizeServiceName, normalizeStreamingServices } from "./streamingServices.js";
+import { isOwnedService } from "./ownedMovies.js";
 import { RENTAL_STORES, RENT_FROM_OFF, normalizeRentFrom, normalizeRentalStore } from "./rentalStores.js";
 
 const STREAMING_SERVICE_WEB_SEARCH_URLS = {
@@ -29,6 +30,9 @@ export function resolvePreferredWebLaunchCandidate({
 
   for (const serviceName of normalizedUserServices) {
     if (!normalizedProviders.has(serviceName.toLowerCase())) continue;
+    // Ranked above the services that carry it, your own copy is the way to
+    // watch: nothing to hand off to, so no service jumps the queue.
+    if (isOwnedService(serviceName)) return null;
 
     const urlBuilder = STREAMING_SERVICE_WEB_SEARCH_URLS[serviceName];
     if (!urlBuilder) continue;

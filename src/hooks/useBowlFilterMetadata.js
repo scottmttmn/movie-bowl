@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchMovieFilterMetadata } from "../lib/movieFilterMetadata";
 import { fetchStreamingProviders } from "../lib/streamingProviders";
+import { withOwnedMovie } from "../lib/ownedMovies";
 import { supabase } from "../lib/supabase";
 import { getTmdbMovieDetails } from "../lib/tmdbApi";
 import { normalizeMpaaRating } from "../utils/movieRatings";
@@ -207,12 +208,16 @@ export default function useBowlFilterMetadata(
 
   const fetchProviders = useCallback(async (tmdbId) => {
     const metadata = await getCachedMetadata(tmdbId);
-    return metadata || fetchProvidersFallback(tmdbId, { region: "US" });
+    // The daily cache is TMDB's answer alone; your marks go over it here, the
+    // way fetchStreamingProviders lays them over a live lookup.
+    return metadata ? withOwnedMovie(tmdbId, metadata) : fetchProvidersFallback(tmdbId, { region: "US" });
   }, [fetchProvidersFallback, getCachedMetadata]);
 
   const fetchFilterMetadata = useCallback(async (tmdbId) => {
     const metadata = await getCachedMetadata(tmdbId);
-    return metadata || fetchFilterMetadataFallback(tmdbId);
+    // The draw can take providers from this combined read rather than from
+    // fetchProviders, so the marks go over it too.
+    return metadata ? withOwnedMovie(tmdbId, metadata) : fetchFilterMetadataFallback(tmdbId);
   }, [fetchFilterMetadataFallback, getCachedMetadata]);
 
   const currentSnapshot = snapshot.key === loaderKey

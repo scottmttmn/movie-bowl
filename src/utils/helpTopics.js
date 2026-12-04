@@ -182,6 +182,14 @@ export const HELP_TOPICS = [
     label: "Streaming services",
   },
   {
+    id: "i_have_it",
+    ask: "I own a movie on DVD, Blu-ray, Apple TV, Prime Video or another app, or it's free somewhere the app doesn't know; count a movie I already have as watchable; it says not on my services but I have it.",
+    answer: "Open the movie and tap “I have it”. It then counts as one of your services, wherever it's drawn.",
+    to: "/bowl/:bowlId",
+    target: "my-movies",
+    label: "My Movies",
+  },
+  {
     id: "rent",
     ask: "Rent or buy a movie that isn't streaming; the drawn movie isn't on any of my services; which store to rent from; turn off rental buttons.",
     answer: "When none of your services carry the drawn movie, it offers a rental from the store you pick here.",

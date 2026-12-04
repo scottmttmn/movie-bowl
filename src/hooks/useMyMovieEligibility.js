@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getTmdbMovieDetails } from "../lib/tmdbApi";
 import { fetchMovieFilterMetadata } from "../lib/movieFilterMetadata";
 import { fetchStreamingProviders } from "../lib/streamingProviders";
+import { useOwnedMoviesVersion } from "./useOwnedMovies";
 import {
   getLocallyFilteredCandidates,
   isRatingFilterExhaustive,
@@ -84,6 +85,8 @@ export default function useMyMovieEligibility(
   const userStreamingServices = filters?.userStreamingServices || [];
   const needsRatingLookups = !isRatingFilterExhaustive(ratingFilter);
   const needsStreamingLookups = prioritizeByServices && userStreamingServices.length > 0;
+  // A mark puts a movie on one of your services; see useDrawPoolCount.
+  const ownedMoviesVersion = useOwnedMoviesVersion();
   const locallyEligibleMyMovies = useMemo(
     () => getLocallyFilteredCandidates(persistedMyMovies, { genreFilter, runtimeFilter, tagFilter }),
     [persistedMyMovies, genreFilter, runtimeFilter, tagFilter]
@@ -115,6 +118,7 @@ export default function useMyMovieEligibility(
     prioritizeByServices,
     prioritizeByServiceRank,
     userStreamingServices,
+    ownedMovies: needsStreamingLookups ? ownedMoviesVersion : null,
   });
   const eligibilityKey = `${moviesKey}:${myMovieIdsKey}:${filtersKey}`;
   const didRequestLookup = requestedLookupKey === eligibilityKey;

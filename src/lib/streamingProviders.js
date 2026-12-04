@@ -4,6 +4,7 @@ import {
   normalizeTmdbWatchProviders,
 } from "../utils/tmdbWatchProviders";
 import { getTmdbMovieProviders } from "./tmdbApi";
+import { withOwnedMovie } from "./ownedMovies";
 
 const PROVIDER_CACHE_TTL_MS = 10 * 60 * 1000;
 const providersCache = new Map();
@@ -31,7 +32,15 @@ export function primeStreamingProvidersCache(tmdbId, providerData, options = {})
   return value;
 }
 
+// What TMDB says, with "I have it" added for a movie you have marked. The
+// cache holds TMDB's answer alone, so a mark made or taken off counts on the
+// very next read.
 export async function fetchStreamingProviders(tmdbId, options = {}) {
+  const providerData = await fetchTmdbStreamingProviders(tmdbId, options);
+  return tmdbId ? withOwnedMovie(tmdbId, providerData) : providerData;
+}
+
+async function fetchTmdbStreamingProviders(tmdbId, options = {}) {
   const region = String(options.region || "US").toUpperCase();
   const bypassCache = Boolean(options.bypassCache);
 
