@@ -319,7 +319,7 @@ Tables the app touches: `profiles`, `bowls`, `bowl_members`, `bowl_movies`,
 `title_departures`, `title_departure_usage` (the last two are server-only),
 `watch_history_share_links` (sealed; its functions only), `user_movie_ratings`
 (read your own; written through `set_my_movie_rating`), `user_owned_movies`
-(read your own; written through `set_my_movie_owned`). `bowl_movie_queue` is legacy and is not written to.
+(read your own; written through `set_my_movie_owned`). `bowl_movie_queue` is legacy: sealed, never written to, and nothing promotes from it.
 
 The interface says **home bowl**; the database says **default**, and likewise
 a **favorite** is a pin underneath. That drift is
