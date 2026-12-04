@@ -293,6 +293,21 @@ describe("UserSettings", () => {
     expect(mocks.navigate).toHaveBeenCalledWith(-1);
   });
 
+  it("offers I have it beside the services, so removing it can be undone", () => {
+    renderSettings();
+
+    fireEvent.change(screen.getByPlaceholderText("Search services..."), {
+      target: { value: "have" },
+    });
+    fireEvent.click(screen.getByLabelText("I have it"));
+    expect(mocks.hook.toggleService).toHaveBeenCalledWith("I have it");
+
+    fireEvent.click(screen.getByRole("button", { name: /select all/i }));
+    expect(mocks.hook.setStreamingServices).toHaveBeenCalledWith(
+      expect.arrayContaining(["Netflix", "I have it"])
+    );
+  });
+
   it("reorders the watch order from the grip and saves the new order", () => {
     mocks.hook.streamingServices = ["Netflix", "Hulu", "Disney+", "Max"];
     renderSettings();
