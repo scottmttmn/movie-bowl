@@ -19,6 +19,7 @@ export const MOVIE_OF_THE_NIGHT_SERVICE_IDS = {
   tubi: "Tubi",
   plutotv: "Pluto TV",
   roku: "The Roku Channel",
+  kanopy: "Kanopy",
 };
 
 const supportedServices = new Set(Object.values(MOVIE_OF_THE_NIGHT_SERVICE_IDS));

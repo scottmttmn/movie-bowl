@@ -57,10 +57,21 @@ describe("Movie of the Night departures", () => {
     ).toEqual([{ service: "Pluto TV", expiresOn: "2026-10-20T12:00:00.000Z" }]);
     for (const service of [
       { id: "pluto", name: "Pluto TV" },
-      { id: "kanopy", name: "Kanopy" },
       { id: "showtime", name: "Showtime" },
     ]) {
       expect(normalizeTitleDepartures(show([option({ service })]), 77, now)).toEqual([]);
+    }
+  });
+
+  it("counts Kanopy, under the vendor's kanopy ID, as the app's Kanopy", () => {
+    for (const type of ["subscription", "free"]) {
+      expect(
+        normalizeTitleDepartures(
+          show([option({ service: { id: "kanopy", name: "Kanopy" }, type })]),
+          77,
+          now,
+        ),
+      ).toEqual([{ service: "Kanopy", expiresOn: "2026-10-20T12:00:00.000Z" }]);
     }
   });
 
