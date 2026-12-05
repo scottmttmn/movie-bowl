@@ -279,6 +279,7 @@ describe("api/tmdb/search suggest action", () => {
     });
 
     it("returns the titles the model named and the movies TMDB found for its terms", async () => {
+      const consoleInfo = vi.spyOn(console, "info").mockImplementation(() => {});
       vi.stubEnv("GROQ_API_KEY", "key");
       vi.stubGlobal("fetch", vi.fn(async () => ({
         ok: true,
@@ -301,9 +302,12 @@ describe("api/tmdb/search suggest action", () => {
         // Whoever it named is offered as a person, the way a typed name is.
         people: [{ id: 1892, name: "Matt Damon", profilePath: "/damon.jpg", knownForDepartment: "Acting", knownFor: ["The Martian"] }],
       });
+      expect(consoleInfo).toHaveBeenCalledWith("[api/tmdb/search] described as", expect.anything());
+      consoleInfo.mockRestore();
     });
 
     it("offers the person even when their movies find nothing else", async () => {
+      const consoleInfo = vi.spyOn(console, "info").mockImplementation(() => {});
       vi.stubEnv("GROQ_API_KEY", "key");
       vi.stubGlobal("fetch", vi.fn(async () => ({
         ok: true,
@@ -318,6 +322,8 @@ describe("api/tmdb/search suggest action", () => {
       expect(res.body.status).toBe("ok");
       expect(res.body.people.map((person) => person.name)).toEqual(["Cillian Murphy"]);
       expect(res.body.results).toEqual([]);
+      expect(consoleInfo).toHaveBeenCalledWith("[api/tmdb/search] described as", expect.anything());
+      consoleInfo.mockRestore();
     });
 
     it("no longer searches terms sent back from the client", async () => {

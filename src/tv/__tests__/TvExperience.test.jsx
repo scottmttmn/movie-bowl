@@ -106,6 +106,12 @@ vi.mock("../../hooks/useBowlPeople", () => ({
   ),
 }));
 
+// The live channel has its own suite (TvLiveDraw); here it would open a real
+// Realtime socket to the placeholder project and log a transport failure.
+vi.mock("../../hooks/useBowlLiveDraw", () => ({
+  default: () => ({ televisionPresent: false, announceDraw: () => {} }),
+}));
+
 vi.mock("../../lib/streamingProviders", () => ({
   fetchStreamingProviders: (...args) => mocks.fetchStreamingProviders(...args),
 }));

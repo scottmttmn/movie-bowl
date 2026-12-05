@@ -454,6 +454,7 @@ describe("MyBowlsScreen", () => {
   });
 
   it("keeps the name and shows a single error in the first-run card when creation fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.state.initialAuthenticated = true;
     mocks.state.createBowlError = { message: "Could not create bowl" };
     renderMyBowls();
@@ -466,6 +467,8 @@ describe("MyBowlsScreen", () => {
     expect(input).toHaveValue("Weekend Bowl");
     expect(mocks.state.navigate).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Create bowl" })).toBeEnabled();
+    expect(consoleError).toHaveBeenCalledWith("Failed to create bowl", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("shows first run without waiting for streaming preferences", async () => {
@@ -569,6 +572,7 @@ describe("MyBowlsScreen", () => {
   });
 
   it("keeps showing the bowls it already had when a refresh fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.state.initialAuthenticated = true;
     mocks.state.rpcRows = [
       { id: "bowl-1", name: "Friday Bowl", remaining_count: 3, member_count: 2, owner_id: "u1" },
@@ -587,9 +591,12 @@ describe("MyBowlsScreen", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/could not load your bowls/i));
     expect(screen.getByText("Friday Bowl")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
+    expect(consoleError).toHaveBeenCalledWith("[useUserBowls] Failed to load bowls", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("shows an error and a retry when there is no trustworthy list at all", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.state.initialAuthenticated = true;
     mocks.state.bowlContextError = { message: "network" };
 
@@ -599,6 +606,8 @@ describe("MyBowlsScreen", () => {
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
     // Not onboarding: we do not know that this account has no bowls.
     expect(screen.queryByPlaceholderText("Name your bowl")).not.toBeInTheDocument();
+    expect(consoleError).toHaveBeenCalledWith("[useUserBowls] Failed to load bowls", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("marks the home bowl in the directory without offering to move it", async () => {

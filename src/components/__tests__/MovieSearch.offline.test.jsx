@@ -34,6 +34,7 @@ function searchFor(term) {
 
 describe("MovieSearch when the connection is down", () => {
   it("does not blame the movie service for the user's connection", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
     mocks.searchTmdbMovies.mockRejectedValue(new TypeError("Failed to fetch"));
 
@@ -42,9 +43,12 @@ describe("MovieSearch when the connection is down", () => {
     await waitFor(() => {
       expect(screen.getByText(OFFLINE_MESSAGE)).toBeInTheDocument();
     });
+    expect(consoleError).toHaveBeenCalledWith("Failed to fetch movies", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("still reports a genuine service outage as a service outage", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
     mocks.searchTmdbMovies.mockRejectedValue(new Error("Request failed with 503"));
 
@@ -55,5 +59,7 @@ describe("MovieSearch when the connection is down", () => {
         screen.getByText("Movie service is unavailable right now. Please try again.")
       ).toBeInTheDocument();
     });
+    expect(consoleError).toHaveBeenCalledWith("Failed to fetch movies", expect.anything());
+    consoleError.mockRestore();
   });
 });

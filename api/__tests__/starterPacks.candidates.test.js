@@ -160,6 +160,7 @@ describe("starter pack people", () => {
   });
 
   it("leaves one failed person without a photo, and asks again next time", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.tmdbFetch.mockImplementation(people({ "Tom Hanks": () => { throw new Error("TMDB down"); } }));
     const res = createRes();
     await starterPackPeople(signedInGet, res);
@@ -170,6 +171,8 @@ describe("starter pack people", () => {
     mocks.tmdbFetch.mockClear();
     await starterPackPeople(signedInGet, createRes());
     expect(mocks.tmdbFetch).toHaveBeenCalledTimes(9);
+    expect(consoleError).toHaveBeenCalledWith("[api/starter-packs/people] Failed to look up Tom Hanks", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("gives no photo when the person cannot be told apart", async () => {

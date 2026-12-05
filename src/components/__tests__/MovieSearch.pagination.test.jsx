@@ -79,6 +79,7 @@ describe("MovieSearch pagination and identity", () => {
   });
 
   it("keeps current results and offers retry context when a later page fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.searchTmdbMovies
       .mockResolvedValueOnce({
         page: 1,
@@ -101,6 +102,8 @@ describe("MovieSearch pagination and identity", () => {
     );
     expect(screen.getByText("Movie A")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: /load more movies/i })).toBeEnabled());
+    expect(consoleError).toHaveBeenCalledWith("Failed to fetch movies", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("does not call an unchecked or failed provider lookup empty", async () => {

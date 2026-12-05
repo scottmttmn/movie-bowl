@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => {
       getSession: vi.fn(async () => ({ data: { session: null }, error: null })),
     },
     rpc: vi.fn(async (name, params) => {
+      // Accepting refreshes the account's bowls; an empty account answers it.
+      if (name === "get_my_bowl_context") return { data: { bowls: [], default_bowl_id: null }, error: null };
       if (name !== "accept_bowl_invite") return { data: null, error: null };
       state.acceptedTokens.push(params?.p_token);
       return state.acceptResult;
@@ -140,10 +142,13 @@ describe("App accept invite route", () => {
       error: { code: "P0001", message: "This invite is no longer available." },
     };
     window.history.pushState({}, "", "/accept-invite/token-123");
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(<App />);
 
     await screen.findByText("This invite is no longer available.");
     expect(screen.queryByText("Bowl Dashboard Screen")).not.toBeInTheDocument();
+    expect(consoleError).toHaveBeenCalledWith("[bowlInvites] Failed to accept invite", mocks.state.acceptResult.error);
+    consoleError.mockRestore();
   });
 });

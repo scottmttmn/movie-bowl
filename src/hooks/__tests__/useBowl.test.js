@@ -50,6 +50,16 @@ const mocks = vi.hoisted(() => ({
       return mocks.rpcResponses.shift() || { data: null, error: null };
     }),
     from: vi.fn((table) => {
+      // Draws read your "I have it" marks through the shared owned-movies
+      // store; this suite marks nothing, so that read finds no rows.
+      if (table === "user_owned_movies") {
+        const owned = {
+          select: vi.fn(() => owned),
+          order: vi.fn(() => owned),
+          range: vi.fn(async () => ({ data: [], error: null })),
+        };
+        return owned;
+      }
       if (table !== "bowl_movies" && table !== "bowl_draw_events") {
         throw new Error(`Unexpected table: ${table}`);
       }
@@ -807,6 +817,7 @@ describe("useBowl handleDraw integration", () => {
   });
 
   it("explains when the rotation database migration is missing", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const movie = { id: "m1", tmdb_id: 101, title: "Movie A", added_by: "user-1" };
     mocks.remainingQueue.push([movie]);
     mocks.watchedQueue.push([]);
@@ -830,6 +841,8 @@ describe("useBowl handleDraw integration", () => {
 
     expect(drawn).toBeNull();
     expect(result.current.errorMessage).toMatch(/latest database migration/i);
+    expect(consoleError).toHaveBeenCalledWith("[useBowl] Failed to draw movie by rotation", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("enriches current and historical contributors without profile joins", async () => {
@@ -1055,6 +1068,7 @@ describe("useBowl handleDraw integration", () => {
       "This movie is no longer available to favorite.",
     ],
   ])("returns a mapped pin failure without throwing", async (rpcError, expectedMessage) => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const movie = {
       id: "m1",
       bowl_id: "bowl-1",
@@ -1081,6 +1095,8 @@ describe("useBowl handleDraw integration", () => {
       message: expectedMessage,
     });
     expect(result.current.bowl.remaining[0].is_pinned).toBe(false);
+    expect(consoleError).toHaveBeenCalledWith("[useBowl] Failed to update pinned movie", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("retries custom add with synthetic tmdb id when null tmdb_id is rejected", async () => {
@@ -1771,6 +1787,7 @@ describe("useBowl handleDraw integration", () => {
   });
 
   it("shows a friendly message when draw is blocked by RLS", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const movie = { id: "m1", tmdb_id: 101, title: "Movie A" };
     mocks.remainingQueue.push([movie]);
     mocks.watchedQueue.push([]);
@@ -1794,9 +1811,12 @@ describe("useBowl handleDraw integration", () => {
 
     expect(drawn).toBeNull();
     expect(result.current.errorMessage).toMatch(/don't have permission to draw/i);
+    expect(consoleError).toHaveBeenCalledWith("[useBowl] Failed to draw movie", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("shows a retry message when drawing fails unexpectedly", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const movie = { id: "m1", tmdb_id: 101, title: "Movie A" };
     mocks.remainingQueue.push([movie]);
     mocks.watchedQueue.push([]);
@@ -1820,9 +1840,12 @@ describe("useBowl handleDraw integration", () => {
 
     expect(drawn).toBeNull();
     expect(result.current.errorMessage).toMatch(/could not draw a movie.*try again/i);
+    expect(consoleError).toHaveBeenCalledWith("[useBowl] Failed to draw movie", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("shows a retry message when the draw request throws", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const movie = { id: "m1", tmdb_id: 101, title: "Movie A" };
     mocks.remainingQueue.push([movie]);
     mocks.watchedQueue.push([]);
@@ -1843,6 +1866,8 @@ describe("useBowl handleDraw integration", () => {
 
     expect(drawn).toBeNull();
     expect(result.current.errorMessage).toMatch(/could not draw a movie.*try again/i);
+    expect(consoleError).toHaveBeenCalledWith("[useBowl] Unexpected error drawing movie", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("draw blocks with message when runtime filter has no matches", async () => {

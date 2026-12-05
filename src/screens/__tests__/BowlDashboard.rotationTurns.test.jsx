@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => {
       const query = {
         select: vi.fn(() => query),
         eq: vi.fn(() => query),
+        range: vi.fn(() => query),
         is: vi.fn(() => query),
         order: vi.fn(() => query),
         maybeSingle: vi.fn(async () => ({ data: { user_id: state.authUserId }, error: null })),
