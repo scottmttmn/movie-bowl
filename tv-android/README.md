@@ -133,9 +133,10 @@ the release process; never add them or the keystore to Git. With all four values
 present, run `./gradlew bundleRelease`. Android Studio's **Build > Generate
 Signed App Bundle or APK** wizard uses the same upload key as a fallback.
 
-The current Play update-test candidate is version `0.1.1` (`versionCode 2`). It
-includes the newer native shell behavior while preserving the same package name
-and production URL.
+The current Play update-test candidate is version `0.1.2` (`versionCode 3`). It
+adds Kanopy (`com.kanopy.tvapp`) to the apps the shell hands links to, and opens
+an installed app by name when it refuses the title link itself, as Kanopy's
+does: the viewer lands on the app's home screen rather than an error.
 
 ## First QA pass
 

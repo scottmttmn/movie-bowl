@@ -325,11 +325,28 @@ public final class MainActivity extends Activity {
         try {
             startActivity(intent);
         } catch (ActivityNotFoundException error) {
-            notifyProviderLaunchError(
-                getProviderName(uri) + " could not be opened on this TV."
-            );
+            // Some installed apps, Kanopy among them, take no web links at
+            // all. Opening the app itself still beats sending the viewer
+            // back to the home screen to find it.
+            if (providerPackage == null || !launchInstalledApp(providerPackage)) {
+                notifyProviderLaunchError(
+                    getProviderName(uri) + " could not be opened on this TV."
+                );
+            }
         }
         return true;
+    }
+
+    private boolean launchInstalledApp(String packageName) {
+        Intent launch = getPackageManager().getLeanbackLaunchIntentForPackage(packageName);
+        if (launch == null) launch = getPackageManager().getLaunchIntentForPackage(packageName);
+        if (launch == null) return false;
+        try {
+            startActivity(launch);
+            return true;
+        } catch (ActivityNotFoundException error) {
+            return false;
+        }
     }
 
     private boolean hasUsableExternalHandler(Intent intent) {
@@ -380,6 +397,7 @@ public final class MainActivity extends Activity {
         if (host.contains("tv.apple.com")) return "Apple TV+";
         if (host.contains("paramountplus.com")) return "Paramount+";
         if (host.contains("peacocktv.com")) return "Peacock";
+        if (host.contains("kanopy.com")) return "Kanopy";
         return "That streaming app";
     }
 
@@ -395,6 +413,7 @@ public final class MainActivity extends Activity {
         if (host.contains("tv.apple.com")) return "com.apple.atve.androidtv.appletv";
         if (host.contains("paramountplus.com")) return "com.cbs.ott";
         if (host.contains("peacocktv.com")) return "com.peacocktv.peacockandroid";
+        if (host.contains("kanopy.com")) return "com.kanopy.tvapp";
         return null;
     }
 
