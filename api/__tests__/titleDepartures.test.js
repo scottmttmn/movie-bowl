@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchTitleDepartures, normalizeTitleDepartures } from "../_lib/titleDepartures.js";
+import {
+  fetchTitleDepartures,
+  normalizeTitleDepartures,
+  normalizeTitleLinks,
+} from "../_lib/titleDepartures.js";
 
 const now = Date.parse("2026-10-19T12:00:00Z");
 const expiresOn = Math.floor(now / 1000) + 86400;
@@ -114,8 +118,47 @@ describe("Movie of the Night departures", () => {
       }),
     );
     fetcher.mockResolvedValue({ ok: false, status: 404 });
-    expect(await fetchTitleDepartures(77)).toEqual([]);
+    expect(await fetchTitleDepartures(77)).toEqual({ departures: [], links: [] });
     fetcher.mockResolvedValue({ ok: false, status: 429 });
     await expect(fetchTitleDepartures(77)).rejects.toThrow("Departure lookup failed");
+  });
+});
+
+describe("Movie of the Night title links", () => {
+  const kanopy = (extra = {}) => option({
+    service: { id: "kanopy", name: "Kanopy" },
+    type: "free",
+    expiresSoon: false,
+    expiresOn: undefined,
+    link: "https://www.kanopy.com/en/product/14679745",
+    ...extra,
+  });
+  it("keeps one https title link per included service, as the watch button reads them", () => {
+    expect(normalizeTitleLinks(show([
+      kanopy(),
+      kanopy({ link: "https://www.kanopy.com/en/product/other" }),
+      option({ link: "https://www.netflix.com/title/77" }),
+    ]))).toEqual([
+      { service: "Kanopy", type: "free", webUrl: "https://www.kanopy.com/en/product/14679745" },
+      { service: "Netflix", type: "sub", webUrl: "https://www.netflix.com/title/77" },
+    ]);
+  });
+  it("drops add-ons, rentals, unknown services and unsafe links", () => {
+    expect(normalizeTitleLinks(show([
+      kanopy({ addon: { id: "x" } }),
+      kanopy({ type: "rent" }),
+      kanopy({ service: { id: "hoopla", name: "Hoopla" } }),
+      kanopy({ link: "javascript:alert(1)" }),
+      kanopy({ link: "http://www.kanopy.com/en/product/1" }),
+    ]))).toEqual([]);
+    expect(normalizeTitleLinks({})).toEqual([]);
+  });
+  it("returns both from one request", async () => {
+    vi.stubEnv("MOVIE_OF_THE_NIGHT_API_KEY", "test-private-key");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => show([kanopy()]) }));
+    expect(await fetchTitleDepartures(77)).toEqual({
+      departures: [],
+      links: [{ service: "Kanopy", type: "free", webUrl: "https://www.kanopy.com/en/product/14679745" }],
+    });
   });
 });

@@ -168,7 +168,8 @@ export default function SoloDrawPage() {
   const providerMovie = revealedMovie || result;
   const { providerLinks, startLookup: startProviderLookup } = useDrawProviderLinks(
     providerBowlId,
-    providerMovie
+    providerMovie,
+    streamingServices
   );
   const isTheaterModeEnabled = Boolean(settings.theaterModeEnabled);
   const theaterTrailerCount = clampTheaterTrailerCount(settings.theaterTrailerCount);

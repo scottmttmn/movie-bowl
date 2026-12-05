@@ -262,7 +262,8 @@ export default function TvSoloDrawScreen({ userId }) {
   const providerBowlId = providerMovie?.bowl_id || null;
   const { providerLinks, startLookup: startProviderLookup } = useDrawProviderLinks(
     providerBowlId,
-    providerMovie
+    providerMovie,
+    streamingServices
   );
   const preferredWebLaunchCandidate = useMemo(() => {
     if (!drawnMovie) return null;

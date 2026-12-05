@@ -688,8 +688,9 @@ then a generic 500. They run in Node and are excluded from coverage; they are
 - `api/title-departures/lookup` (through `movie-cache`) is authenticated and
   reads saved services on the server. A fresh cache entry is answered from
   those alone, without TMDB; search and unsaved details read only that. A
-  miss checks bowl membership and the active title through the service-only
-  `can_fetch_title_departure` before it asks TMDB for current availability,
+  miss checks bowl membership and the title through the service-only
+  `can_fetch_title_departure` (any slip of the bowl, drawn ones included, or a
+  solo draw's kept copy) before it asks TMDB for current availability,
   and a new Movie of the Night request also needs a supported US base service
   and the same access again inside `begin_title_departure_fetch`, which
   reserves the quota. Positive
@@ -700,6 +701,10 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   sharing one key must keep their combined budgets within its allowance.
   Failures stay quiet in the UI and log only stage, database code, and HTTP
   status under `[api/title-departures/lookup]`, never raw errors or credentials.
+  The same response keeps each included service's title link (`links`, the
+  viewer's services only). `useDrawProviderLinks` appends them after
+  Watchmode's, which is the only way a drawn movie's watch button reaches
+  Kanopy: Watchmode does not track it, and Kanopy's search pages take no query.
 - `api/cron/refresh-filter-metadata` maintains the private daily certification
   and provider cache. It requires `CRON_SECRET`, uses the service role, and must
   remain compatible with Vercel Hobby's once-daily schedule and 60-second cap.

@@ -510,7 +510,8 @@ export default function TvTonightScreen({ userId }) {
   // provider-link lookup.
   const { providerLinks, startLookup: startProviderLookup } = useDrawProviderLinks(
     bowlId,
-    drawnMovie
+    drawnMovie,
+    streamingServices
   );
   const [showTrailer, setShowTrailer] = useState(false);
   const [pendingReturn, setPendingReturn] = useState(null);

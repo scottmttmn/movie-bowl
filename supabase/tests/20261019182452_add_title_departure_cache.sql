@@ -92,8 +92,10 @@ select is((select count(*)::integer from title_departure_usage where usage_day <
 
 update public.bowl_movies set drawn_at = now() where tmdb_id = 78;
 set local role service_role;
-select throws_ok($$select begin_title_departure_fetch(78, '00000000-0000-4000-8000-000000000080', '00000000-0000-4000-8000-000000000081', 900)$$,
-  '42501', 'Departure lookup not allowed', 'a drawn title cannot reserve another request even with cached data');
+-- Drawn slips stay eligible since 20261205120000: the drawn movie's watch
+-- button reads its link from this lookup. A cached answer is still shared.
+select is(begin_title_departure_fetch(78, '00000000-0000-4000-8000-000000000080', '00000000-0000-4000-8000-000000000081', 900)->>'should_fetch',
+  'false', 'a drawn title reads the cached answer without another request');
 reset role;
 
 select * from finish();
