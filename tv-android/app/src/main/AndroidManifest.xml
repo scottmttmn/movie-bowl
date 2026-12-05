@@ -19,6 +19,7 @@
         <package android:name="com.apple.atve.androidtv.appletv" />
         <package android:name="com.cbs.ott" />
         <package android:name="com.peacocktv.peacockandroid" />
+        <package android:name="com.kanopy.tvapp" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
