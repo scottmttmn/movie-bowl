@@ -197,6 +197,7 @@ describe("ownedMovies", () => {
   });
 
   it("leaves the next account alone when a save from the last one fails late", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     await loadOwnedMovies();
     let rejectSave;
     supabaseMock.rpc.mockImplementationOnce(() => new Promise((resolve) => {
@@ -218,6 +219,8 @@ describe("ownedMovies", () => {
     stop();
     expect(isMovieOwned(1793)).toBe(false);
     expect(isMovieOwned(655)).toBe(true);
+    expect(consoleError).toHaveBeenCalledWith("[ownedMovies] Failed to save a marked movie", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("keeps the first read when the first auth event only names the same account", async () => {
@@ -275,6 +278,7 @@ describe("ownedMovies", () => {
   });
 
   it("keeps a mark still saving when a retried read lands first", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     state.readError = new Error("offline");
     state.rows = [];
 
@@ -293,5 +297,7 @@ describe("ownedMovies", () => {
     finishSave();
     expect((await saving).ok).toBe(true);
     expect(isMovieOwned(655)).toBe(true);
+    expect(consoleError).toHaveBeenCalledWith("[ownedMovies] Failed to load your marked movies", expect.anything());
+    consoleError.mockRestore();
   });
 });

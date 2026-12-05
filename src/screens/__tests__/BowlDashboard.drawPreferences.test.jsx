@@ -46,10 +46,16 @@ const mocks = vi.hoisted(() => {
         error: null,
       })),
     },
+    // The page's shared readers (people, ratings) call RPCs this suite does not
+    // script; an empty answer keeps them quiet instead of logging a TypeError.
+    rpc: vi.fn(async () => ({ data: [], error: null })),
     from: vi.fn((table) => {
       const query = {
         select: vi.fn(() => query),
         eq: vi.fn(() => query),
+        is: vi.fn(() => query),
+        order: vi.fn(() => query),
+        range: vi.fn(() => query),
         maybeSingle: vi.fn(async () => ({ data: { user_id: state.authUserId }, error: null })),
         single: vi.fn(async () => {
           if (table === "bowls") return { data: state.bowlRow, error: null };
@@ -114,6 +120,18 @@ vi.mock("../../lib/streamingProviders", () => ({
     fetchedAt: null,
   })),
 }));
+
+// The drawn movie's detail enrichment and rating lookups would otherwise reach
+// the real /api/tmdb fetch, which jsdom fails as an offline error on every
+// draw. None of these tests are about TMDB details.
+vi.mock("../../lib/tmdbApi", async () => {
+  const actual = await vi.importActual("../../lib/tmdbApi");
+  return {
+    ...actual,
+    getTmdbMovieDetails: vi.fn(async () => ({})),
+    getTmdbMovieFilterMetadata: vi.fn(async () => ({})),
+  };
+});
 
 vi.mock("../../hooks/useDrawProviderLinks", () => ({
   default: () => ({ providerLinks: mocks.state.providerLinks, startLookup: vi.fn() }),

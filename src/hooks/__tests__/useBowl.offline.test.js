@@ -135,15 +135,19 @@ describe("useBowl while offline", () => {
   });
 
   it("blames the connection, not the bowl, when a load fails offline", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     setOnLine(false);
     mocks.remainingResult = { data: null, error: new TypeError("Failed to fetch") };
 
     const { result } = await renderLoadedBowl();
 
     expect(result.current.errorMessage).toBe(OFFLINE_MESSAGE);
+    expect(consoleError).toHaveBeenCalledWith("[useBowl] Failed to load remaining movies", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("keeps its own copy when a load fails for a non-network reason", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.remainingResult = {
       data: null,
       error: { code: "42501", message: "permission denied" },
@@ -152,9 +156,12 @@ describe("useBowl while offline", () => {
     const { result } = await renderLoadedBowl();
 
     expect(result.current.errorMessage).toBe("Failed to load remaining movies.");
+    expect(consoleError).toHaveBeenCalledWith("[useBowl] Failed to load remaining movies", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("retries the failed load once the connection returns", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     setOnLine(false);
     mocks.remainingResult = { data: null, error: new TypeError("Failed to fetch") };
 
@@ -169,6 +176,8 @@ describe("useBowl while offline", () => {
 
     await waitFor(() => expect(result.current.bowl.remaining).toHaveLength(1));
     expect(result.current.errorMessage).toBeNull();
+    expect(consoleError).toHaveBeenCalledWith("[useBowl] Failed to load remaining movies", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("does not retry a load that succeeded before the connection blipped", async () => {

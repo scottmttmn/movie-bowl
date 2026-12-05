@@ -122,6 +122,7 @@ describe("installStarterPack", () => {
   });
 
   it("shows the database's refusal, and hides an unexpected error behind the fallback", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const refused = harness({ rpc: { data: null, error: { code: "P0001", message: "This bowl already has a starter pack. Remove it before adding another." } } });
     await expect(installStarterPack({
       bowlId: "bowl-1", slug: "nolan-2000s", client: refused.client, fetchCandidates: async () => candidates,
@@ -135,6 +136,8 @@ describe("installStarterPack", () => {
       offline: broken.offline, publish: broken.publish,
     })).resolves.toEqual({ ok: false, message: "Could not add the starter pack. Please try again." });
     expect(broken.publish).not.toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith("[starterPacks] Failed to install a starter pack", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("refuses an unknown pack and an offline device before any request", async () => {
@@ -188,9 +191,12 @@ describe("removeStarterPack", () => {
   });
 
   it("passes a permission refusal through", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const h = harness({ rpc: { data: null, error: { code: "42501", message: "Only the bowl owner can remove a starter pack." } } });
     await expect(removeStarterPack({ bowlId: "bowl-1", client: h.client, offline: h.offline, publish: h.publish }))
       .resolves.toEqual({ ok: false, message: "Only the bowl owner can remove a starter pack." });
+    expect(consoleError).toHaveBeenCalledWith("[starterPacks] Failed to remove a starter pack", expect.anything());
+    consoleError.mockRestore();
   });
 });
 
@@ -209,12 +215,15 @@ describe("fetchStarterPackPeople", () => {
   });
 
   it("resolves to no photos when the route fails, and asks again next time", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     clearStarterPackPeopleCache();
     const h = harness();
     const fetchImpl = vi.fn(async () => ({ ok: false, status: 502, json: async () => ({}) }));
     await expect(fetchStarterPackPeople({ client: h.client, fetchImpl })).resolves.toEqual({});
     await fetchStarterPackPeople({ client: h.client, fetchImpl });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(consoleError).toHaveBeenCalledWith("[starterPacks] Failed to load starter pack photos", expect.anything());
+    consoleError.mockRestore();
   });
 });
 

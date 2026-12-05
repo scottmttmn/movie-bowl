@@ -1,5 +1,4 @@
-import { render, screen } from "@testing-library/react";
-import { act } from "react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import RouteProgressBar from "../RouteProgressBar";
 import { resetRouteLoading, trackRouteLoad } from "../../utils/routeLoading";

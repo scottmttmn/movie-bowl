@@ -24,6 +24,7 @@ function renderCreateBowl({ ownedBowlCount = 0, result } = {}) {
 
 describe("useCreateBowl", () => {
   it("resends the same bowl id after an unknown outcome, even across reopening", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const unknown = {
       ok: false,
       code: "outcome_unknown",
@@ -70,6 +71,8 @@ describe("useCreateBowl", () => {
     const ids = service.create.mock.calls.map(([input]) => input.bowlId);
     // Unknown, then thrown: both keep the id. The success releases it.
     expect(ids).toEqual(["id-1", "id-1", "id-1", "id-2"]);
+    expect(consoleError).toHaveBeenCalledWith("[useCreateBowl] Unexpected creation failure", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("refuses to open at the owned-bowl limit", () => {

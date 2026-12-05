@@ -1155,6 +1155,7 @@ describe("BowlSettings integration", () => {
   });
 
   it("keeps draw access unchanged when atomic saving fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.state.bowl = {
       id: "bowl-1",
       name: "Bowl 1",
@@ -1179,6 +1180,12 @@ describe("BowlSettings integration", () => {
     expect(mocks.state.drawPermissions).toEqual([
       { bowl_id: "bowl-1", user_id: "member-1" },
     ]);
+    expect(consoleError).toHaveBeenCalledWith("[BowlSettings] Failed to save draw access", expect.anything());
+    // Leaving the page flushes the unsaved change once more, which fails the
+    // same way; unmount here so that retry is logged while the spy listens.
+    cleanup();
+    await act(async () => {});
+    consoleError.mockRestore();
   });
 
   it("shows the draw method control for owner and defaults to person-first", async () => {
@@ -1254,6 +1261,7 @@ describe("BowlSettings integration", () => {
   });
 
   it("keeps the draw method unchanged when saving fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.state.errors.saveDrawMethod = { message: "database unavailable" };
 
     renderSettings();
@@ -1268,6 +1276,12 @@ describe("BowlSettings integration", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(/failed to update the draw method\./i);
     expect(mocks.state.bowl.draw_method).toBeUndefined();
+    expect(consoleError).toHaveBeenCalledWith("[BowlSettings] Failed to save draw method", expect.anything());
+    // Leaving the page flushes the unsaved change once more, which fails the
+    // same way; unmount here so that retry is logged while the spy listens.
+    cleanup();
+    await act(async () => {});
+    consoleError.mockRestore();
   });
 
   it("shows rotation to a non-owner as read-only", async () => {
@@ -1396,6 +1410,7 @@ describe("BowlSettings integration", () => {
   });
 
   it("keeps the bowl intact when atomic deletion fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.state.errors.deleteOwnedBowl = { message: "database unavailable" };
     const membersBefore = [...mocks.state.members];
     const invitesBefore = [...mocks.state.invites];
@@ -1417,6 +1432,8 @@ describe("BowlSettings integration", () => {
     expect(mocks.state.navigate).not.toHaveBeenCalled();
     expect(mocks.state.members).toEqual(membersBefore);
     expect(mocks.state.invites).toEqual(invitesBefore);
+    expect(consoleError).toHaveBeenCalledWith("[BowlSettings] Failed to delete bowl", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("summarizes drawing, people, and add links in the header nav", async () => {

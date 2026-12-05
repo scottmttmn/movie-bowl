@@ -10,14 +10,6 @@ const mocks = vi.hoisted(() => {
     rpcCalls: [],
   };
 
-  function createThenable(result) {
-    return {
-      then(resolve, reject) {
-        return Promise.resolve(result).then(resolve, reject);
-      },
-    };
-  }
-
   function createFilterQuery(result) {
     const query = {
       select: vi.fn(() => query),
@@ -62,7 +54,8 @@ const mocks = vi.hoisted(() => {
           return createFilterQuery({ data: [], error: null });
         }
 
-        return createThenable({ data: [], error: null });
+        // Anything else the page reads, such as your ratings, finds nothing.
+        return createFilterQuery({ data: [], error: null });
       }),
       rpc: vi.fn(async (name, params) => {
         state.rpcCalls.push({ name, params });
@@ -378,6 +371,7 @@ describe("WatchListPage", () => {
   });
 
   it("never mistakes a failed link lookup for having no link", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.supabase.rpc.mockImplementationOnce(async () => ({ data: null, error: { message: "offline" } }));
     mocks.state.shareLink = { token: "live-token", include_comments: true };
 
@@ -398,6 +392,8 @@ describe("WatchListPage", () => {
     );
     expect(screen.getByRole("switch", { name: "Show my comments" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("button", { name: "Share watch history (link on)" })).toBeInTheDocument();
+    expect(consoleError).toHaveBeenCalledWith("[watchHistoryShare] Failed to load your link", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("offers to make a link when there is none", async () => {
@@ -449,6 +445,7 @@ describe("WatchListPage", () => {
   });
 
   it("reports a failed later page instead of showing part of the history as all of it", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.state.watchedPages = [
       { data: Array.from({ length: HISTORY_PAGE_SIZE }, (_, index) => ({ id: `watch-${index}`, title: `Film ${index}`, watched_on: "2025-03-01" })), error: null },
       { data: null, error: { message: "timeout" } },
@@ -462,6 +459,8 @@ describe("WatchListPage", () => {
 
     expect(await screen.findByText("Failed to load your watch history.")).toBeInTheDocument();
     expect(screen.queryByText("Film 0")).not.toBeInTheDocument();
+    expect(consoleError).toHaveBeenCalledWith("[WatchListPage] Failed to load watch history", expect.anything());
+    consoleError.mockRestore();
   });
 
   it("disables Letterboxd export while the watch list is loading", () => {

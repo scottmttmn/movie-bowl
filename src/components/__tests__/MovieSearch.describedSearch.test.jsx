@@ -150,6 +150,7 @@ describe("MovieSearch described search", () => {
   });
 
   it("stays quiet when the description search itself fails or finds nothing, or nobody is signed in", async () => {
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
     for (const outcome of [() => Promise.reject(new Error("boom")), () => Promise.resolve({ status: "empty" }), () => Promise.resolve({ status: "signed-out" })]) {
       titles({ page: 1, totalPages: 1, totalResults: 1, results: [stray] });
       mocks.describeSearch.mockImplementationOnce(outcome);
@@ -159,5 +160,7 @@ describe("MovieSearch described search", () => {
       expect(screen.queryByText(/Smart search is resting/)).not.toBeInTheDocument();
       cleanup();
     }
+    expect(consoleWarn).toHaveBeenCalledWith("[MovieSearch] Described search failed", expect.anything());
+    consoleWarn.mockRestore();
   });
 });

@@ -243,9 +243,12 @@ describe("StarterPackSection for members and failures", () => {
   });
 
   it("says so when the bowl's pack cannot be read", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.state.error = { message: "boom" };
     render(<StarterPackSection bowlId="bowl-1" isOwner />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load this bowl's starter pack.");
     expect(screen.queryByRole("button", { name: /Pour into the bowl/ })).not.toBeInTheDocument();
+    expect(consoleError).toHaveBeenCalledWith("[starterPacks] Failed to load the bowl's starter pack", expect.anything());
+    consoleError.mockRestore();
   });
 });

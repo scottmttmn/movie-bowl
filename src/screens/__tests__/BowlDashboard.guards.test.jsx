@@ -48,6 +48,9 @@ const mocks = vi.hoisted(() => {
         error: null,
       })),
     },
+    // The page's shared readers (people, ratings) call RPCs this suite does not
+    // script; an empty answer keeps them quiet instead of logging a TypeError.
+    rpc: vi.fn(async () => ({ data: [], error: null })),
     from: vi.fn((table) => {
       let selectedColumns = "";
       const query = {
@@ -56,6 +59,9 @@ const mocks = vi.hoisted(() => {
           return query;
         }),
         eq: vi.fn(() => query),
+        is: vi.fn(() => query),
+        order: vi.fn(() => query),
+        range: vi.fn(() => query),
         maybeSingle: vi.fn(async () => ({ data: { user_id: state.authUserId }, error: null })),
         single: vi.fn(async () => {
           if (table === "bowls") {

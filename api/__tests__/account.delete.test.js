@@ -100,6 +100,7 @@ describe("api/account/delete", () => {
   });
 
   it("does not delete the Auth user when cleanup fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     rpcMock.mockResolvedValue({ data: null, error: { message: "database unavailable" } });
     const res = createRes();
 
@@ -107,5 +108,7 @@ describe("api/account/delete", () => {
 
     expect(res.statusCode).toBe(500);
     expect(deleteUserMock).not.toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith("[api/account/delete] Failed to remove account data", expect.anything());
+    consoleError.mockRestore();
   });
 });
