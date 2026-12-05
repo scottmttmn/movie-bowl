@@ -43,7 +43,14 @@ export default async function handler(req, res) {
   }
   const token = String(req.headers?.authorization || "").match(/^Bearer\s+(\S+)$/i)?.[1];
   if (!token) return res.status(401).json({ error: "Unauthorized" });
-  const empty = () => res.status(200).json({ departures: [] });
+  const empty = () => res.status(200).json({ departures: [], links: [] });
+  // Only the viewer's own services: a link to one they do not have is no use
+  // to the watch button, and says what else carries the title.
+  const ownLinks = (links, services) => {
+    const list = Array.isArray(links) ? links : [];
+    const matches = matchDepartureServices(list.map((link) => link?.service), services);
+    return list.filter((link) => matches.includes(link?.service));
+  };
   try {
     const admin = getSupabaseAdmin();
     const { data: auth, error: authError } = await admin.auth.getUser(token);
@@ -64,7 +71,7 @@ export default async function handler(req, res) {
 
     const { data: cached, error: cacheError } = await admin
       .from("title_departures")
-      .select("departures, valid_until")
+      .select("departures, links, valid_until")
       .eq("tmdb_id", tmdbId)
       .eq("region", "US")
       .maybeSingle();
@@ -83,6 +90,7 @@ export default async function handler(req, res) {
       );
       return res.status(200).json({
         departures: cachedDepartures.filter((departure) => matches.includes(departure?.service)),
+        links: ownLinks(cached.links, services),
         validUntil: cached.valid_until,
       });
     }
@@ -141,11 +149,12 @@ export default async function handler(req, res) {
       return empty();
     }
     let departures = claim.departures || [];
+    let links = claim.links || [];
     let validUntil = claim.valid_until || null;
     if (claim.should_fetch) {
       let stage = "vendor_fetch";
       try {
-        departures = await fetchTitleDepartures(tmdbId);
+        ({ departures, links } = await fetchTitleDepartures(tmdbId));
         stage = "cache_write";
         const { data: completed, error: writeError } = await admin.rpc(
           "complete_title_departure_fetch",
@@ -153,6 +162,7 @@ export default async function handler(req, res) {
             p_tmdb_id: tmdbId,
             p_token: claim.token,
             p_departures: departures,
+            p_links: links,
           },
         );
         if (writeError || !completed) throw writeError || new Error("Departure cache unavailable");
@@ -169,6 +179,7 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({
       departures: departures.filter((departure) => matches.includes(departure.service)),
+      links: ownLinks(links, services),
       validUntil,
     });
   } catch (error) {

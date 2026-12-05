@@ -1,5 +1,6 @@
 import { normalizeServiceName } from "../../src/utils/streamingServices.js";
 import { MOVIE_OF_THE_NIGHT_SERVICE_IDS } from "../../src/utils/titleDepartures.js";
+import { safeProviderUrl } from "../../src/utils/webLaunch.js";
 
 // Only base subscriptions/free catalogs count. A Prime or Apple channel
 // expiring does not mean the movie is leaving Prime Video or Apple TV+.
@@ -42,6 +43,22 @@ export function normalizeTitleDepartures(show, tmdbId, now = Date.now()) {
   });
 }
 
+// The title's own page on each service that includes it, in the shape the
+// provider-link lookup uses, so the watch button can take either. Watchmode
+// does not track Kanopy at all; this is where a Kanopy link comes from.
+export function normalizeTitleLinks(show) {
+  const options = show?.streamingOptions?.us;
+  if (!Array.isArray(options)) return [];
+  const seen = new Set();
+  return options.flatMap((option) => {
+    const service = departureServiceFor(option);
+    const webUrl = safeProviderUrl(option?.link);
+    if (!service || !webUrl || !webUrl.startsWith("https:") || seen.has(service)) return [];
+    seen.add(service);
+    return [{ service, type: option.type === "free" ? "free" : "sub", webUrl }];
+  });
+}
+
 // Shared with the scheduled API check (scripts/api-checks/), so it asks the
 // same address the app does.
 export const titleDeparturesUrl = (tmdbId) =>
@@ -56,11 +73,12 @@ export async function fetchTitleDepartures(tmdbId) {
       redirect: "error",
     },
   );
-  if (response.status === 404) return [];
+  if (response.status === 404) return { departures: [], links: [] };
   if (!response.ok) {
     const error = new Error("Departure lookup failed");
     error.statusCode = response.status;
     throw error;
   }
-  return normalizeTitleDepartures(await response.json(), tmdbId);
+  const show = await response.json();
+  return { departures: normalizeTitleDepartures(show, tmdbId), links: normalizeTitleLinks(show) };
 }

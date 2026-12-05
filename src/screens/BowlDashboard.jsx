@@ -137,7 +137,6 @@ export default function BowlDashboard() {
     const [accessError, setAccessError] = useState(null);
     const [accessAttempt, setAccessAttempt] = useState(0);
     const [drawnMovie, setDrawnMovie] = useState(null);
-    const { providerLinks, startLookup: startProviderLookup } = useDrawProviderLinks(bowlId, drawnMovie);
     const [selectedDetailMovie, setSelectedDetailMovie] = useState(null);
     const [selectedDetailContext, setSelectedDetailContext] = useState(null);
     // Both closed until the account is known, then as that account left them
@@ -244,6 +243,11 @@ export default function BowlDashboard() {
       saveDefaultDrawSettings,
       saveStreamingServices,
     } = useUserStreamingServices();
+    const { providerLinks, startLookup: startProviderLookup } = useDrawProviderLinks(
+      bowlId,
+      drawnMovie,
+      userStreamingServices
+    );
 
     const rememberedFilters = useMemo(() => ({
       prioritizeStreaming,

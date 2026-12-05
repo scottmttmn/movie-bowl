@@ -37,9 +37,10 @@ export async function fetchTitleDepartures(tmdbId, servicesKey, { bowlId = null 
         if (!response.ok) return { departures: [] };
         const result = await response.json();
         const validUntil = Date.parse(result.validUntil);
+        const fresh = validUntil > Date.now();
         const value = {
-          departures:
-            Array.isArray(result.departures) && validUntil > Date.now() ? result.departures : [],
+          departures: Array.isArray(result.departures) && fresh ? result.departures : [],
+          links: Array.isArray(result.links) && fresh ? result.links : [],
           validUntil: result.validUntil,
         };
         if (generation === requestGeneration && validUntil > Date.now()) {

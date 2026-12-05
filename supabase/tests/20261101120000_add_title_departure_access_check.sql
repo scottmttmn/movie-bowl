@@ -46,7 +46,7 @@ select is(can_fetch_title_departure(503, '00000000-0000-4000-8000-000000000090',
 select is(can_fetch_title_departure(999999, '00000000-0000-4000-8000-000000000090', '00000000-0000-4000-8000-000000000091'),
   false, 'an arbitrary movie id is not in the bowl');
 select is(can_fetch_title_departure(502, '00000000-0000-4000-8000-000000000090', '00000000-0000-4000-8000-000000000091'),
-  false, 'a drawn title is no longer active');
+  true, 'a drawn slip may still look up its watch link (20261205120000)');
 select is(can_fetch_title_departure(501, '00000000-0000-4000-8000-0000000000ff', '00000000-0000-4000-8000-000000000091'),
   false, 'a bowl that does not exist is refused');
 select is(can_fetch_title_departure(501, null, '00000000-0000-4000-8000-000000000091'),
@@ -71,7 +71,7 @@ reset role;
 update public.bowl_movies set drawn_at = now() where tmdb_id = 501;
 set local role service_role;
 select is(can_fetch_title_departure(501, '00000000-0000-4000-8000-000000000090', '00000000-0000-4000-8000-000000000091'),
-  false, 'a title drawn since is refused');
+  true, 'a title drawn since may still look up its watch link');
 reset role;
 
 -- The check agrees with the reservation it precedes, and spends nothing itself.

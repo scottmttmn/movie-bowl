@@ -20,6 +20,10 @@ const departures = [
   { service: "Netflix", expiresOn: "2099-10-31T12:00:00Z" },
   { service: "Hulu", expiresOn: null },
 ];
+const links = [
+  { service: "Netflix", type: "sub", webUrl: "https://www.netflix.com/title/77" },
+  { service: "Kanopy", type: "free", webUrl: "https://www.kanopy.com/en/product/77" },
+];
 const request = {
   method: "POST",
   body: { id: 77, bowlId },
@@ -74,7 +78,7 @@ beforeEach(() => {
           ? { should_fetch: true, token: "lease" }
           : validUntil,
   }));
-  mocks.fetchTitleDepartures.mockReset().mockResolvedValue(departures);
+  mocks.fetchTitleDepartures.mockReset().mockResolvedValue({ departures, links });
   mocks.tmdbFetch
     .mockReset()
     .mockResolvedValue({
@@ -121,7 +125,7 @@ describe("departure lookup boundary", () => {
         },
         res,
       );
-      expect(res.body).toEqual({ departures: [] });
+      expect(res.body).toEqual({ departures: [], links: [] });
       expect(mocks.rpc).not.toHaveBeenCalledWith("begin_title_departure_fetch", expect.anything());
       expect(mocks.fetchTitleDepartures).not.toHaveBeenCalled();
     },
@@ -133,7 +137,7 @@ describe("departure lookup boundary", () => {
       metadataDate = null;
       const res = response();
       await handler({ ...request, body: { id: 77 } }, res);
-      expect(res.body).toEqual({ departures: [] });
+      expect(res.body).toEqual({ departures: [], links: [] });
       expect(mocks.rpc).not.toHaveBeenCalled();
       expect(mocks.tmdbFetch).not.toHaveBeenCalled();
       expect(mocks.fetchTitleDepartures).not.toHaveBeenCalled();
@@ -147,7 +151,7 @@ describe("departure lookup boundary", () => {
     metadataDate = null;
     const res = response();
     await handler({ ...request, body }, res);
-    expect(res.body).toEqual({ departures: [departures[0]], validUntil });
+    expect(res.body).toEqual({ departures: [departures[0]], links: [], validUntil });
     expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.tmdbFetch).not.toHaveBeenCalled();
     expect(tables).not.toContain("tmdb_filter_metadata");
@@ -157,11 +161,18 @@ describe("departure lookup boundary", () => {
     services = ["Hulu", "Netflix"];
     const res = response();
     await handler(request, res);
-    expect(res.body).toEqual({ departures, validUntil });
+    expect(res.body).toEqual({ departures, links: [], validUntil });
     services = ["Peacock"];
     const other = response();
     await handler(request, other);
-    expect(other.body).toEqual({ departures: [], validUntil });
+    expect(other.body).toEqual({ departures: [], links: [], validUntil });
+  });
+  it("hands back a fresh cache's links for the viewer's own services only", async () => {
+    cached = { departures: [], links, valid_until: validUntil };
+    services = ["Kanopy", "Hulu"];
+    const res = response();
+    await handler(request, res);
+    expect(res.body).toEqual({ departures: [], links: [links[1]], validUntil });
   });
   it.each([null, { departures, valid_until: "2000-01-01" }])(
     "settles bowl and title access before TMDB on a missing or stale cache",
@@ -171,7 +182,7 @@ describe("departure lookup boundary", () => {
       mocks.rpc.mockResolvedValue({ data: false });
       const res = response();
       await handler(request, res);
-      expect(res.body).toEqual({ departures: [] });
+      expect(res.body).toEqual({ departures: [], links: [] });
       expect(mocks.rpc).toHaveBeenCalledTimes(1);
       expect(mocks.rpc).toHaveBeenCalledWith("can_fetch_title_departure", {
         p_tmdb_id: 77,
@@ -189,7 +200,7 @@ describe("departure lookup boundary", () => {
     mocks.rpc.mockResolvedValue({ error: { code: "PGRST202", message: "private-key-in-error" } });
     const res = response();
     await handler(request, res);
-    expect(res.body).toEqual({ departures: [] });
+    expect(res.body).toEqual({ departures: [], links: [] });
     expect(mocks.tmdbFetch).not.toHaveBeenCalled();
     expect(logger).toHaveBeenCalledWith("[api/title-departures/lookup] Lookup failed", {
       stage: "access_check",
@@ -204,6 +215,7 @@ describe("departure lookup boundary", () => {
     await handler(request, res);
     expect(mocks.tmdbFetch).toHaveBeenCalledWith("/movie/77/watch/providers", expect.anything());
     expect(res.body.departures).toEqual([departures[0]]);
+    expect(res.body.links).toEqual([links[0]]);
     expect(mocks.rpc).toHaveBeenNthCalledWith(1, "can_fetch_title_departure", {
       p_tmdb_id: 77,
       p_bowl_id: bowlId,
@@ -222,6 +234,7 @@ describe("departure lookup boundary", () => {
       p_tmdb_id: 77,
       p_token: "lease",
       p_departures: departures,
+      p_links: links,
     });
   });
   it("obeys a concurrent cache fill and lease/budget refusals", async () => {
@@ -248,7 +261,7 @@ describe("departure lookup boundary", () => {
     cacheError = { code: "PGRST205", message: "private-key-in-error" };
     const res = response();
     await handler(request, res);
-    expect(res.body).toEqual({ departures: [] });
+    expect(res.body).toEqual({ departures: [], links: [] });
     expect(logger).toHaveBeenCalledWith("[api/title-departures/lookup] Lookup failed", {
       stage: "cache_read",
       code: "PGRST205",
@@ -265,7 +278,7 @@ describe("departure lookup boundary", () => {
       );
       const res = response();
       await handler(request, res);
-      expect(res.body).toEqual({ departures: [] });
+      expect(res.body).toEqual({ departures: [], links: [] });
       expect(logger).toHaveBeenCalledWith("[api/title-departures/lookup] Lookup failed", {
         stage: "vendor_fetch",
         code: undefined,

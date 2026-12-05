@@ -1,10 +1,15 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const fetchMock = vi.hoisted(() => vi.fn());
+const departuresMock = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/providerLinks", () => ({ fetchProviderLinks: fetchMock }));
+vi.mock("../../lib/titleDepartures", () => ({ fetchTitleDepartures: departuresMock }));
 import useDrawProviderLinks from "../useDrawProviderLinks";
 
-beforeEach(() => fetchMock.mockReset().mockResolvedValue({ links: [] }));
+beforeEach(() => {
+  fetchMock.mockReset().mockResolvedValue({ links: [] });
+  departuresMock.mockReset().mockResolvedValue({ departures: [], links: [] });
+});
 describe("draw provider lookup lifecycle", () => {
   it("starts during the animation, ignores older responses and scopes results to the drawn title", async () => {
     let finishFirst;
@@ -30,5 +35,26 @@ describe("draw provider lookup lifecycle", () => {
     rerender({ movie: null });
     act(() => result.current.startLookup({ tmdb_id: 1 }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it("adds Movie of the Night's links after Watchmode's, for services it covers", async () => {
+    const netflix = { service: "Netflix", type: "sub", webUrl: "https://www.netflix.com/title/3" };
+    const kanopy = { service: "Kanopy", type: "free", webUrl: "https://www.kanopy.com/en/product/3" };
+    fetchMock.mockResolvedValue({ links: [netflix] });
+    departuresMock.mockResolvedValue({ departures: [], links: [kanopy] });
+    const { result } = renderHook(() => useDrawProviderLinks("b1", { tmdb_id: 3 }, ["Kanopy", "Netflix"]));
+    await waitFor(() => expect(result.current.providerLinks).toEqual([netflix, kanopy]));
+    expect(departuresMock).toHaveBeenCalledWith(3, "Kanopy|Netflix", { bowlId: "b1" });
+  });
+
+  it("still answers with Watchmode's links when the other lookup fails or does not apply", async () => {
+    const netflix = { service: "Netflix", type: "sub", webUrl: "https://www.netflix.com/title/4" };
+    fetchMock.mockResolvedValue({ links: [netflix] });
+    departuresMock.mockRejectedValue(new Error("offline"));
+    const { result } = renderHook(() => useDrawProviderLinks("b1", { tmdb_id: 4 }, ["Netflix"]));
+    await waitFor(() => expect(result.current.providerLinks).toEqual([netflix]));
+    const other = renderHook(() => useDrawProviderLinks("b1", { tmdb_id: 4 }, ["Hoopla"]));
+    await waitFor(() => expect(other.result.current.providerLinks).toEqual([netflix]));
+    expect(departuresMock).toHaveBeenCalledTimes(1);
   });
 });
