@@ -57,4 +57,16 @@ describe("draw provider lookup lifecycle", () => {
     await waitFor(() => expect(other.result.current.providerLinks).toEqual([netflix]));
     expect(departuresMock).toHaveBeenCalledTimes(1);
   });
+
+  it("shows Watchmode's links without waiting for a slow departure lookup", async () => {
+    const netflix = { service: "Netflix", type: "sub", webUrl: "https://www.netflix.com/title/5" };
+    const kanopy = { service: "Kanopy", type: "free", webUrl: "https://www.kanopy.com/en/product/5" };
+    let finishDepartures;
+    fetchMock.mockResolvedValue({ links: [netflix] });
+    departuresMock.mockReturnValue(new Promise((resolve) => { finishDepartures = resolve; }));
+    const { result } = renderHook(() => useDrawProviderLinks("b1", { tmdb_id: 5 }, ["Kanopy", "Netflix"]));
+    await waitFor(() => expect(result.current.providerLinks).toEqual([netflix]));
+    await act(async () => { finishDepartures({ departures: [], links: [kanopy] }); });
+    expect(result.current.providerLinks).toEqual([netflix, kanopy]);
+  });
 });

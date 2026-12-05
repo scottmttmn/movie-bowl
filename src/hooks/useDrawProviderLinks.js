@@ -21,21 +21,30 @@ export default function useDrawProviderLinks(bowlId, movie, userServices) {
     if (!Number.isSafeInteger(tmdbId) || tmdbId <= 0) return;
     let cancelled = false;
     const services = servicesKey ? servicesKey.split("|") : [];
-    const titleLinks = matchDepartureServices(services, services).length > 0
-      ? fetchTitleDepartures(tmdbId, servicesKey, { bowlId }).then(
-        ({ links }) => (Array.isArray(links) ? links : []),
-        () => []
-      )
-      : Promise.resolve([]);
-    Promise.all([fetchProviderLinks(tmdbId, bowlId), titleLinks]).then(([{ links }, extra]) => {
-      if (!cancelled) setResult({ bowlId, tmdbId, links: [...(links || []), ...extra] });
-    });
+    // Each answer lands on its own, so a slow departure lookup never holds
+    // back a Watchmode link that is ready, or the auto-start it allows.
+    const settle = (key, links) => {
+      if (cancelled) return;
+      setResult((current) => ({
+        ...(current?.bowlId === bowlId && current?.tmdbId === tmdbId ? current : {}),
+        bowlId,
+        tmdbId,
+        [key]: Array.isArray(links) ? links : [],
+      }));
+    };
+    fetchProviderLinks(tmdbId, bowlId).then(({ links }) => settle("watchmode", links));
+    if (matchDepartureServices(services, services).length > 0) {
+      fetchTitleDepartures(tmdbId, servicesKey, { bowlId }).then(
+        ({ links }) => settle("titleLinks", links),
+        () => settle("titleLinks", [])
+      );
+    }
     return () => { cancelled = true; };
   }, [bowlId, tmdbId, request, servicesKey]);
 
   return {
     startLookup,
     providerLinks: result?.bowlId === bowlId && result?.tmdbId === Number(movie?.tmdb_id)
-      ? result.links : [],
+      ? [...(result.watchmode || []), ...(result.titleLinks || [])] : [],
   };
 }
