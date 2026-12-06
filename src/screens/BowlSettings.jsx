@@ -6,7 +6,9 @@ import SettingsSectionNav from "../components/SettingsSectionNav";
 import StarterPackSection from "../components/StarterPackSection";
 import BowlServiceChart from "../components/BowlServiceChart";
 import DrawMethodMark from "../components/DrawMethodMark";
+import ConfirmDialog from "../components/ConfirmDialog";
 import useAutosave, { valuesAreEqual } from "../hooks/useAutosave";
+import useConfirm from "../hooks/useConfirm";
 import { supabase } from "../lib/supabase";
 import { startRead } from "../utils/startRead";
 import { notifyBowlChange } from "../lib/bowlChanges";
@@ -79,6 +81,7 @@ export default function BowlSettings() {
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeletingBowl, setIsDeletingBowl] = useState(false);
   const [transferOwnerId, setTransferOwnerId] = useState("");
+  const [confirm, confirmDialogProps] = useConfirm();
   const [isTransferring, setIsTransferring] = useState(false);
   const [actionMessage, setActionMessage] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
@@ -578,9 +581,12 @@ export default function BowlSettings() {
       return;
     }
 
-    const confirmed = window.confirm(
-      "Transfer this bowl? You will remain a member, but only the new owner can manage it."
-    );
+    const newOwner = members.find((member) => member.user_id === transferOwnerId);
+    const confirmed = await confirm({
+      title: `Make ${getProfileDisplayName(newOwner?.profiles, transferOwnerId)} the owner?`,
+      body: "You stay a member.",
+      confirmLabel: "Transfer",
+    });
     if (!confirmed) return;
 
     setIsTransferring(true);
@@ -659,7 +665,11 @@ export default function BowlSettings() {
       return;
     }
 
-    const confirmed = window.confirm("Leave this bowl?");
+    const confirmed = await confirm({
+      title: `Leave ${bowlName}?`,
+      keepLabel: "Stay",
+      confirmLabel: "Leave",
+    });
     if (!confirmed) return;
 
     try {
@@ -1279,6 +1289,7 @@ export default function BowlSettings() {
           </div>
         )}
       </div>
+      <ConfirmDialog {...confirmDialogProps} />
     </div>
   );
 }

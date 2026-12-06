@@ -43,8 +43,6 @@ test.describe("My Movies card actions", () => {
   });
 
   test("offers delete in the movie's details, which the poster opens", async ({ page, backend }) => {
-    page.on("dialog", (dialog) => dialog.accept());
-
     await page.getByRole("button", { name: "Details for Card Feature" }).click();
     await expect(page.getByRole("heading", { name: "Card Feature" })).toBeVisible();
 
@@ -52,6 +50,12 @@ test.describe("My Movies card actions", () => {
       .getByRole("dialog")
       .getByRole("button", { name: 'Delete "Card Feature" from this bowl' })
       .click();
+
+    // The app asks in its own dialog, never the browser's, and asks on screen.
+    const confirm = page.getByRole("dialog", { name: "Remove Card Feature?" });
+    await expect(confirm.getByRole("button", { name: "Keep", exact: true })).toBeFocused();
+    await expect(confirm.getByRole("button", { name: "Remove", exact: true })).toBeInViewport({ ratio: 1 });
+    await confirm.getByRole("button", { name: "Remove", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: "Card Feature" })).toHaveCount(0);
     expect(backend.state.bowl_movies).toHaveLength(0);

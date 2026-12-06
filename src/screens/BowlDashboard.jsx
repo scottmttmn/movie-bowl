@@ -16,6 +16,9 @@ import AddMovieButton from "../components/AddMovieButton";
 import FilterChipSelect from "../components/FilterChipSelect";
 import BowlIllustration from "../components/BowlIllustration";
 import DrawMethodInfoModal from "../components/DrawMethodInfoModal";
+import ConfirmDialog from "../components/ConfirmDialog";
+import useConfirm from "../hooks/useConfirm";
+import { getPosterUrl } from "../utils/getPosterUrl";
 import BowlPeopleSheet from "../components/BowlPeopleSheet";
 import { buildBowlPeopleRows } from "../utils/bowlPeople";
 import useWhoIsHere from "../hooks/useWhoIsHere";
@@ -1040,15 +1043,25 @@ export default function BowlDashboard() {
 
     // The details modal is the only way in now, and it closes on success because
     // the thing it was describing is gone.
+    const [confirm, confirmDialogProps] = useConfirm();
     const confirmAndDeleteMovie = async (movie) => {
       setMyMoviesErrorMessage(null);
       // A title claimed from the pack still installed here goes back to it
       // rather than leaving the bowl, so the question has to say so.
       const returnsToPack = Boolean(movie.claimed_from_starter_pack)
         && movie.claimed_from_starter_pack === installedStarterPack;
-      const shouldDelete = window.confirm(returnsToPack
-        ? `Put "${movie.title}" back in the ${movie.claimed_from_starter_pack_name} pack? Anyone can claim it again.`
-        : `Delete "${movie.title}" from this bowl?`);
+      const hasPoster = !isSlipBowl && Boolean(movie.poster_path);
+      const shouldDelete = await confirm({
+        title: returnsToPack
+          ? `Back to the ${movie.claimed_from_starter_pack_name} pack?`
+          : `Remove ${movie.title}?`,
+        body: returnsToPack ? "Anyone can claim it again." : null,
+        media: hasPoster ? (
+          <img src={getPosterUrl(movie)} alt="" className="h-[4.5rem] w-12 rounded-lg object-cover" />
+        ) : null,
+        keepLabel: "Keep",
+        confirmLabel: returnsToPack ? "Put back" : "Remove",
+      });
       if (!shouldDelete) return;
       const deleted = await handleDeleteMovie(movie.id);
       if (deleted) {
@@ -2435,6 +2448,7 @@ return (
                 </div>
               </div>
             )}
+            <ConfirmDialog {...confirmDialogProps} />
             {pendingRemoveWatchedMovie && (
               <div className="modal-overlay z-[70]" role="presentation">
                 <div className="modal-surface max-w-md p-5 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="remove-watched-confirm-title">

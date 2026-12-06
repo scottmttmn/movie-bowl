@@ -693,8 +693,6 @@ describe("BowlSettings integration", () => {
   it("allows non-owner member to leave and navigates home", async () => {
     mocks.state.authUser = { id: "member-1", email: "member@example.com" };
 
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
-
     renderSettings();
 
     await waitFor(() => {
@@ -702,20 +700,16 @@ describe("BowlSettings integration", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: /leave bowl/i }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: /^Leave .+\?$/ })).getByRole("button", { name: "Leave" }));
 
     await waitFor(() => {
-      expect(confirmSpy).toHaveBeenCalled();
       expect(mocks.state.navigate).toHaveBeenCalledWith("/bowls", { replace: true });
     }, { timeout: 3000 });
-
-    confirmSpy.mockRestore();
   });
 
   it("leaving a bowl does not delete bowl movies", async () => {
     mocks.state.authUser = { id: "member-1", email: "member@example.com" };
 
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
-
     renderSettings();
 
     await waitFor(() => {
@@ -723,6 +717,7 @@ describe("BowlSettings integration", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: /leave bowl/i }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: /^Leave .+\?$/ })).getByRole("button", { name: "Leave" }));
 
     await waitFor(() => {
       expect(mocks.state.navigate).toHaveBeenCalledWith("/bowls", { replace: true });
@@ -731,8 +726,6 @@ describe("BowlSettings integration", () => {
     const deleteOps = mocks.state.operations.filter((op) => op.action === "delete");
     expect(deleteOps.some((op) => op.table === "bowl_members")).toBe(true);
     expect(deleteOps.some((op) => op.table === "bowl_movies")).toBe(false);
-
-    confirmSpy.mockRestore();
   });
 
 
@@ -1310,7 +1303,6 @@ describe("BowlSettings integration", () => {
 
 
   it("transfers an owned bowl to another current member", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderSettings();
 
     await waitFor(() => {
@@ -1320,6 +1312,9 @@ describe("BowlSettings integration", () => {
       target: { value: "member-1" },
     });
     fireEvent.click(screen.getByRole("button", { name: /transfer bowl/i }));
+    const transferDialog = await screen.findByRole("dialog", { name: /^Make .+ the owner\?$/ });
+    expect(transferDialog).toHaveTextContent("You stay a member.");
+    fireEvent.click(within(transferDialog).getByRole("button", { name: "Transfer" }));
 
     await waitFor(() => {
       expect(screen.getByText(/ownership transferred/i)).toBeInTheDocument();
@@ -1330,7 +1325,6 @@ describe("BowlSettings integration", () => {
     });
     expect(mocks.state.bowl.owner_id).toBe("member-1");
     expect(screen.getAllByText("Member").length).toBeGreaterThan(0);
-    confirmSpy.mockRestore();
   });
 
   it("allows owner to remove a member", async () => {
