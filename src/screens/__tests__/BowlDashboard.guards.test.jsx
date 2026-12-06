@@ -189,6 +189,12 @@ import { writeSkipAsk } from "../../utils/whoIsHere";
 import { MAX_UNDRAWN_MOVIES_PER_BOWL } from "../../utils/appLimits";
 import { readRememberedReadout, rememberReadout } from "../../utils/rememberedReadouts";
 
+// The question is the app's own dialog now, not window.confirm.
+async function answerConfirm(title, button) {
+  const dialog = await screen.findByRole("dialog", { name: title });
+  fireEvent.click(within(dialog).getByRole("button", { name: button }));
+}
+
 function renderDashboard() {
   return render(<BowlDashboard />);
 }
@@ -719,7 +725,6 @@ describe("BowlDashboard guards", () => {
   // The card shortcut can hide because this exists. If it stops existing, a
   // touch device loses the only way to remove a movie it can see.
   it("deletes an owned movie from its details and closes what it described", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     mocks.state.bowlData = {
       remaining: [{ id: "detail-delete", title: "Delete Me", added_by: "u1" }],
       watched: [],
@@ -732,18 +737,16 @@ describe("BowlDashboard guards", () => {
     });
     fireEvent.click(remove);
 
-    expect(confirmSpy).toHaveBeenCalledWith('Delete "Delete Me" from this bowl?');
+    await answerConfirm("Remove Delete Me?", "Remove");
     await waitFor(() =>
       expect(mocks.state.handleDeleteMovie).toHaveBeenCalledWith("detail-delete")
     );
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: "Delete Me" })).not.toBeInTheDocument()
     );
-    confirmSpy.mockRestore();
   });
 
   it("asks to put a claimed pack title back in the pack while that pack is installed", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     mocks.state.bowlRow = { ...mocks.state.bowlRow, starter_pack: "nolan-2000s" };
     mocks.state.bowlData = {
       remaining: [
@@ -756,20 +759,18 @@ describe("BowlDashboard guards", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Details for Memento" }));
     fireEvent.click(await screen.findByRole("button", { name: 'Delete "Memento" from this bowl' }));
-    expect(confirmSpy).toHaveBeenLastCalledWith(
-      'Put "Memento" back in the Nolan: The \'00s pack? Anyone can claim it again.'
-    );
+    const packDialog = await screen.findByRole("dialog", { name: "Back to the Nolan: The '00s pack?" });
+    expect(packDialog).toHaveTextContent("Anyone can claim it again.");
+    fireEvent.click(within(packDialog).getByRole("button", { name: "Put back" }));
     await waitFor(() => expect(mocks.state.handleDeleteMovie).toHaveBeenCalledWith("claimed"));
 
     // Claimed from a pack the bowl no longer has: deleting really deletes.
     fireEvent.click(await screen.findByRole("button", { name: "Details for Heat" }));
     fireEvent.click(await screen.findByRole("button", { name: 'Delete "Heat" from this bowl' }));
-    expect(confirmSpy).toHaveBeenLastCalledWith('Delete "Heat" from this bowl?');
-    confirmSpy.mockRestore();
+    await answerConfirm("Remove Heat?", "Keep");
   });
 
   it("leaves the details open and says so when the delete does not land", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     mocks.state.handleDeleteMovie.mockResolvedValueOnce(false);
     mocks.state.bowlData = {
       remaining: [{ id: "detail-delete", title: "Delete Me", added_by: "u1" }],
@@ -780,14 +781,13 @@ describe("BowlDashboard guards", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: 'Delete "Delete Me" from this bowl' })
     );
+    await answerConfirm("Remove Delete Me?", "Remove");
 
     expect(await screen.findByText(/could not delete this movie/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Delete Me" })).toBeInTheDocument();
-    confirmSpy.mockRestore();
   });
 
   it("declining the confirmation deletes nothing", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     mocks.state.bowlData = {
       remaining: [{ id: "detail-delete", title: "Delete Me", added_by: "u1" }],
       watched: [],
@@ -797,10 +797,11 @@ describe("BowlDashboard guards", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: 'Delete "Delete Me" from this bowl' })
     );
+    await answerConfirm("Remove Delete Me?", "Keep");
 
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Remove Delete Me?" })).not.toBeInTheDocument());
     expect(mocks.state.handleDeleteMovie).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Delete Me" })).toBeInTheDocument();
-    confirmSpy.mockRestore();
   });
 
   // A watched entry describes a draw that happened. Deleting the bowl row it
@@ -1023,7 +1024,6 @@ describe("BowlDashboard guards", () => {
   });
 
   it("knows the pack it just poured, so a claim from it goes back there", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     mocks.state.memberRows = [{ user_id: "u1" }];
     mocks.state.bowlData = { remaining: [], watched: [] };
     mocks.state.reloadBowl = vi.fn(async () => {
@@ -1038,10 +1038,7 @@ describe("BowlDashboard guards", () => {
     await waitFor(() => expect(mocks.state.reloadBowl).toHaveBeenCalledTimes(1));
     fireEvent.click(await screen.findByRole("button", { name: "Details for Memento" }));
     fireEvent.click(await screen.findByRole("button", { name: 'Delete "Memento" from this bowl' }));
-    expect(confirmSpy).toHaveBeenLastCalledWith(
-      'Put "Memento" back in the Nolan: The \'00s pack? Anyone can claim it again.'
-    );
-    confirmSpy.mockRestore();
+    await answerConfirm("Back to the Nolan: The '00s pack?", "Keep");
   });
 
   it("does not offer a pack on the strength of the previous bowl's empty list", async () => {

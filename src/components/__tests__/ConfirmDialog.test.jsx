@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ConfirmDialog from "../ConfirmDialog";
 
@@ -80,5 +80,19 @@ describe("ConfirmDialog", () => {
   it("shows an error inside the dialog", () => {
     renderDialog({ errorMessage: "Could not revoke that invitation. Try again." });
     expect(screen.getByRole("alert")).toHaveTextContent("Could not revoke that invitation.");
+  });
+
+  // Portaled, so a dialog opened from inside a backdrop-filtered header or a
+  // transformed sheet is still laid out against the viewport.
+  it("renders at the document body rather than where it was mounted", () => {
+    const { container } = renderDialog();
+    const dialog = screen.getByRole("dialog", { name: "Revoke this invitation?" });
+    expect(container.contains(dialog)).toBe(false);
+    expect(document.body.contains(dialog)).toBe(true);
+  });
+
+  it("shows what it is asking about beside the question", () => {
+    renderDialog({ media: <img alt="" src="/poster.jpg" data-testid="poster" /> });
+    expect(within(screen.getByRole("dialog")).getByTestId("poster")).toBeInTheDocument();
   });
 });

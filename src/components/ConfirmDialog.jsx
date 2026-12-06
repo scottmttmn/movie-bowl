@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 
 // Small confirmation for actions that are easy to hit by accident and awkward to
 // undo -- declining an invitation, revoking one. Focus starts on the keep action
@@ -7,6 +8,7 @@ export default function ConfirmDialog({
   isOpen,
   title,
   body = null,
+  media = null,
   keepLabel = "Cancel",
   confirmLabel = "Confirm",
   isBusy = false,
@@ -15,6 +17,7 @@ export default function ConfirmDialog({
   onConfirm,
 }) {
   const dialogRef = useRef(null);
+  const titleId = useId();
   // The effect below must not re-run when these change: its cleanup restores
   // focus behind the modal, and callers pass a fresh inline onKeep every render.
   const onKeepRef = useRef(onKeep);
@@ -71,18 +74,25 @@ export default function ConfirmDialog({
 
   if (!isOpen) return null;
 
-  return (
+  // Portaled so an overlay opened from inside a backdrop-filtered header or a
+  // transformed sheet is still laid out against the viewport.
+  return createPortal(
     <div className="modal-overlay z-[80]" role="presentation">
       <div
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
+        aria-labelledby={titleId}
         className="modal-surface max-w-md p-5 sm:p-6"
       >
-        <h3 id="confirm-dialog-title" className="section-title text-lg">{title}</h3>
-        {body && <p className="mt-2 text-sm text-slate-400">{body}</p>}
+        <div className={media ? "flex items-center gap-4" : undefined}>
+          {media && <div className="shrink-0" aria-hidden="true">{media}</div>}
+          <div className="min-w-0">
+            <h3 id={titleId} className="section-title text-lg">{title}</h3>
+            {body && <p className="mt-2 text-sm text-slate-400">{body}</p>}
+          </div>
+        </div>
         {errorMessage && <p className="status-error mt-3" role="alert">{errorMessage}</p>}
         <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button type="button" className="btn btn-secondary" onClick={onKeep} disabled={isBusy} data-confirm-autofocus="true">
@@ -93,6 +103,7 @@ export default function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
