@@ -162,14 +162,3 @@ export function getSoloScopeCounts(rows) {
 
   return counts;
 }
-
-/**
- * Narrows the pool to the selected bowls. A null or empty scope selects
- * nothing, which the screen reports as "Choose at least one bowl" rather than
- * quietly drawing from everything.
- */
-export function filterSoloPoolByScope(rows, selectedBowlIds) {
-  const scope = new Set(selectedBowlIds || []);
-  if (scope.size === 0) return [];
-  return (Array.isArray(rows) ? rows : []).filter((row) => scope.has(row?.bowl_id));
-}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { BOWL_MOVIE_FIELDS } from "../lib/addBowlMovie";
+import { BOWL_MOVIE_FIELDS } from "../lib/bowlMovieFields";
 import { getSoloScopeCounts } from "../utils/soloDrawSelection";
 import { isSlipKind } from "../utils/slips";
 

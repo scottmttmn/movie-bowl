@@ -244,8 +244,9 @@ this repository's logs are public.
 ### Routes (`src/App.jsx`)
 
 `/` (HomeRedirect), `/quick-add`, `/bowls`, `/bowl/:bowlId`,
-`/bowl/:bowlId/settings`, `/settings`, `/watch-list`, `/solo-draw`, `/invites`,
+`/bowl/:bowlId/settings`, `/settings`, `/watch-list`, `/invites`,
 `/about`, `/login`, `/accept-invite/:token`, `/add-to-bowl/:token`, `/w/:token`, `/tv/*`.
+`/solo-draw` only redirects to `/`: solo draw lives in the who's-here sheet now.
 
 Everything except `/login`, `/about`, `/accept-invite/:token`,
 `/add-to-bowl/:token` and `/w/:token` is wrapped in `RequireAuth`. `/tv/*`,
@@ -288,7 +289,7 @@ an `aria-pressed` toggle, because a home bowl cannot be unset, only moved. The
 directory marks the home bowl the same way and offers no control to move it; see
 `output/designs/dashboard-bowl-picker-and-home-bowl.md`.
 
-Away from a bowl — `/settings`, `/watch-list`, `/invites`, `/solo-draw` — the
+Away from a bowl — `/settings`, `/watch-list`, `/invites` — the
 top nav carries that same `BowlPicker` in place of the Movie Bowl wordmark,
 through `NavBowlSwitcher`. Those pages belong to the account rather than to any
 one bowl, so they have no picker of their own and the wordmark was the only way
@@ -433,7 +434,7 @@ Maps link. Do not bring back a paid lookup for one kind of slip.
 `get_my_bowl_context` reports each bowl's `kind` and `emoji`. The bowl page
 provides both through `BowlKindContext`, and the cards, strips and stat line
 read them there; anything outside a bowl page is a movie surface. The
-television and solo draw leave anything bowls out.
+television and drawing for yourself leave anything bowls out.
 
 Custom (non-TMDB) movies carry a **negative synthetic `tmdb_id`** so that
 NOT NULL deployments still accept them. Any code that hits TMDB must filter for
@@ -588,13 +589,16 @@ nudge but never invent. `realtime.messages` policies go through
 Without Realtime every screen draws as before. See
 `output/designs/phone-to-tv-draw.md`.
 
-Solo draw uses the same crowd, flicker, pluck and unfold on mobile, desktop and
-TV. `useSoloDraw` passes the exact filtered, distinct title pool through
-`onPoolResolved` and returns `drawReveal` only after saving. The pending retry
-holds that pool with the original pick and request id. `soloDrawReveal.js`
-describes its unique titles and eligible pins; `useSoloDrawReveal` owns the
-shared schedule, detail preparation, and cancellation on unmount. Both solo
-screens open the result and theater previews after it finishes.
+Drawing for yourself (once solo draw, with a page of its own) uses the same
+crowd, flicker, pluck and unfold on mobile, desktop and TV, over the bowl page
+or the TV's bowl screen. `useDrawForMyself` holds your own pool across bowls
+and its scope; `useSoloDraw` passes the exact filtered, distinct title pool
+through `onPoolResolved` and returns `drawReveal` only after saving. The pending
+retry holds that pool with the original pick and request id, and drawing again
+finishes it rather than drawing another. `soloDrawReveal.js` describes its
+unique titles and eligible pins; `useSoloDrawReveal` owns the shared schedule,
+detail preparation, and cancellation on unmount. Both screens open the result
+and theater previews after it finishes.
 
 Streaming prioritization narrows the pool *before* the contributor bucketing:
 with `prioritizeByServiceRank` it keeps only the top-ranked matching service,
@@ -637,8 +641,11 @@ so last week's empty chair never shrinks this week's draw. That sheet is the
 draw's confirmation, which is why the button is a tap; "Don't ask again" brings
 back the hold and its keyboard confirm, and the people count under the bowl
 opens the same sheet to undo it. With only the drawer checked on a movie bowl
-the sheet hands off to solo draw (`/solo-draw?bowl=`) instead of spending the
-bowl's draw. Members who were away do not get the draw in their Watch History:
+the sheet draws for them instead of spending the bowl's draw: two tiles choose
+between their titles in this bowl and in all their bowls (one per movie), and
+"Draw for myself" records it through `record_solo_draw`, on their history only
+(`useDrawForMyself`). The scope lasts the visit; it starts on this bowl, or on
+all of them when this bowl holds none of theirs. Members who were away do not get the draw in their Watch History:
 right after the draw the drawer's phone calls `leave_away_members_out_of_draw`,
 which deletes those members' rows for that draw only (the drawer only, within
 ten minutes, never the drawer's own). The draw functions themselves are
@@ -646,7 +653,8 @@ untouched, so a failed call leaves an ordinary draw with everyone's history.
 The television asks too: its Draw opens `TvWhosHerePanel` in place of the
 "Draw a movie?" screen, which returns only with "Don't ask again" on (kept on
 that TV, scoped `tv:<bowl>`, never the phone's room) or on a one-person bowl.
-See `output/designs/whos-here.md`.
+The TV panel offers the same tiles and "Draw for myself" for the account it is
+signed in as. See `output/designs/whos-here.md`.
 
 ## Serverless routes (`api/`)
 
@@ -784,7 +792,7 @@ then a generic 500. They run in Node and are excluded from coverage; they are
 - Browser storage is always wrapped in try/catch with a comment saying the
   feature degrades rather than breaks.
 - A readout that settles late never renders its interim answers. The bowl
-  dashboard, solo draw and the TV's draw readout wait for every input -- movies, saved filters, access,
+  dashboard and the TV's draw readout wait for every input -- movies, saved filters, access,
   the count -- and until then show what they settled on last time
   (`utils/rememberedReadouts.js`), or a placeholder of the same size. A refresh
   should move nothing unless the answer changed; a zero that only means "not
@@ -841,8 +849,9 @@ Vitest + Testing Library, jsdom, setup in `src/test/setup.js`. Tests live in
   built. Nor is
   `streaming-aware-search.md`, whose person filter is built and whose ranking
   phase was skipped.
-  `solo-draw.md` is the other way round: it is built end to end on web and TV,
-  automatic removal included, with nothing deferred. `TODO.md` is the
+  `solo-draw.md` is the other way round: it was built end to end, then its
+  page was folded into the who's-here sheet in December 2026; its persistence
+  contract still holds. `TODO.md` is the
   live backlog; update it when you land or add an item.
 - Evidence-backed defects, integrity risks, and accepted tradeoffs go in the
   private `scottmttmn/movie-bowl-issues` register — never in a file here. This

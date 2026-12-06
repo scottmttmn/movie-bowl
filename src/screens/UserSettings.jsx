@@ -329,7 +329,7 @@ export default function UserSettings() {
             items={[
               { href: "#profile", label: "Profile", value: profileTileSummary },
               { href: "#streaming-services", label: "Streaming", value: streamingTileSummary },
-              { href: "#solo-draw", label: "Solo draw", value: soloDrawTileSummary },
+              { href: "#solo-draw", label: "Draw for myself", value: soloDrawTileSummary },
               { href: "#playback", label: "Previews", value: playbackTileSummary },
               { href: "#account", label: "Account", value: accountEmail || "Signed in" },
             ]}
@@ -556,7 +556,7 @@ export default function UserSettings() {
           </section>
 
           <section id="solo-draw" tabIndex={-1} className="panel scroll-mt-24" aria-labelledby="solo-draw-heading">
-            <h2 id="solo-draw-heading" className="section-title">Solo draw</h2>
+            <h2 id="solo-draw-heading" className="section-title">Draw for myself</h2>
             <p className="mt-1 text-sm text-slate-400">
               What happens to your copies of a movie when you draw it on your own.
             </p>
@@ -565,8 +565,8 @@ export default function UserSettings() {
               <SettingToggle
                 id="remove-from-bowls-on-solo-draw"
                 name="remove_from_bowls_on_solo_draw"
-                ariaLabel="Remove movies from my bowls when I draw solo"
-                label="Remove movies from my bowls when I draw solo"
+                ariaLabel="Remove movies from my bowls when I draw for myself"
+                label="Remove movies from my bowls when I draw for myself"
                 description="Takes your own copies of the drawn movie out of every bowl you are in, instead of leaving them for you to remove from watch history."
                 note="Undo in watch history puts them back for two hours."
                 checked={removeFromBowlsOnSoloDraw}

@@ -1,5 +1,18 @@
 # Solo Draw
 
+**Folded into the who's-here sheet December 6, 2026.** Within one bowl, solo
+draw had become the who's-here draw with only you checked, so its page was a
+second way to the same result. What it alone offered -- your own titles across
+bowls -- moved into the sheet: with only you checked, two tiles choose between
+this bowl and all your bowls, and "Draw for myself" plays the solo reveal over
+the bowl page (`useDrawForMyself`). The TV panel does the same for the account
+it is signed in as. Gone with the page: `/solo-draw` (now a redirect home), the
+menu link, My Movies' "Draw for myself", the TV picker's "Draw from my movies",
+picking an arbitrary set of bowls, and solo's own filters (the bowl's apply).
+Unchanged: everything under "What It Writes", the persistence contract, the
+two-hour undo and the automatic-removal setting, now labelled "when I draw for
+myself". A bowl of one never asks who's here, so it offers no all-bowls draw.
+
 Status: built, including the setting under "Later: Remove Automatically".
 `/solo-draw` ships the pooled flow described here on top of `record_solo_draw`.
 Product review

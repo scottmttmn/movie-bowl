@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSoloPreviewPool,
-  filterSoloPoolByScope,
   getSoloDrawGroups,
   getSoloScopeCounts,
   groupSoloCandidatesByTitle,
@@ -231,25 +230,5 @@ describe("getSoloScopeCounts", () => {
 
     expect(counts.get("bowl-1")).toBe(2);
     expect(counts.get("bowl-2")).toBe(1);
-  });
-});
-
-describe("filterSoloPoolByScope", () => {
-  it("keeps only the selected bowls", () => {
-    const rows = [
-      row("a", { bowl_id: "bowl-1" }),
-      row("b", { bowl_id: "bowl-2" }),
-      row("c", { bowl_id: "bowl-3" }),
-    ];
-
-    expect(filterSoloPoolByScope(rows, ["bowl-1", "bowl-3"]).map((movie) => movie.id)).toEqual([
-      "a",
-      "c",
-    ]);
-  });
-
-  it("selects nothing when no bowl is chosen", () => {
-    expect(filterSoloPoolByScope([row("a")], [])).toEqual([]);
-    expect(filterSoloPoolByScope([row("a")], null)).toEqual([]);
   });
 });

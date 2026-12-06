@@ -31,7 +31,7 @@ export default function SoloDrawReveal({ run, presentation = "web" }) {
   return (
     <>
       <div ref={statusRef} tabIndex={-1} data-blocks-global-add className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        Solo draw. {announcement || `${method.revealPending}…`}
+        Drawing for you. {announcement || `${method.revealPending}…`}
       </div>
       <DrawRevealStage {...run} method={method} presentation={presentation} onPhaseChange={setPhase} />
     </>

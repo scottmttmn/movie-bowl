@@ -53,18 +53,13 @@ test("a paired TV can use remote selection to open a bowl", async ({ page, backe
 
   await expect(page.getByRole("heading", { name: "Choose a bowl" })).toBeVisible();
   const bowlButton = page.getByRole("button", { name: /Smoke TV/ });
-  const soloButton = page.getByRole("button", { name: /draw from my movies/i });
   const signOut = page.getByRole("button", { name: "Sign out of this TV", exact: true });
   await expect(bowlButton).toBeFocused();
   await bowlButton.press("ArrowUp");
-  await expect(soloButton).toBeFocused();
-  await soloButton.press("ArrowUp");
   await expect(signOut).toBeFocused();
   await signOut.press("ArrowDown");
   await expect(bowlButton).toBeFocused();
   await bowlButton.press("ArrowUp");
-  await expect(soloButton).toBeFocused();
-  await soloButton.press("ArrowUp");
   await expect(signOut).toBeFocused();
   // Feedback sits beside sign-out and hands off to a phone.
   const feedback = page.getByRole("button", { name: "Feedback", exact: true });
@@ -76,7 +71,6 @@ test("a paired TV can use remote selection to open a bowl", async ({ page, backe
   await expect(page.getByRole("dialog", { name: "Feedback" })).toHaveCount(0);
   await expect(bowlButton).toBeFocused();
   await bowlButton.press("ArrowUp");
-  await soloButton.press("ArrowUp");
   await expect(signOut).toBeFocused();
   await signOut.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Sign out of this TV?" });
@@ -109,186 +103,6 @@ test("a paired TV can use remote selection to open a bowl", async ({ page, backe
   await expect(page.getByRole("heading", { name: "TV Smoke Feature" })).toBeVisible({
     timeout: 15_000,
   });
-});
-
-test("a paired TV can make a private solo draw without the busy bowl controls", async ({
-  page,
-  backend,
-}, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
-
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await backend.authenticate(page);
-  backend.state.bowls.push(
-    {
-      id: "bowl-tv-solo-a",
-      name: "Solo Source A",
-      owner_id: "user-smoke",
-      draw_access_mode: "all_members",
-      draw_method: "person_first",
-      created_at: "2026-09-16T12:00:00.000Z",
-    },
-    {
-      id: "bowl-tv-solo-b",
-      name: "Solo Source B",
-      owner_id: "user-smoke",
-      draw_access_mode: "all_members",
-      draw_method: "person_first",
-      created_at: "2026-09-16T12:00:00.000Z",
-    }
-  );
-  backend.state.bowl_members.push(
-    {
-      id: "member-tv-solo-a",
-      bowl_id: "bowl-tv-solo-a",
-      user_id: "user-smoke",
-      role: "Owner",
-    },
-    {
-      id: "member-tv-solo-b",
-      bowl_id: "bowl-tv-solo-b",
-      user_id: "user-smoke",
-      role: "Owner",
-    }
-  );
-  backend.state.bowl_movies.push(
-    {
-      id: "movie-tv-solo-a",
-      bowl_id: "bowl-tv-solo-a",
-      tmdb_id: -501,
-      title: "Quiet Solo Feature",
-      added_by: "user-smoke",
-      added_at: "2026-09-16T12:00:00.000Z",
-      drawn_at: null,
-      genres: ["Drama"],
-      runtime: 98,
-    },
-    {
-      id: "movie-tv-solo-b",
-      bowl_id: "bowl-tv-solo-b",
-      tmdb_id: -502,
-      title: "Second Solo Feature",
-      added_by: "user-smoke",
-      added_at: "2026-09-16T12:00:00.000Z",
-      drawn_at: null,
-      genres: ["Comedy"],
-      runtime: 104,
-    }
-  );
-
-  // Saved services, so the sheet has a streaming control to show.
-  const soloProfile = backend.state.profiles.find((profile) => profile.id === "user-smoke");
-  if (soloProfile) soloProfile.streaming_services = ["Netflix", "Max"];
-
-  await page.goto("/tv/bowls");
-  await page.getByRole("button", { name: /draw from my movies/i }).press("Enter");
-
-  await expect(page).toHaveURL(/\/tv\/solo$/);
-  await expect(page.getByRole("heading", { name: "Solo Draw" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /2 titles across 2 bowls/i })).toBeVisible();
-  // The streaming control is a press away, never on the resting stage.
-  await expect(page.getByRole("radiogroup")).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("tv-solo-idle.png") });
-
-  // The line that reports the pool is also the way to change it.
-  await page.getByRole("button", { name: /change bowls and streaming/i }).press("Enter");
-  await expect(page.getByRole("dialog")).toContainText("Your bowls");
-  await expect(page.getByRole("radiogroup", { name: /streaming/i })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("tv-solo-scope.png") });
-
-  await page.getByRole("button", { name: /Solo Source B/ }).press("Enter");
-  await page.getByRole("button", { name: /^Done$/ }).press("Enter");
-  await expect(page.getByRole("button", { name: /1 title across 1 bowl/i })).toBeVisible();
-
-  // Back to everything, so the draw below can land on either title.
-  await page.getByRole("button", { name: /change bowls and streaming/i }).press("Enter");
-  await page.getByRole("button", { name: /^All bowls$/ }).press("Enter");
-  await page.getByRole("button", { name: /^Done$/ }).press("Enter");
-  await expect(page.getByRole("button", { name: /2 titles across 2 bowls/i })).toBeVisible();
-
-  await page.getByRole("button", { name: /draw for myself/i }).press("Enter");
-  await page.getByRole("button", { name: /^draw$/i }).press("Enter");
-
-  await expect(
-    page.getByRole("heading", { name: /Quiet Solo Feature|Second Solo Feature/ })
-  ).toBeVisible({ timeout: 15_000 });
-  expect(backend.state.user_watch_events).toHaveLength(1);
-  expect(backend.state.user_watch_events[0]).toEqual(
-    expect.objectContaining({ source_kind: "solo_draw", user_id: "user-smoke" })
-  );
-  expect(backend.consoleErrors).toEqual([]);
-});
-
-test("the solo scope sheet scrolls with the remote", async ({ page, backend }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
-
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await backend.authenticate(page);
-  const profile = backend.state.profiles.find((row) => row.id === "user-smoke");
-  if (profile) profile.streaming_services = ["Netflix", "Max", "Hulu"];
-
-  // More bowls than the sheet can show at once, which is the only way to find
-  // out whether a remote can read the ones below the fold.
-  for (let index = 0; index < 7; index += 1) {
-    backend.state.bowls.push({
-      id: `scroll-bowl-${index}`,
-      name: `Scroll Bowl ${index}`,
-      owner_id: "user-smoke",
-      draw_access_mode: "all_members",
-      draw_method: "person_first",
-      created_at: "2026-09-16T12:00:00.000Z",
-    });
-    backend.state.bowl_members.push({
-      id: `scroll-member-${index}`,
-      bowl_id: `scroll-bowl-${index}`,
-      user_id: "user-smoke",
-      role: "Owner",
-    });
-    backend.state.bowl_movies.push({
-      id: `scroll-movie-${index}`,
-      bowl_id: `scroll-bowl-${index}`,
-      tmdb_id: -(600 + index),
-      title: `Scroll Feature ${index}`,
-      added_by: "user-smoke",
-      added_at: "2026-09-16T12:00:00.000Z",
-      drawn_at: null,
-      genres: ["Drama"],
-      runtime: 100,
-    });
-  }
-
-  await page.goto("/tv/solo");
-  await page.getByRole("button", { name: /change bowls and streaming/i }).press("Enter");
-  await expect(page.getByRole("dialog")).toContainText("Your bowls");
-
-  // Walk up into the list, then back down past the fold. Every row the remote
-  // lands on has to be readable, not merely reachable.
-  for (let press = 0; press < 4; press += 1) {
-    await page.keyboard.press("ArrowUp");
-  }
-  for (let press = 0; press < 5; press += 1) {
-    await page.keyboard.press("ArrowDown");
-    const visibility = await page.evaluate(() => {
-      const list = document.querySelector(".tv-solo-sheet-bowls");
-      const focused = document.activeElement;
-      if (!list || !focused || !list.contains(focused)) return null;
-      const listBox = list.getBoundingClientRect();
-      const focusedBox = focused.getBoundingClientRect();
-      return {
-        name: focused.textContent,
-        clippedTop: focusedBox.top < listBox.top - 1,
-        clippedBottom: focusedBox.bottom > listBox.bottom + 1,
-      };
-    });
-    if (visibility) {
-      expect(visibility, `${visibility.name} was cut off`).toMatchObject({
-        clippedTop: false,
-        clippedBottom: false,
-      });
-    }
-  }
-
-  await page.screenshot({ path: testInfo.outputPath("tv-solo-scope-scrolled.png") });
 });
 
 test("TV sign-out can retry a failure, revokes only this session, and returns to pairing", async ({ page, backend }, testInfo) => {

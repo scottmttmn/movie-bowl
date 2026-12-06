@@ -29,8 +29,11 @@ gets the same result.
 - Absences are kept on the device, per account and bowl, for twelve hours.
   Nobody needs to remember to check last Friday's absentee back in.
 - Only you checked: on a movie bowl the sheet's button becomes "Draw for
-  myself" and opens solo draw on this bowl. Watching alone should go on your
-  history only and spend nobody's turn.
+  myself", and two tiles appear above it: this bowl and All my bowls, each
+  with how many of your movies it holds (one per movie across bowls). The
+  draw plays the solo reveal over the bowl page and goes on your history only,
+  spending nobody's turn. This replaced the separate solo draw page in
+  December 2026; nothing else in the app offered your titles across bowls.
 
 ## How it meets the draw
 
@@ -58,8 +61,9 @@ faces and to asking again.
 The television keeps its own room (`useWhoIsHere` scoped `tv:<bowl>`), not the
 phone's, and "Don't ask again" stays on the TV, since whoever holds the remote
 is not the account it is signed in as. Its readout turns rose and reads 2/3
-the way the phone's stat line does. There is no "Draw for myself" on the TV:
-solo draw there is its own route from the bowl picker. The draw goes through
+the way the phone's stat line does. With only the account checked in, the
+panel shows the same two tiles and "Draw for myself", which replaced the
+picker's separate "Draw from my movies" screen in December 2026. The draw goes through
 the same `useBowl.handleDraw`, so Watch History leaves the away members out
 the same way.
 

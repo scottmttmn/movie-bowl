@@ -155,10 +155,10 @@ describe("UserSettings", () => {
     expect(screen.getByRole("status")).toHaveTextContent("All changes saved");
   });
 
-  it("offers automatic removal on solo draws, off, with undo named", () => {
+  it("offers automatic removal when drawing for yourself, off, with undo named", () => {
     renderSettings();
 
-    const toggle = screen.getByLabelText("Remove movies from my bowls when I draw solo");
+    const toggle = screen.getByLabelText("Remove movies from my bowls when I draw for myself");
     expect(toggle).not.toBeChecked();
     expect(
       screen.getByText("Undo in watch history puts them back for two hours.")

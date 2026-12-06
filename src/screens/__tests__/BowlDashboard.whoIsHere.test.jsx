@@ -109,6 +109,37 @@ vi.mock("../../hooks/useUserStreamingServices", () => ({
 }));
 
 vi.mock("../../lib/supabase", () => ({ supabase: mocks.supabase }));
+// Drawing for yourself is its own hook, tested on its own; here it is the
+// screen's wiring that matters: the tiles, the run, and where the pick lands.
+const forMyself = vi.hoisted(() => ({
+  scope: "bowl",
+  counts: { bowl: 1, all: 3 },
+  isLoading: false,
+  run: null,
+  setScope: null,
+  calls: [],
+}));
+vi.mock("../../hooks/useDrawForMyself", () => ({
+  default: ({ enabled }) => {
+    forMyself.calls.push({ enabled });
+    return {
+      scope: forMyself.scope,
+      setScope: forMyself.setScope,
+      counts: forMyself.counts,
+      scopedRows: forMyself.scope === "all" ? [{ id: "m1" }, { id: "x1" }, { id: "x2" }] : [{ id: "m1" }],
+      isLoading: forMyself.isLoading,
+      loadError: "",
+      revealRun: null,
+      isBusy: false,
+      errorMessage: "",
+      canRetrySave: false,
+      run: forMyself.run,
+      retry: vi.fn(),
+      clearError: vi.fn(),
+      dismissResult: vi.fn(),
+    };
+  },
+}));
 const roster = vi.hoisted(() => ({ members: [], status: "ready", isRefreshing: false }));
 vi.mock("../../hooks/useBowlPeople", () => ({
   default: () => ({
@@ -169,6 +200,15 @@ describe("BowlDashboard asking who's here", () => {
     mocks.state.memberRows = [{ user_id: "u1" }, { user_id: "u2" }, { user_id: "u3" }];
     mocks.state.bowlData = { remaining: slips(), watched: [] };
     mocks.state.handleDraw.mockReset().mockResolvedValue(null);
+    forMyself.scope = "bowl";
+    forMyself.counts = { bowl: 1, all: 3 };
+    forMyself.isLoading = false;
+    forMyself.calls = [];
+    forMyself.setScope = vi.fn((next) => { forMyself.scope = next; });
+    forMyself.run = vi.fn(async () => ({
+      movie: { id: "x1", bowl_id: "bowl-2", tmdb_id: -9, title: "Heat", removedCopies: [] },
+      pool: [{ id: "m1" }, { id: "x1" }],
+    }));
     roster.status = "ready";
     roster.isRefreshing = false;
     userBowlsMock.bowls[0].memberCount = 3;
@@ -218,9 +258,53 @@ describe("BowlDashboard asking who's here", () => {
     fireEvent.click(within(sheet()).getByRole("button", { name: "Jordan is here" }));
     fireEvent.click(within(sheet()).getByRole("button", { name: "Casey is here" }));
 
+    // Only now is the pool of your own titles worth reading.
+    expect(forMyself.calls.at(-1).enabled).toBe(true);
+    const tiles = within(sheet()).getByRole("radiogroup", { name: "Draw from" });
+    expect(within(tiles).getByRole("radio", { name: "Friday Night, 1 of your movies" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(within(tiles).getByRole("radio", { name: "All my bowls, 3 of your movies" }));
+    expect(forMyself.setScope).toHaveBeenCalledWith("all");
+
     fireEvent.click(within(sheet()).getByRole("button", { name: "Draw for myself" }));
-    expect(mocks.state.navigate).toHaveBeenCalledWith("/solo-draw?bowl=bowl-1");
+    await waitFor(() => expect(forMyself.run).toHaveBeenCalledTimes(1));
+    // The bowl's own filters shape the draw, and the bowl's turn is not spent.
+    expect(forMyself.run.mock.calls[0][0].ratingFilter.allowedRatings).toEqual(mocks.state.defaultDrawSettings.selectedRatings);
     expect(mocks.state.handleDraw).not.toHaveBeenCalled();
+    expect(mocks.state.navigate).not.toHaveBeenCalled();
+    expect(await screen.findByText("Saved to your watch history.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Heat" })).toBeInTheDocument();
+  });
+
+  it("offers no tiles, and no draw for yourself, until someone else is away", async () => {
+    await renderBowl();
+    tapDraw();
+    expect(within(sheet()).queryByRole("radiogroup", { name: "Draw from" })).not.toBeInTheDocument();
+    expect(forMyself.calls.at(-1).enabled).toBe(false);
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Jordan is here" }));
+    expect(within(sheet()).queryByRole("radiogroup", { name: "Draw from" })).not.toBeInTheDocument();
+  });
+
+  it("draws for yourself from your other bowls when none of yours are in this one", async () => {
+    mocks.state.bowlData = { remaining: slips().filter((movie) => movie.added_by !== "u1"), watched: [] };
+    forMyself.counts = { bowl: 0, all: 2 };
+    forMyself.scope = "all";
+    await renderBowl();
+    tapDraw();
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Jordan is here" }));
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Casey is here" }));
+    expect(within(sheet()).getByRole("radio", { name: "Friday Night, 0 of your movies" })).toBeDisabled();
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Draw for myself" }));
+    await waitFor(() => expect(forMyself.run).toHaveBeenCalledTimes(1));
+  });
+
+  it("holds the tiles' places while your other bowls are read", async () => {
+    forMyself.isLoading = true;
+    await renderBowl();
+    tapDraw();
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Jordan is here" }));
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Casey is here" }));
+    expect(within(sheet()).getByRole("radio", { name: "All my bowls" })).toBeInTheDocument();
+    expect(within(sheet()).getByRole("button", { name: "Draw for myself" })).toBeDisabled();
   });
 
   it("cannot draw when nobody here has anything in the bowl", async () => {
@@ -278,11 +362,11 @@ describe("BowlDashboard asking who's here", () => {
     const hold = await screen.findByRole("button", { name: "Draw movie from bowl. Press and hold to draw." });
     fireEvent.click(hold, { detail: 0 });
     fireEvent.click(screen.getByRole("button", { name: /^Reveal/ }));
-    expect(mocks.state.navigate).toHaveBeenCalledWith("/solo-draw?bowl=bowl-1");
+    await waitFor(() => expect(forMyself.run).toHaveBeenCalledTimes(1));
     expect(mocks.state.handleDraw).not.toHaveBeenCalled();
   });
 
-  it("waits for the roster before a draw that someone's absence could make solo", async () => {
+  it("waits for the roster before a draw that someone's absence could make your own", async () => {
     // Saved earlier on this device: everyone else away, and the question skipped.
     writeAwayKeys("u1", "bowl-1", ["user:u2", "user:u3"]);
     writeSkipAsk("u1", "bowl-1", true);
@@ -306,7 +390,7 @@ describe("BowlDashboard asking who's here", () => {
     expect(mocks.state.handleDraw.mock.calls[0][0].awayKeys).toEqual(["user:u3"]);
   });
 
-  it("does not decide on a solo draw from a roster that is being read again", async () => {
+  it("does not decide on a draw for yourself from a roster that is being read again", async () => {
     writeAwayKeys("u1", "bowl-1", ["user:u2", "user:u3"]);
     roster.isRefreshing = true;
     await renderBowl();

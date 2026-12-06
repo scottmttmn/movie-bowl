@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import bowlImage from "../../assets/movie-bowl.webp";
 import FilmStripGlyph from "../../components/FilmStripGlyph";
 import HomeGlyph from "../../components/HomeGlyph";
 import PeopleGlyph from "../../components/PeopleGlyph";
 import useUserStreamingServices from "../../hooks/useUserStreamingServices";
-import { getDisplayInitial, getProfileDisplayName } from "../../utils/profileIdentity";
+import { getProfileDisplayName } from "../../utils/profileIdentity";
 import TvBrand from "../components/TvBrand";
 import TvFeedbackDialog from "../components/TvFeedbackDialog";
 import { useTvBowls } from "../hooks/useTvBowls";
@@ -39,7 +39,6 @@ export default function TvBowlPicker({
   autoOpenLastBowl = false,
 }) {
   const navigate = useNavigate();
-  const location = useLocation();
   const { bowls, homeBowlId, isLoading, errorMessage, reload } = useTvBowls(userId);
   const { displayName } = useUserStreamingServices();
   const identityLabel = getProfileDisplayName({ display_name: displayName }, userId);
@@ -51,7 +50,6 @@ export default function TvBowlPicker({
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const signOutPending = useRef(false);
-  const shouldFocusSolo = location.state?.focus === "solo";
 
   const closeSignOut = () => {
     if (signOutPending.current) return;
@@ -66,7 +64,7 @@ export default function TvBowlPicker({
   // browser so does the back button. A control that said "exit" and then landed
   // on the phone UI would be lying on the one surface that cannot use it.
   useTvSpatialNavigation({
-    scopeKey: showSignOut ? "picker-sign-out" : showFeedback ? "picker-feedback" : `picker:${isLoading}:${bowls.length}:${Boolean(errorMessage)}:${shouldFocusSolo}`,
+    scopeKey: showSignOut ? "picker-sign-out" : showFeedback ? "picker-feedback" : `picker:${isLoading}:${bowls.length}:${Boolean(errorMessage)}`,
     onBack: () => {
       if (showSignOut) closeSignOut();
       else if (showFeedback) setShowFeedback(false);
@@ -181,26 +179,6 @@ export default function TvBowlPicker({
           </section>
         )}
 
-        {import.meta.env.VITE_MOCK_KEEP_SOLO && !isLoading && !errorMessage && bowls.length > 0 && (
-          <section className="tv-solo-entry-section" aria-label="Solo draw" data-tv-nav-region="solo-entry">
-            <button
-              type="button"
-              className="tv-solo-entry"
-              data-tv-focusable
-              data-tv-autofocus={shouldFocusSolo ? "true" : undefined}
-              onClick={() => navigate("/tv/solo")}
-            >
-              <span className="tv-solo-entry-mark" aria-hidden="true">
-                {getDisplayInitial(identityLabel)}
-              </span>
-              <span className="tv-solo-entry-copy">
-                <strong>Draw from my movies</strong>
-              </span>
-              <span className="tv-solo-entry-arrow" aria-hidden="true">→</span>
-            </button>
-          </section>
-        )}
-
         {!isLoading && !errorMessage && bowls.length > 0 && (
           <section className="tv-bowl-grid" aria-label="Your bowls" data-tv-nav-region="bowl-grid">
             {bowls.map((bowl, index) => {
@@ -225,7 +203,7 @@ export default function TvBowlPicker({
                   data-tv-focusable
                   data-tv-nav-group="bowl-grid"
                   data-tv-autofocus={
-                    !shouldFocusSolo && (isLastBowl || (!hasRememberedBowl && index === 0))
+                    isLastBowl || (!hasRememberedBowl && index === 0)
                       ? "true"
                       : undefined
                   }

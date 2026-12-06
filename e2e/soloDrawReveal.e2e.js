@@ -5,7 +5,7 @@ for (const scenario of [
   { name: "web pinned crowd", tv: false, pinned: true },
   { name: "TV title crowd", tv: true, pinned: false },
 ]) {
-  test(`solo reveals the ${scenario.name} before opening the saved result`, async ({ page, backend }, testInfo) => {
+  test(`drawing for yourself reveals the ${scenario.name} before opening the saved result`, async ({ page, backend }, testInfo) => {
     test.skip(scenario.tv && testInfo.project.name === "mobile-chromium", "TV uses the desktop browser.");
     const mobile = testInfo.project.name === "mobile-chromium";
     if (scenario.tv) await page.setViewportSize({ width: 1920, height: 1080 });
@@ -16,6 +16,9 @@ for (const scenario of [
       backend.state.bowls.push({ id, name: id, owner_id: "user-smoke", draw_access_mode: "all_members", draw_method: "rotation" });
       backend.state.bowl_members.push({ id: `member-${id}`, bowl_id: id, user_id: "user-smoke", role: "Owner" });
     }
+    // Someone to leave out, so the bowl asks who's here.
+    backend.state.bowl_members.push({ id: "member-jordan", bowl_id: "solo-one", user_id: "jordan", role: "Member" });
+    backend.state.profiles.push({ id: "jordan", email: "jordan@example.com", display_name: "Jordan", streaming_services: [] });
     const title = "A Very Long Movie Title for Tonight";
     backend.state.bowl_movies.push(...[
       { id: "a", bowl_id: "solo-one", tmdb_id: 601 },
@@ -23,11 +26,17 @@ for (const scenario of [
       { id: "c", bowl_id: "solo-one", tmdb_id: 602 },
       { id: "d", bowl_id: "solo-two", tmdb_id: -3 },
     ].map((row) => ({ title, added_by: "user-smoke", added_at: "2026-09-01T12:00:00.000Z", drawn_at: null, ...row })));
-    await page.goto(scenario.tv ? "/tv/solo" : "/solo-draw");
-    const draw = page.getByRole("button", { name: scenario.tv ? /draw for myself/i : /Press and hold to draw/i });
+    backend.state.bowl_movies.push({
+      id: "j", bowl_id: "solo-one", tmdb_id: -9, title: "Jordan's Pick", added_by: "jordan",
+      added_at: "2026-09-01T12:00:00.000Z", drawn_at: null,
+    });
+    await page.goto(scenario.tv ? "/tv/bowl/solo-one" : "/bowl/solo-one");
+    const draw = page.getByRole("button", { name: scenario.tv ? /Draw a movie/ : "Draw movie from bowl. Choose who's here first." });
     await expect(draw).toBeEnabled();
     await draw.press("Enter");
-    await expect(page.getByRole("dialog", { name: scenario.tv ? "Draw for myself?" : "Draw a movie for yourself?" })).toBeVisible();
+    const room = page.getByRole("dialog", { name: scenario.tv ? "Who's here?" : undefined });
+    await room.getByRole("button", { name: "Jordan is here" }).click();
+    await room.getByRole("radio", { name: /^All my bowls/ }).click();
 
     // Observe the readable window every frame, including the final fold and
     // ink animation. Assertion polling can miss a short, completed reveal.
@@ -67,7 +76,7 @@ for (const scenario of [
       window.scrollTo({ left: window.scrollX, top: window.scrollY, behavior: "instant" });
       return window.scrollY;
     });
-    await page.getByRole("button", { name: "Draw", exact: true }).click();
+    await room.getByRole("button", { name: "Draw for myself" }).click();
     const stage = page.locator(".draw-reveal-stage");
     await expect(stage).toHaveAttribute("data-method", "solo");
     await page.keyboard.press("Escape");
@@ -98,8 +107,12 @@ for (const scenario of [
     expect(backend.state.user_watch_events).toHaveLength(1);
     expect(backend.state.user_watch_events[0].source_kind).toBe("solo_draw");
     expect(backend.state.bowl_draw_events).toHaveLength(0);
-    if (scenario.tv) await page.keyboard.press("Escape");
-    else await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
-    await expect(draw).toBeFocused();
+    if (scenario.tv) {
+      await page.keyboard.press("Escape");
+      await expect(draw).toBeFocused();
+    } else {
+      await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
   });
 }

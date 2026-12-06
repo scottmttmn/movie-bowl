@@ -69,7 +69,6 @@ const VoiceProbePrivacyPage = lazyScreen(() => import("./screens/VoiceProbePriva
 const PublicAddLinkPage = lazyScreen(() => import("./screens/PublicAddLinkPage"));
 const WatchListPage = lazyScreen(() => import("./screens/WatchListPage"));
 const SharedWatchHistoryPage = lazyScreen(() => import("./screens/SharedWatchHistoryPage"));
-const SoloDrawPage = lazyScreen(() => import("./screens/SoloDrawPage"));
 const InvitesPage = lazyScreen(() => import("./screens/InvitesPage"));
 const HomeRedirect = lazyScreen(() => import("./screens/HomeRedirect"));
 const QuickAddRedirect = lazyScreen(() => import("./screens/QuickAddRedirect"));
@@ -93,7 +92,6 @@ function AppShell({ children }) {
   const isVoiceProbePrivacyRoute = location.pathname === "/voice-probe/privacy";
   const isWatchListRoute = location.pathname === "/watch-list";
   const isInvitesRoute = location.pathname === "/invites";
-  const isSoloDrawRoute = location.pathname === "/solo-draw";
   const isPublicAddRoute = location.pathname.startsWith("/add-to-bowl/");
   const isSharedHistoryRoute = location.pathname.startsWith("/w/");
   const isBowlRoute = location.pathname.startsWith("/bowl/");
@@ -158,7 +156,6 @@ function AppShell({ children }) {
           isSettingsRoute={isSettingsRoute}
           isWatchListRoute={isWatchListRoute}
           isInvitesRoute={isInvitesRoute}
-          isSoloDrawRoute={isSoloDrawRoute}
           onSignOut={signOut}
           isAuthenticated={Boolean(session)}
           pendingInviteCount={pendingInviteCount}
@@ -341,11 +338,9 @@ function App() {
                   <WatchListPage />
                 </RequireAuth>
               } />
-              <Route path="/solo-draw" element={
-                <RequireAuth>
-                  <SoloDrawPage />
-                </RequireAuth>
-              } />
+              {/* Solo draw became the who's-here sheet's "Draw for myself";
+                  an old link lands on the home bowl, where it lives now. */}
+              <Route path="/solo-draw" element={<Navigate to="/" replace />} />
               <Route path="/invites" element={
                 <RequireAuth>
                   <InvitesPage />

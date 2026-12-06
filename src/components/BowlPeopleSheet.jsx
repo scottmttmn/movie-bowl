@@ -42,6 +42,50 @@ function AllBowlsGlyph() {
   );
 }
 
+/**
+ * Just you: the bowl's turn is not being spent, so its walls stop mattering.
+ * Two tiles choose between your titles here and your titles in every bowl,
+ * each with its count, one per movie however many bowls hold it. Counts that
+ * have not answered hold their place rather than read zero.
+ */
+function ForMyselfScope({ scope, onScopeChange, counts, bowlName }) {
+  const options = [
+    { id: "bowl", label: bowlName || "This bowl", count: counts?.bowl, glyph: <OneBowlGlyph /> },
+    { id: "all", label: "All my bowls", count: counts?.all, glyph: <AllBowlsGlyph /> },
+  ];
+  return (
+    <div role="radiogroup" aria-label="Draw from" className="mt-4 grid grid-cols-2 gap-2">
+      {options.map((option) => {
+        const on = scope === option.id;
+        const isEmpty = option.count === 0;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={typeof option.count === "number"
+              ? `${option.label}, ${option.count === 1 ? "1 of your movies" : `${option.count} of your movies`}`
+              : option.label}
+            disabled={isEmpty}
+            onClick={() => onScopeChange(option.id)}
+            className={`flex min-w-0 flex-col items-start gap-1.5 rounded-2xl border px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-800/60 disabled:opacity-40 ${
+              on ? "border-rose-500/80 bg-rose-950/40 text-slate-100" : "border-slate-700 bg-slate-950/40 text-slate-400 hover:border-slate-600"
+            }`}
+          >
+            <span className={on ? "text-rose-300" : "text-slate-500"}>{option.glyph}</span>
+            <span className="w-full truncate text-sm font-semibold" aria-hidden="true">{option.label}</span>
+            <span aria-hidden="true" className={`inline-flex items-center gap-1 text-xs font-semibold ${on ? "text-slate-300" : "text-slate-500"}`}>
+              <BowlCountGlyph kind="movies" className="h-3.5 w-3.5" />
+              {typeof option.count === "number" ? option.count : <span className="skeleton-block inline-block h-3 w-4 rounded" />}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Initial({ children, dashed = false, tone = "idle", badge = null }) {
   const tones = {
     idle: "border-slate-700 bg-slate-950/70 text-slate-300",
@@ -129,10 +173,7 @@ export default function BowlPeopleSheet({
   onDraw = null,
   canDraw = true,
   drawsForMyself = false,
-  soloScope = "bowl",
-  onSoloScopeChange = null,
-  soloCounts = null,
-  bowlName = "",
+  forMyself = null,
 }) {
   const kind = useBowlKind();
   const awayCount = rows.filter((row) => row.isMember && awayKeys.includes(row.key)).length;
@@ -261,36 +302,8 @@ export default function BowlPeopleSheet({
           </button>
         )}
 
-        {/* Just you: the bowl's turn is not being spent, so the bowl's walls
-            stop mattering -- your own movies anywhere can come along. */}
-        {mode === "draw" && drawsForMyself && onSoloScopeChange && soloCounts && (
-          <div role="radiogroup" aria-label="Draw from" className="mt-4 grid grid-cols-2 gap-2">
-            {[
-              { id: "bowl", label: bowlName || "This bowl", count: soloCounts.bowl, glyph: <OneBowlGlyph /> },
-              { id: "all", label: "All my bowls", count: soloCounts.all, glyph: <AllBowlsGlyph /> },
-            ].map((option) => {
-              const on = soloScope === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => onSoloScopeChange(option.id)}
-                  className={`flex min-w-0 flex-col items-start gap-1.5 rounded-2xl border px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-800/60 ${
-                    on ? "border-rose-500/80 bg-rose-950/40 text-slate-100" : "border-slate-700 bg-slate-950/40 text-slate-400 hover:border-slate-600"
-                  }`}
-                >
-                  <span className={on ? "text-rose-300" : "text-slate-500"}>{option.glyph}</span>
-                  <span className="w-full truncate text-sm font-semibold">{option.label}</span>
-                  <span className={`inline-flex items-center gap-1 text-xs font-semibold ${on ? "text-slate-300" : "text-slate-500"}`}>
-                    <BowlCountGlyph kind="movies" className="h-3.5 w-3.5" />
-                    {option.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        {mode === "draw" && drawsForMyself && forMyself && (
+          <ForMyselfScope {...forMyself} />
         )}
 
         <div className="mt-4 flex items-center justify-between gap-3">

@@ -13,8 +13,11 @@ function seedTwoBowls(backend) {
   );
   backend.state.bowl_members.push(
     { id: "solo-member-1", bowl_id: "solo-bowl-1", user_id: "user-smoke", role: "Owner" },
-    { id: "solo-member-2", bowl_id: "solo-bowl-2", user_id: "user-smoke", role: "Owner" }
+    { id: "solo-member-2", bowl_id: "solo-bowl-2", user_id: "user-smoke", role: "Owner" },
+    // Someone to leave out, so the bowl asks who's here.
+    { id: "solo-member-3", bowl_id: "solo-bowl-1", user_id: "jordan", role: "Member" }
   );
+  backend.state.profiles.push({ id: "jordan", email: "jordan@example.com", display_name: "Jordan", streaming_services: [] });
   backend.state.bowl_movies.push(
     {
       id: "solo-movie-1", bowl_id: "solo-bowl-1", title: "Solo One Pick", tmdb_id: -11,
@@ -25,33 +28,44 @@ function seedTwoBowls(backend) {
       id: "solo-movie-2", bowl_id: "solo-bowl-2", title: "Solo Two Pick", tmdb_id: -12,
       added_by: "user-smoke", added_at: "2026-09-01T12:00:00.000Z", drawn_at: null,
       is_pinned: false,
+    },
+    {
+      id: "jordan-movie", bowl_id: "solo-bowl-1", title: "Jordan's Pick", tmdb_id: -13,
+      added_by: "jordan", added_at: "2026-09-01T12:00:00.000Z", drawn_at: null,
+      is_pinned: false,
     }
   );
 }
 
-test("a solo draw commits to history and leaves the bowl untouched", async ({ page, backend }) => {
+// Tap Draw, leave Jordan out, and draw for yourself from the chosen scope.
+async function drawForMyself(page, { allBowls = false } = {}) {
+  await page.getByRole("button", { name: "Draw movie from bowl. Choose who's here first." }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Jordan is here" }).click();
+  const tiles = sheet.getByRole("radiogroup", { name: "Draw from" });
+  await expect(tiles.getByRole("radio", { name: "Solo One, 1 of your movies" })).toHaveAttribute("aria-checked", "true");
+  if (allBowls) {
+    await tiles.getByRole("radio", { name: /^All my bowls, 2 of your movies$/ }).click();
+    await expect(tiles.getByRole("radio", { name: /^All my bowls/ })).toHaveAttribute("aria-checked", "true");
+  }
+  await sheet.getByRole("button", { name: "Draw for myself" }).click();
+}
+
+test("drawing for yourself commits to history and leaves the bowl untouched", async ({ page, backend }) => {
   await backend.authenticate(page);
   seedTwoBowls(backend);
 
   await page.goto("/bowl/solo-bowl-1");
-  await page.getByRole("button", { name: "Draw for myself" }).click();
-  await expect(page).toHaveURL(/\/solo-draw\?bowl=solo-bowl-1/);
-
-  // Arriving from a bowl starts scoped to it, so the pick can only be its title.
-  await expect(page.getByRole("button", { name: "Solo One, 1 title" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Solo Two, 1 title" })).toHaveAttribute("aria-pressed", "false");
-
-  // The hold gesture is pointer-only, so keyboard activation opens the same
-  // confirm dialog the dashboard uses.
-  await page.getByRole("button", { name: /Press and hold to draw/i }).press("Enter");
-  await page.getByRole("button", { name: "Draw", exact: true }).click();
+  // The bowl itself is where it starts, so the pick can only be its title.
+  await drawForMyself(page);
 
   const reveal = page.getByRole("dialog");
-  await expect(reveal.getByText("Solo One Pick")).toBeVisible();
+  await expect(reveal.getByText("Solo One Pick")).toBeVisible({ timeout: 15_000 });
   await expect(reveal.getByText("Saved to your watch history.")).toBeVisible();
   // No acceptance, redraw or removal on the reveal: it is already committed.
   await expect(reveal.getByRole("button", { name: /again|keep|remove/i })).toHaveCount(0);
   await reveal.getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/\/bowl\/solo-bowl-1$/);
 
   // The bowl is exactly as it was, so the group's night is untouched.
   const soloMovie = backend.state.bowl_movies.find((movie) => movie.id === "solo-movie-1");
@@ -64,22 +78,17 @@ test("a solo draw commits to history and leaves the bowl untouched", async ({ pa
   await expect(entry.getByText("Solo", { exact: true })).toBeVisible();
 });
 
-test("watch history can remove the bowl copies of a solo draw", async ({ page, backend }) => {
+test("watch history can remove the bowl copies of a draw for yourself", async ({ page, backend }) => {
   await backend.authenticate(page);
   seedTwoBowls(backend);
 
-  await page.goto("/solo-draw");
-  // With no bowl to start from, the scope is every bowl.
-  await expect(page.getByRole("button", { name: "Solo One, 1 title" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Solo Two, 1 title" })).toHaveAttribute("aria-pressed", "true");
-
-  // The hold gesture is pointer-only, so keyboard activation opens the same
-  // confirm dialog the dashboard uses.
-  await page.getByRole("button", { name: /Press and hold to draw/i }).press("Enter");
-  await page.getByRole("button", { name: "Draw", exact: true }).click();
+  await page.goto("/bowl/solo-bowl-1");
+  await drawForMyself(page, { allBowls: true });
 
   const reveal = page.getByRole("dialog");
+  await expect(reveal.getByText("Saved to your watch history.")).toBeVisible({ timeout: 15_000 });
   const drawnTitle = await reveal.getByRole("heading", { level: 2 }).innerText();
+  expect(["Solo One Pick", "Solo Two Pick"]).toContain(drawnTitle);
   await reveal.getByRole("button", { name: "Close" }).click();
 
   await page.goto("/watch-list");
@@ -115,29 +124,25 @@ test("automatic removal empties the bowls at reveal and undo puts them back", as
   // a browser can show is what the draw then does to the bowls.
   backend.state.profiles[0].remove_from_bowls_on_solo_draw = true;
 
-  await page.goto("/solo-draw?bowl=solo-bowl-1");
-  const drawButton = page.getByRole("button", { name: /Press and hold to draw/i });
-  await expect(drawButton).toBeEnabled();
-  await drawButton.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Draw a movie for yourself?" })).toBeVisible();
-  await page.getByRole("button", { name: "Draw", exact: true }).click();
+  await page.goto("/bowl/solo-bowl-1");
+  await drawForMyself(page);
 
   // Both copies of the title go, including the one in a bowl outside the scope.
   const reveal = page.getByRole("dialog");
-  await expect(reveal.getByText(/2 copies were removed from your bowls/)).toBeVisible();
+  await expect(reveal.getByText(/2 copies were removed from your bowls/)).toBeVisible({ timeout: 15_000 });
   await reveal.getByRole("button", { name: "Close" }).click();
 
   await expect
     .poll(() => backend.state.bowl_movies.filter((movie) => movie.tmdb_id === 3300).length)
     .toBe(0);
 
-  // The pool the draw came from is still on screen behind the reveal, and a
-  // copy the server has already taken must not still be offered as a candidate
-  // until someone refreshes.
-  const pool = page.getByRole("list", { name: "Movies in selected bowls" });
-  await expect(pool.getByText("Solo One Pick")).toHaveCount(0);
-  await expect(pool.getByText("Solo Two Pick")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Solo One,/ })).toHaveCount(0);
+  // The pool behind the sheet must not still offer a copy the server has
+  // already taken: this bowl has none of yours left, and your other bowl one.
+  await page.getByRole("button", { name: "Draw movie from bowl. Choose who's here first." }).click();
+  const tiles = page.getByRole("dialog").getByRole("radiogroup", { name: "Draw from" });
+  await expect(tiles.getByRole("radio", { name: "Solo One, 0 of your movies" })).toBeDisabled();
+  await expect(tiles.getByRole("radio", { name: "All my bowls, 1 of your movies" })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
 
   await page.goto("/watch-list");
   await page.getByRole("button").filter({ hasText: "Solo One Pick" }).click();
@@ -152,51 +157,4 @@ test("automatic removal empties the bowls at reveal and undo puts them back", as
     .poll(() => backend.state.bowl_movies.filter((movie) => movie.tmdb_id === 3300).length)
     .toBe(2);
   expect(backend.state.user_watch_events).toHaveLength(0);
-});
-
-test("solo redesign keeps scope counts, filters and dialog focus usable", async ({ page, backend }) => {
-  await backend.authenticate(page);
-  seedTwoBowls(backend);
-  backend.state.bowl_movies[0].runtime = 95;
-  backend.state.bowl_movies[1].runtime = 180;
-  await page.goto("/solo-draw");
-  await expect(page.getByText("Drawing from 2 of 2 of your titles")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "In your pool" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Press and hold to draw/i })).toBeEnabled();
-  await page.screenshot({ path: `test-results/solo-redesign-${test.info().project.name}.png`, fullPage: true });
-
-  await page.getByRole("button", { name: "Solo Two, 1 title" }).click();
-  await expect(page.getByRole("button", { name: "All bowls 2" })).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("list", { name: "Movies in selected bowls" })).not.toContainText("Solo Two Pick");
-  await page.getByRole("button", { name: "All bowls 2" }).click();
-
-  await page.getByRole("button", { name: "Filters", exact: true }).click();
-  const filters = page.getByRole("dialog", { name: "Narrow the draw" });
-  await filters.getByRole("button", { name: /^Length\b/ }).click();
-  await filters.getByRole("slider", { name: "Longest length" }).fill("120");
-  await expect(filters).toContainText("Drawing from 1 of 2 of your titles");
-  await expect.poll(() => backend.state.profiles[0].default_draw_settings?.runtimeMaxMinutes).toBe(120);
-  await page.screenshot({ path: `test-results/solo-filters-${test.info().project.name}.png`, fullPage: true });
-  await filters.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: "Filters", exact: true })).toBeFocused();
-
-  await page.reload();
-  await expect(page.getByText("Drawing from 1 of 2 of your titles")).toBeVisible();
-  await page.getByRole("button", { name: "How solo draw picks" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Your favorites go first");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "How solo draw picks" })).toBeFocused();
-
-  await page.getByRole("button", { name: "Filters", exact: true }).click();
-  await page.getByRole("button", { name: /^Length\b/ }).click();
-  await page.getByRole("slider", { name: "Longest length" }).fill("45");
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: /Press and hold to draw/i })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Adjust filters" })).toBeVisible();
-  await page.getByRole("button", { name: "Adjust filters" }).click();
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await expect(page.getByRole("dialog")).toContainText("Drawing from 2 of 2 of your titles");
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: /Press and hold to draw/i })).toBeEnabled();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
