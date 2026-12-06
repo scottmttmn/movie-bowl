@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  widenGenreFilterToPool,
   buildSoloPreviewPool,
   getSoloDrawGroups,
   getSoloScopeCounts,
@@ -230,5 +231,24 @@ describe("getSoloScopeCounts", () => {
 
     expect(counts.get("bowl-1")).toBe(2);
     expect(counts.get("bowl-2")).toBe(1);
+  });
+});
+
+describe("widenGenreFilterToPool", () => {
+  const filters = { genreFilter: { allowedGenres: ["Drama"], includeUnknown: true }, ratingFilter: { allowedRatings: ["PG"] } };
+  const rows = [
+    { id: "a", genres: ["Drama", "Comedy"] },
+    { id: "b", genres: [{ name: "Western" }] },
+    { id: "c" },
+  ];
+
+  it("reads every genre from the pool when none were picked", () => {
+    const widened = widenGenreFilterToPool(filters, null, rows);
+    expect(widened.genreFilter).toEqual({ allowedGenres: ["Drama", "Comedy", "Western"], includeUnknown: true });
+    expect(widened.ratingFilter).toBe(filters.ratingFilter);
+  });
+
+  it("keeps genres picked by hand as picked", () => {
+    expect(widenGenreFilterToPool(filters, ["Horror"], rows).genreFilter.allowedGenres).toEqual(["Horror"]);
   });
 });

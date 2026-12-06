@@ -50,7 +50,27 @@ function ScopeGlyph({ all }) {
 
 // Only you checked in: your titles in this bowl, or in all your bowls, each
 // with its count. The phone's sheet offers the same two.
-function TvForMyselfScope({ scope, onScopeChange, counts, bowlName }) {
+function TvForMyselfScope({ scope, onScopeChange, counts, bowlName, loadError = "", onRetry }) {
+  // Without the account's movies there is nothing to count or draw: say so,
+  // and put asking again where the tiles would be, in reach of the remote.
+  if (loadError) {
+    return (
+      <div className="tv-whos-here-scope" role="alert">
+        <p className="tv-whos-here-failed">{loadError}</p>
+        {onRetry && (
+          <button
+            type="button"
+            className="tv-button tv-button-quiet"
+            data-tv-focusable
+            data-tv-nav-group="whos-here-scope"
+            onClick={onRetry}
+          >
+            Try again
+          </button>
+        )}
+      </div>
+    );
+  }
   const options = [
     { id: "bowl", label: bowlName || "This bowl", count: counts?.bowl, all: false },
     { id: "all", label: "All my bowls", count: counts?.all, all: true },

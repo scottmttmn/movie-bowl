@@ -62,7 +62,7 @@ import { buildBowlPeopleRows } from "../../utils/bowlPeople";
 import { filterPresentMovies, isOnlyMeHere } from "../../utils/whoIsHere";
 import useDrawForMyself from "../../hooks/useDrawForMyself";
 import SoloDrawReveal from "../../components/SoloDrawReveal";
-import { buildSoloPreviewPool } from "../../utils/soloDrawSelection";
+import { buildSoloPreviewPool, widenGenreFilterToPool } from "../../utils/soloDrawSelection";
 import { getDrawablePoolMovies } from "../../utils/drawPool";
 import {
   buildTrailerQueue,
@@ -1045,7 +1045,10 @@ export default function TvTonightScreen({ userId }) {
       // rather than starting another, which could record two.
       const result = drawForMyself.canRetrySave
         ? await drawForMyself.retry(options)
-        : await drawForMyself.run(drawOptions, options);
+        : await drawForMyself.run(
+          widenGenreFilterToPool(drawOptions, defaultDrawSettings?.selectedGenres, drawForMyself.scopedRows),
+          options
+        );
       if (!result) return;
       forMyselfPoolRef.current = result.pool;
       setDrawnMovie({ ...result.movie, isDrawForMyself: true });
@@ -1611,6 +1614,8 @@ export default function TvTonightScreen({ userId }) {
             onScopeChange: drawForMyself.setScope,
             counts: drawForMyself.isLoading || drawForMyself.loadError ? null : drawForMyself.counts,
             bowlName: bowlMeta.name,
+            loadError: drawForMyself.loadError,
+            onRetry: drawForMyself.reload,
           } : null}
           rows={memberRows}
           awayKeys={awayKeys}

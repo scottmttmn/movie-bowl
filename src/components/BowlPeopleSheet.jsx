@@ -48,7 +48,21 @@ function AllBowlsGlyph() {
  * each with its count, one per movie however many bowls hold it. Counts that
  * have not answered hold their place rather than read zero.
  */
-function ForMyselfScope({ scope, onScopeChange, counts, bowlName }) {
+function ForMyselfScope({ scope, onScopeChange, counts, bowlName, loadError = "", onRetry }) {
+  // Without your movies there is nothing to count or draw, so the tiles give
+  // way to the failure and a way to ask again, not to an unexplained dim Draw.
+  if (loadError) {
+    return (
+      <div role="alert" className="status-error mt-4 flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-sm">
+        <span>{loadError}</span>
+        {onRetry && (
+          <button type="button" className="btn btn-secondary shrink-0" onClick={onRetry}>
+            Try again
+          </button>
+        )}
+      </div>
+    );
+  }
   const options = [
     { id: "bowl", label: bowlName || "This bowl", count: counts?.bowl, glyph: <OneBowlGlyph /> },
     { id: "all", label: "All my bowls", count: counts?.all, glyph: <AllBowlsGlyph /> },

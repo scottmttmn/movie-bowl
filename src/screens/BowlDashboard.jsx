@@ -21,7 +21,7 @@ import { buildBowlPeopleRows } from "../utils/bowlPeople";
 import useWhoIsHere from "../hooks/useWhoIsHere";
 import useDrawForMyself from "../hooks/useDrawForMyself";
 import SoloDrawReveal from "../components/SoloDrawReveal";
-import { buildSoloPreviewPool } from "../utils/soloDrawSelection";
+import { buildSoloPreviewPool, widenGenreFilterToPool } from "../utils/soloDrawSelection";
 import { filterPresentMovies, isOnlyMeHere } from "../utils/whoIsHere";
 import BowlPicker from "../components/BowlPicker";
 import CreateBowlModal from "../components/CreateBowlModal";
@@ -1287,7 +1287,10 @@ export default function BowlDashboard() {
       // rather than starting another, which could record two.
       if (drawForMyself.canRetrySave) return revealDrawForMyself((options) => drawForMyself.retry(options));
       if (drawForMyself.isLoading || drawForMyself.scopedRows.length === 0) return Promise.resolve();
-      return revealDrawForMyself((options) => drawForMyself.run(drawFilters, options));
+      return revealDrawForMyself((options) => drawForMyself.run(
+        widenGenreFilterToPool(drawFilters, selectedGenres, drawForMyself.scopedRows),
+        options
+      ));
     };
     const retryDrawForMyself = () => {
       if (!drawForMyself.canRetrySave || isDrawBusy) return;
@@ -2111,6 +2114,8 @@ return (
                   onScopeChange: drawForMyself.setScope,
                   counts: drawForMyself.isLoading || drawForMyself.loadError ? null : drawForMyself.counts,
                   bowlName: displayBowlName,
+                  loadError: drawForMyself.loadError,
+                  onRetry: drawForMyself.reload,
                 } : null}
                 canDraw={(drawsForMyself
                   ? !drawForMyself.isLoading && (drawForMyself.canRetrySave || drawForMyself.scopedRows.length > 0)

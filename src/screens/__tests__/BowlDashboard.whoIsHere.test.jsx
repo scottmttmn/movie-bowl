@@ -115,6 +115,8 @@ const forMyself = vi.hoisted(() => ({
   scope: "bowl",
   counts: { bowl: 1, all: 3 },
   isLoading: false,
+  loadError: "",
+  reload: null,
   run: null,
   setScope: null,
   calls: [],
@@ -126,9 +128,12 @@ vi.mock("../../hooks/useDrawForMyself", () => ({
       scope: forMyself.scope,
       setScope: forMyself.setScope,
       counts: forMyself.counts,
-      scopedRows: forMyself.scope === "all" ? [{ id: "m1" }, { id: "x1" }, { id: "x2" }] : [{ id: "m1" }],
+      scopedRows: forMyself.scope === "all"
+        ? [{ id: "m1", genres: ["Drama"] }, { id: "x1", genres: ["Western"] }, { id: "x2" }]
+        : [{ id: "m1", genres: ["Drama"] }],
       isLoading: forMyself.isLoading,
-      loadError: "",
+      loadError: forMyself.loadError,
+      reload: forMyself.reload,
       revealRun: null,
       isBusy: false,
       errorMessage: "",
@@ -203,6 +208,8 @@ describe("BowlDashboard asking who's here", () => {
     forMyself.scope = "bowl";
     forMyself.counts = { bowl: 1, all: 3 };
     forMyself.isLoading = false;
+    forMyself.loadError = "";
+    forMyself.reload = vi.fn();
     forMyself.calls = [];
     forMyself.setScope = vi.fn((next) => { forMyself.scope = next; });
     forMyself.run = vi.fn(async () => ({
@@ -295,6 +302,20 @@ describe("BowlDashboard asking who's here", () => {
     expect(within(sheet()).getByRole("radio", { name: "Friday Night, 0 of your movies" })).toBeDisabled();
     fireEvent.click(within(sheet()).getByRole("button", { name: "Draw for myself" }));
     await waitFor(() => expect(forMyself.run).toHaveBeenCalledTimes(1));
+    // Every genre means every genre of your bowls, not only this one's.
+    expect(forMyself.run.mock.calls[0][0].genreFilter.allowedGenres).toEqual(["Drama", "Western"]);
+  });
+
+  it("says when your other bowls could not be read, and reads them again", async () => {
+    forMyself.loadError = "Could not load your movies. Please try again.";
+    await renderBowl();
+    tapDraw();
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Jordan is here" }));
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Casey is here" }));
+    expect(within(sheet()).getByRole("alert")).toHaveTextContent("Could not load your movies.");
+    expect(within(sheet()).queryByRole("radiogroup", { name: "Draw from" })).not.toBeInTheDocument();
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Try again" }));
+    expect(forMyself.reload).toHaveBeenCalledTimes(1);
   });
 
   it("holds the tiles' places while your other bowls are read", async () => {

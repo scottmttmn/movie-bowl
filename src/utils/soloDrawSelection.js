@@ -162,3 +162,26 @@ export function getSoloScopeCounts(rows) {
 
   return counts;
 }
+
+/**
+ * Drawing for yourself reaches titles in other bowls, so "every genre" has to
+ * mean every genre of the pool being drawn, not of the bowl on screen: the
+ * genre stage matches against a list, and the bowl's own list would quietly
+ * leave out a western that lives only in another bowl. A genre the person
+ * picked by hand stays exactly as picked.
+ */
+export function widenGenreFilterToPool(filters, selectedGenres, rows) {
+  if (!filters?.genreFilter) return filters;
+  const allowedGenres = Array.isArray(selectedGenres)
+    ? selectedGenres
+    : [
+        ...new Set(
+          (rows || []).flatMap((row) =>
+            (Array.isArray(row?.genres) ? row.genres : [])
+              .map((genre) => (typeof genre === "string" ? genre.trim() : String(genre?.name || "").trim()))
+              .filter(Boolean)
+          )
+        ),
+      ];
+  return { ...filters, genreFilter: { ...filters.genreFilter, allowedGenres } };
+}

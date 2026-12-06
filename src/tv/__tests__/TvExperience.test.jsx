@@ -141,7 +141,7 @@ vi.mock("qrcode", () => ({ default: { toDataURL: mocks.qrToDataUrl } }));
 
 // Drawing for yourself is its own hook, tested on its own; here it is the
 // panel's wiring: the tiles, the run, and the result screen it lands on.
-const forMyself = vi.hoisted(() => ({ scope: "bowl", run: null, setScope: null }));
+const forMyself = vi.hoisted(() => ({ scope: "bowl", run: null, setScope: null, loadError: "", reload: null }));
 vi.mock("../../hooks/useDrawForMyself", () => ({
   default: () => ({
     scope: forMyself.scope,
@@ -149,7 +149,8 @@ vi.mock("../../hooks/useDrawForMyself", () => ({
     counts: { bowl: 1, all: 4 },
     scopedRows: [{ id: "movie-1" }],
     isLoading: false,
-    loadError: "",
+    loadError: forMyself.loadError,
+    reload: forMyself.reload,
     revealRun: null,
     isBusy: false,
     errorMessage: "",
@@ -1019,6 +1020,24 @@ describe("Movie Bowl TV experience", () => {
       await waitFor(() => expect(forMyself.run).toHaveBeenCalledTimes(1));
       expect(mocks.handleDraw).not.toHaveBeenCalled();
       expect(await screen.findByRole("heading", { name: "Heat" })).toBeInTheDocument();
+    });
+
+    it("says when the account's movies could not be read, with a way to read them again", async () => {
+      seatThree();
+      forMyself.loadError = "Could not load your movies. Please try again.";
+      forMyself.reload = vi.fn();
+      try {
+        renderTonight();
+        fireEvent.click(screen.getByRole("button", { name: /draw a movie/i }));
+        const panel = screen.getByRole("dialog", { name: "Who's here?" });
+        fireEvent.click(within(panel).getByRole("button", { name: "Jordan is here" }));
+        fireEvent.click(within(panel).getByRole("button", { name: "Casey is here" }));
+        expect(within(panel).getByRole("alert")).toHaveTextContent("Could not load your movies.");
+        fireEvent.click(within(panel).getByRole("button", { name: "Try again" }));
+        expect(forMyself.reload).toHaveBeenCalledTimes(1);
+      } finally {
+        forMyself.loadError = "";
+      }
     });
 
     it("says who the draw is for once someone sits it out, and Back keeps the choice", async () => {
