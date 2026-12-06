@@ -139,6 +139,29 @@ vi.mock("../../hooks/useUserStreamingServices", () => ({
 
 vi.mock("qrcode", () => ({ default: { toDataURL: mocks.qrToDataUrl } }));
 
+// Drawing for yourself is its own hook, tested on its own; here it is the
+// panel's wiring: the tiles, the run, and the result screen it lands on.
+const forMyself = vi.hoisted(() => ({ scope: "bowl", run: null, setScope: null, loadError: "", reload: null }));
+vi.mock("../../hooks/useDrawForMyself", () => ({
+  default: () => ({
+    scope: forMyself.scope,
+    setScope: forMyself.setScope,
+    counts: { bowl: 1, all: 4 },
+    scopedRows: [{ id: "movie-1" }],
+    isLoading: false,
+    loadError: forMyself.loadError,
+    reload: forMyself.reload,
+    revealRun: null,
+    isBusy: false,
+    errorMessage: "",
+    canRetrySave: false,
+    run: forMyself.run,
+    retry: vi.fn(),
+    clearError: vi.fn(),
+    dismissResult: vi.fn(),
+  }),
+}));
+
 vi.mock("../../lib/tmdbApi", () => ({
   getTmdbMovieDetails: mocks.getTmdbMovieDetails,
 }));
@@ -165,7 +188,6 @@ function renderPicker({ autoOpenLastBowl = false, path = "/tv/bowls" } = {}) {
           }
         />
         <Route path="/tv/bowl/:bowlId" element={<div>Tonight route</div>} />
-        <Route path="/tv/solo" element={<div>Solo route</div>} />
       </Routes>
     </MemoryRouter>
   );
@@ -342,16 +364,15 @@ describe("Movie Bowl TV experience", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("offers solo draw as a quiet route choice before the bowls", async () => {
+  // Drawing for yourself lives in a bowl's who's-here panel now, so the
+  // picker offers bowls and nothing else to choose between.
+  it("names who is watching and offers only the bowls", async () => {
     renderPicker();
 
     expect(await screen.findByText("Viewer")).toBeInTheDocument();
     expect(screen.queryByText(/viewer@example\.com/i)).not.toBeInTheDocument();
-    const solo = await screen.findByRole("button", { name: /draw from my movies/i });
-    expect(solo).toHaveTextContent(/^.?Draw from my movies.?$/);
-
-    fireEvent.click(solo);
-    expect(screen.getByText("Solo route")).toBeInTheDocument();
+    await screen.findByRole("button", { name: /^Family Night/ });
+    expect(screen.queryByRole("button", { name: /draw from my movies/i })).not.toBeInTheDocument();
   });
 
   it("draws each bowl as My Bowls does: the house on home, then its counts", async () => {
@@ -972,6 +993,51 @@ describe("Movie Bowl TV experience", () => {
       await waitFor(() => expect(mocks.handleDraw).toHaveBeenCalledTimes(1));
       expect(mocks.handleDraw.mock.calls[0][0].awayKeys).toEqual(["user:casey"]);
       expect(screen.queryByRole("dialog", { name: "Who's here?" })).toBeNull();
+    });
+
+    it("draws for the account alone when only it is checked in, from this bowl or all of them", async () => {
+      seatThree();
+      forMyself.scope = "bowl";
+      forMyself.setScope = vi.fn();
+      forMyself.run = vi.fn(async () => ({
+        movie: { id: "elsewhere-1", bowl_id: "friends", tmdb_id: 104, title: "Heat", removedCopies: [] },
+        pool: [{ id: "movie-1" }, { id: "elsewhere-1" }],
+      }));
+      renderTonight();
+
+      fireEvent.click(screen.getByRole("button", { name: /draw a movie/i }));
+      const panel = screen.getByRole("dialog", { name: "Who's here?" });
+      expect(within(panel).queryByRole("radiogroup", { name: "Draw from" })).toBeNull();
+      fireEvent.click(within(panel).getByRole("button", { name: "Jordan is here" }));
+      fireEvent.click(within(panel).getByRole("button", { name: "Casey is here" }));
+
+      const tiles = within(panel).getByRole("radiogroup", { name: "Draw from" });
+      expect(within(tiles).getByRole("radio", { name: "Family Night, 1 of your movies" })).toHaveAttribute("aria-checked", "true");
+      fireEvent.click(within(tiles).getByRole("radio", { name: "All my bowls, 4 of your movies" }));
+      expect(forMyself.setScope).toHaveBeenCalledWith("all");
+
+      fireEvent.click(within(panel).getByRole("button", { name: "Draw for myself" }));
+      await waitFor(() => expect(forMyself.run).toHaveBeenCalledTimes(1));
+      expect(mocks.handleDraw).not.toHaveBeenCalled();
+      expect(await screen.findByRole("heading", { name: "Heat" })).toBeInTheDocument();
+    });
+
+    it("says when the account's movies could not be read, with a way to read them again", async () => {
+      seatThree();
+      forMyself.loadError = "Could not load your movies. Please try again.";
+      forMyself.reload = vi.fn();
+      try {
+        renderTonight();
+        fireEvent.click(screen.getByRole("button", { name: /draw a movie/i }));
+        const panel = screen.getByRole("dialog", { name: "Who's here?" });
+        fireEvent.click(within(panel).getByRole("button", { name: "Jordan is here" }));
+        fireEvent.click(within(panel).getByRole("button", { name: "Casey is here" }));
+        expect(within(panel).getByRole("alert")).toHaveTextContent("Could not load your movies.");
+        fireEvent.click(within(panel).getByRole("button", { name: "Try again" }));
+        expect(forMyself.reload).toHaveBeenCalledTimes(1);
+      } finally {
+        forMyself.loadError = "";
+      }
     });
 
     it("says who the draw is for once someone sits it out, and Back keeps the choice", async () => {

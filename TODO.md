@@ -80,8 +80,8 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   everyone, with an emoji, a tag and a link on each slip
   (`output/designs/anything-bowls.md`). Restaurant bowls were folded into
   them and Google Places retired (decided by Scott, December 2). Later:
-  change a bowl's emoji in Settings; anything bowls on the TV and in solo
-  draw. After the release that ships them, drop the retired columns
+  change a bowl's emoji in Settings; anything bowls on the TV and in drawing
+  for yourself. After the release that ships them, drop the retired columns
   (`profiles.restaurant_bowls_enabled`, `bowl_movies.place_id`,
   `bowl_draw_events.place_id` and `return_until`), which stay one release so
   a tab still running the old client keeps loading.
@@ -130,7 +130,11 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   simplicity and could be added later.
 - Who's here: **built November 18, 2026 on web and TV**
   (`output/designs/whos-here.md`), with Watch History only for the people who
-  were here.
+  were here. Solo draw folded into it December 6, 2026: only you checked
+  draws for yourself from this bowl or all your bowls, and the solo page, its
+  menu link and the TV picker's "Draw from my movies" are gone. Known gap: a
+  bowl of one never asks, so someone whose bowls all have just them in it has
+  no all-bowls draw.
 - Bigger swings, unscheduled: attendance-aware movie nights, shareable ticket
   stubs and bowl recaps, a composable
   house-rules layer over the draw method registry, and curation for bowls that

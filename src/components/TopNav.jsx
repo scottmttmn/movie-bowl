@@ -20,7 +20,6 @@ export default function TopNav({
   isSettingsRoute,
   isWatchListRoute = false,
   isInvitesRoute = false,
-  isSoloDrawRoute = false,
   onSignOut,
   onAddMovie,
   homeBowlId = null,
@@ -186,16 +185,6 @@ export default function TopNav({
                         {badgeCount}
                       </span>
                     )}
-                  </Link>
-                  <Link
-                    to="/solo-draw"
-                    role="menuitem"
-                    onClick={() => setIsMenuOpen(false)}
-                    className={`flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-sm text-slate-200 transition hover:bg-slate-800 hover:text-white ${
-                      isSoloDrawRoute ? "pointer-events-none bg-slate-800 text-slate-400" : ""
-                    }`}
-                  >
-                    Solo draw
                   </Link>
                   <Link
                     to="/watch-list"

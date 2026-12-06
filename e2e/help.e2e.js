@@ -21,12 +21,12 @@ test("the ? answers a question and lands on the setting it named", async ({ page
   const panel = page.getByRole("dialog", { name: "Help" });
   await panel.getByRole("textbox", { name: "Question" }).fill("take a movie out if I watched it alone");
   await panel.getByRole("button", { name: "Ask" }).click();
-  await expect(panel.getByText("Draw it with Solo draw.", { exact: false })).toBeVisible();
-  await panel.getByRole("button", { name: "Solo draw setting" }).click();
+  await expect(panel.getByText("Draw it for yourself.", { exact: false })).toBeVisible();
+  await panel.getByRole("button", { name: "Draw for myself setting" }).click();
 
   await expect(page).toHaveURL(/\/settings$/);
   const row = page.locator("[data-help-row].help-target");
-  await expect(row).toContainText("Remove movies from my bowls when I draw solo");
+  await expect(row).toContainText("Remove movies from my bowls when I draw for myself");
   await expect(row).toBeInViewport();
 });
 

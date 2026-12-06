@@ -59,7 +59,10 @@ import TvWhosHerePanel from "../components/TvWhosHerePanel";
 import useWhoIsHere from "../../hooks/useWhoIsHere";
 import useBowlPeople from "../../hooks/useBowlPeople";
 import { buildBowlPeopleRows } from "../../utils/bowlPeople";
-import { filterPresentMovies } from "../../utils/whoIsHere";
+import { filterPresentMovies, isOnlyMeHere } from "../../utils/whoIsHere";
+import useDrawForMyself from "../../hooks/useDrawForMyself";
+import SoloDrawReveal from "../../components/SoloDrawReveal";
+import { buildSoloPreviewPool, widenGenreFilterToPool } from "../../utils/soloDrawSelection";
 import { getDrawablePoolMovies } from "../../utils/drawPool";
 import {
   buildTrailerQueue,
@@ -508,8 +511,10 @@ export default function TvTonightScreen({ userId }) {
   const [isHistoryEnriching, setIsHistoryEnriching] = useState(false);
   // Only the drawn movie asks where to watch, so only the drawn movie spends a
   // provider-link lookup.
+  // A draw for yourself may come from another of your bowls, and the lookup
+  // is authorized against the bowl that holds the title.
   const { providerLinks, startLookup: startProviderLookup } = useDrawProviderLinks(
-    bowlId,
+    drawnMovie?.isDrawForMyself ? drawnMovie.bowl_id || bowlId : bowlId,
     drawnMovie,
     streamingServices
   );
@@ -622,6 +627,33 @@ export default function TvTonightScreen({ userId }) {
   // someone who left since then must not take their slips with them.
   const isRoomSettled = awayKeys.length === 0
     || (bowlPeople.status === "ready" && !bowlPeople.isRefreshing);
+  // Only the account checked in: the panel draws for it alone, from its own
+  // titles here or in all its bowls, and spends nobody's turn. The television
+  // is signed in as one person, so "you" is that account.
+  const isOnlyMe = isOnlyMeHere(memberRows.map((row) => row.key), awayKeys, userId ? `user:${userId}` : null);
+  const myRemainingIds = useMemo(
+    () => bowl.remaining.filter((movie) => movie.added_by === userId).map((movie) => movie.id),
+    [bowl.remaining, userId]
+  );
+  const drawForMyself = useDrawForMyself({
+    userId,
+    bowlId,
+    enabled: isOnlyMe,
+    refreshKey: myRemainingIds.join(","),
+    revealMinimumMs: 1800,
+  });
+  const drawsForMyself = isOnlyMe && (myRemainingIds.length > 0 || drawForMyself.counts.all > 0);
+  // The pool a draw for yourself ran on, for its previews: your titles, one
+  // per movie, rather than the bowl's.
+  const forMyselfPoolRef = useRef(null);
+  // A draw for yourself that could not be saved says so where the screen's
+  // other notices go; Draw finishes it.
+  useEffect(() => {
+    if (!drawForMyself.errorMessage) return;
+    setTonightMessage(drawForMyself.canRetrySave
+      ? `${drawForMyself.errorMessage} Draw again to finish it.`
+      : drawForMyself.errorMessage);
+  }, [drawForMyself.errorMessage, drawForMyself.canRetrySave]);
   const hereCount = awayKeys.length && bowlMeta.memberCount
     ? Math.max(0, Number(bowlMeta.memberCount) - awayKeys.length)
     : null;
@@ -838,16 +870,21 @@ export default function TvTonightScreen({ userId }) {
     let cancelled = false;
     setTrailerQueue([]);
     setTrailerQueueStatus("loading");
+    const forMyselfPool = drawnMovie.isDrawForMyself ? forMyselfPoolRef.current : null;
+    const previewMovies = forMyselfPool || bowl.remaining;
 
     resolveEligiblePreviewIds({
-      movies: bowl.remaining,
+      movies: previewMovies,
       drawOptions: drawOptionsRef.current,
       fetchers: filterMetadataFetchersRef.current,
     })
-      .then((eligibleMovieIds) =>
+      .then((eligibleMovieIds) => (forMyselfPool
+        ? buildSoloPreviewPool(forMyselfPool, { eligibleMovieIds, excludeMovie: drawnMovie })
+        : { movies: previewMovies, eligibleMovieIds }))
+      .then((previewPool) =>
         buildTrailerQueue({
-          movies: bowl.remaining,
-          eligibleMovieIds,
+          movies: previewPool.movies,
+          eligibleMovieIds: previewPool.eligibleMovieIds,
           excludeMovieId: drawnMovie.id,
           count: theaterTrailerCount,
           recentTrailers: readRecentTrailers(),
@@ -985,17 +1022,63 @@ export default function TvTonightScreen({ userId }) {
     },
   });
 
+  // Drawing for yourself plays the solo crowd and pluck, then lands on the
+  // same result screen a bowl draw does. The bowl's turn was not spent, so it
+  // tells no phone.
+  const performDrawForMyself = async () => {
+    if (drawForMyself.isLoading || (!drawForMyself.canRetrySave && drawForMyself.scopedRows.length === 0)) return;
+    drawInFlightRef.current = true;
+    clearExternalReturn();
+    setShowDrawConfirm(false);
+    setShowWhosHere(false);
+    setTonightMessage(null);
+    setCurtainOrigin(
+      drawBowlRef.current?.closest(".tv-draw-cta")?.querySelector(".theater-curtains")?.getBoundingClientRect() || null
+    );
+    setIsDrawing(true);
+    try {
+      const options = {
+        originRect: drawBowlRef.current?.querySelector(".bowl-illustration-image")?.getBoundingClientRect() || null,
+        prepareMovie: enrichDrawnMovie,
+      };
+      // A save that failed holds its pick: drawing again finishes that draw
+      // rather than starting another, which could record two.
+      const result = drawForMyself.canRetrySave
+        ? await drawForMyself.retry(options)
+        : await drawForMyself.run(
+          widenGenreFilterToPool(drawOptions, defaultDrawSettings?.selectedGenres, drawForMyself.scopedRows),
+          options
+        );
+      if (!result) return;
+      forMyselfPoolRef.current = result.pool;
+      setDrawnMovie({ ...result.movie, isDrawForMyself: true });
+      // Automatic removal can take the account's copy out of this bowl too.
+      if ((result.movie.removedCopies || []).length > 0) reloadBowl();
+      setIsTheaterPending(isTheaterModeEnabled);
+      setIsTheaterPlaying(false);
+      setShowTrailer(false);
+      clearLaunchError();
+    } finally {
+      drawInFlightRef.current = false;
+      setIsDrawing(false);
+    }
+  };
+
   const performDraw = async () => {
     if (
       drawInFlightRef.current ||
       isDrawing ||
       !bowlMeta.canDraw ||
-      bowl.remaining.length === 0 ||
       isPreferencesLoading ||
       !isRoomSettled
     ) {
       return;
     }
+    if (drawsForMyself) {
+      await performDrawForMyself();
+      return;
+    }
+    if (bowl.remaining.length === 0) return;
 
     drawInFlightRef.current = true;
     clearExternalReturn();
@@ -1236,6 +1319,15 @@ export default function TvTonightScreen({ userId }) {
 
   if (accessError) {
     return <TvErrorScreen message={accessError} onBack={chooseAnotherBowl} />;
+  }
+
+  if (isDrawing && drawForMyself.revealRun) {
+    return (
+      <main>
+        {defaultDrawSettings.theaterModeEnabled && <TheaterRevealCurtains origin={curtainOrigin} />}
+        <SoloDrawReveal run={drawForMyself.revealRun} presentation="tv" />
+      </main>
+    );
   }
 
   if (isDrawing) {
@@ -1516,12 +1608,23 @@ export default function TvTonightScreen({ userId }) {
 
       {showWhosHere && (
         <TvWhosHerePanel
+          drawsForMyself={drawsForMyself}
+          forMyself={drawsForMyself ? {
+            scope: drawForMyself.scope,
+            onScopeChange: drawForMyself.setScope,
+            counts: drawForMyself.isLoading || drawForMyself.loadError ? null : drawForMyself.counts,
+            bowlName: bowlMeta.name,
+            loadError: drawForMyself.loadError,
+            onRetry: drawForMyself.reload,
+          } : null}
           rows={memberRows}
           awayKeys={awayKeys}
           onToggle={toggleAway}
           skipAsk={skipAsk}
           onSkipAskChange={setSkipAsk}
-          canDraw={hasPresentSlips && !isDrawing && isRoomSettled}
+          canDraw={(drawsForMyself
+            ? !drawForMyself.isLoading && (drawForMyself.canRetrySave || drawForMyself.scopedRows.length > 0)
+            : hasPresentSlips) && !isDrawing && isRoomSettled}
           isLoading={bowlPeople.status !== "ready" && bowlPeople.status !== "error"}
           loadFailed={bowlPeople.status === "error"}
           onDraw={performDraw}

@@ -448,10 +448,9 @@ describe("BowlDashboard guards", () => {
     expect(screen.queryByText(/friend movie/i)).not.toBeInTheDocument();
   });
 
-  // Watching alone draws from exactly the titles this section lists, and the
-  // two buttons above are what people came to press: a third control under
-  // them read as a third way to spend the bowl's turn.
-  it("offers a solo draw from My Movies rather than beside the draw button", async () => {
+  // Watching alone is the who's-here sheet with only you checked, so the bowl
+  // page carries no second way into it beside My Movies or the draw button.
+  it("offers no separate draw for yourself outside the who's-here sheet", async () => {
     mocks.state.memberRows = [{ user_id: "u1" }];
     mocks.state.bowlData = {
       remaining: [
@@ -464,26 +463,7 @@ describe("BowlDashboard guards", () => {
     await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
 
     const myMoviesSection = screen.getByRole("heading", { name: /my movies/i }).closest("section");
-    const soloButton = within(myMoviesSection).getByRole("button", { name: "Draw for myself" });
-    expect(screen.getAllByRole("button", { name: "Draw for myself" })).toHaveLength(1);
-
-    fireEvent.click(soloButton);
-    // The bowl rides along as the starting scope.
-    expect(mocks.state.navigate).toHaveBeenCalledWith("/solo-draw?bowl=bowl-1");
-  });
-
-  it("offers no solo draw when this bowl holds none of your movies", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    mocks.state.bowlData = {
-      remaining: [
-        { id: "m1", title: "Friend Movie", added_by: "u2", added_at: "2026-03-06T12:00:00.000Z" },
-      ],
-      watched: [],
-    };
-
-    renderDashboard();
-    await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
-
+    expect(within(myMoviesSection).getByText("1 movie")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Draw for myself" })).not.toBeInTheDocument();
   });
 
@@ -540,8 +520,6 @@ describe("BowlDashboard guards", () => {
     const myMoviesToggle = screen.getByRole("button", { name: /^My Movies\s+1/ });
     expect(myMoviesToggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("My Movie")).not.toBeInTheDocument();
-    // Closed still lets you watch alone.
-    expect(screen.getByRole("button", { name: "Draw for myself" })).toBeInTheDocument();
 
     fireEvent.click(myMoviesToggle);
     expect(myMoviesToggle).toHaveAttribute("aria-expanded", "true");
@@ -916,9 +894,7 @@ describe("BowlDashboard guards", () => {
     expect(screen.queryByText("Your undrawn picks in this bowl.")).not.toBeInTheDocument();
   });
 
-  // Solo draw reads only titles added by you, so a person holding nothing but
-  // pack titles would be offered a draw with nothing in it.
-  it("shows pack titles instead of the empty line, with no solo draw, to someone with none of their own", async () => {
+  it("shows pack titles instead of the empty line to someone with none of their own", async () => {
     mocks.state.memberRows = [{ user_id: "u1" }];
     mocks.state.bowlData = {
       remaining: [
@@ -932,7 +908,6 @@ describe("BowlDashboard guards", () => {
 
     expect(await screen.findByRole("button", { name: "Details for Memento" })).toBeInTheDocument();
     expect(screen.queryByText("You have no movies in this section.")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Draw for myself" })).not.toBeInTheDocument();
   });
 
   it("claims a pack title from its details and turns it into the person's own", async () => {

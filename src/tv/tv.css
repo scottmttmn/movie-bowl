@@ -190,74 +190,6 @@ html.tv-root {
   font-size: clamp(1rem, 1.2vw, 1.35rem);
 }
 
-/* Solo is a route choice, not another bowl. A short, single-purpose row keeps
-   it discoverable without making the picker explain the entire mode before
-   someone has chosen it. */
-.tv-solo-entry-section {
-  width: min(100%, 1050px);
-  margin-bottom: clamp(24px, 3vh, 38px);
-}
-
-.tv-solo-entry {
-  display: grid;
-  width: 100%;
-  min-height: 96px;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 1.2rem;
-  padding: 1rem 1.4rem;
-  border: 1px solid rgba(139, 124, 246, 0.38);
-  border-radius: 22px;
-  background:
-    radial-gradient(circle at 85% 10%, rgba(124, 92, 240, 0.18), transparent 16rem),
-    rgba(16, 18, 36, 0.86);
-  color: var(--tv-text);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    transform 160ms ease,
-    border-color 160ms ease,
-    background 160ms ease;
-}
-
-.tv-solo-entry:hover,
-.tv-solo-entry:focus {
-  transform: translateY(-3px);
-  border-color: rgba(167, 139, 250, 0.82);
-  background:
-    radial-gradient(circle at 85% 10%, rgba(124, 92, 240, 0.28), transparent 16rem),
-    rgba(24, 24, 54, 0.94);
-}
-
-.tv-solo-entry-mark {
-  display: grid;
-  width: 2.8rem;
-  height: 2.8rem;
-  place-items: center;
-  border: 1px solid rgba(196, 181, 253, 0.52);
-  border-radius: 50%;
-  background: linear-gradient(180deg, #8b7cf6, #6d4df0);
-  color: white;
-  font-size: 1.1rem;
-  font-weight: 820;
-}
-
-.tv-solo-entry-copy {
-  display: grid;
-  gap: 0.12rem;
-  min-width: 0;
-}
-
-.tv-solo-entry-copy strong {
-  font-size: 1.2rem;
-  letter-spacing: -0.025em;
-}
-
-.tv-solo-entry-arrow {
-  color: #c4b5fd;
-  font-size: 1.5rem;
-}
-
 .tv-bowl-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -492,144 +424,6 @@ html.tv-root {
   margin-top: clamp(24px, 3.4vh, 42px);
 }
 
-/* The solo screen intentionally carries less than the bowl screen. Scope,
-   filter controls, service ranking, identity badges, and history all competed
-   with the one decision a person came here to make. Saved preferences still
-   shape the draw; the screen gives the room only the draw and theater choice. */
-.tv-solo-stage {
-  display: flex;
-  min-height: clamp(570px, 76vh, 820px);
-  flex-direction: column;
-  gap: clamp(20px, 2.6vh, 36px);
-  margin-top: clamp(24px, 3.4vh, 42px);
-  padding: clamp(28px, 3vw, 52px);
-  overflow: hidden;
-  border: 1px solid rgba(139, 124, 246, 0.28);
-  border-radius: clamp(24px, 2vw, 38px);
-  background:
-    radial-gradient(circle at 50% 42%, rgba(124, 92, 240, 0.22), transparent 27rem),
-    linear-gradient(145deg, rgba(20, 20, 46, 0.98), rgba(7, 10, 21, 0.98));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 30px 70px -48px rgba(0, 0, 0, 0.95);
-}
-
-.tv-solo-stage .tv-solo-entry-mark {
-  width: 2.4rem;
-  height: 2.4rem;
-  font-size: 1rem;
-}
-
-.tv-solo-action {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Solo draw's bowl and button, built like the bowl page's below and in
-   violet: the bowl stands free and the label is the round button under it. */
-.tv-solo-draw-button {
-  --tv-draw-pill: linear-gradient(180deg, #7c5cf0, #5b34d8);
-  --tv-draw-pill-edge: rgba(196, 181, 253, 0.8);
-  --tv-draw-glow: rgba(124, 92, 240, 0.9);
-  --tv-draw-ring: #c4b5fd;
-}
-
-.tv-solo-draw-bowl {
-  width: auto;
-  height: 9rem;
-}
-
-.tv-solo-pool-summary {
-  margin: 1rem 0 0;
-  color: #a8b3c5;
-  font-size: 0.9rem;
-  font-weight: 650;
-}
-
-.tv-solo-pool-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.4rem;
-}
-
-.tv-solo-summary-counts {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.6rem;
-  font-size: clamp(1.1rem, 1.35vw, 1.5rem);
-}
-
-.tv-solo-summary-counts > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-}
-
-.tv-solo-summary-counts svg {
-  display: block;
-  width: 1.05em;
-  height: 1.05em;
-  color: #a8b3c5;
-}
-
-.tv-solo-summary-bowl {
-  display: block;
-  width: 1.4em;
-  height: 1em;
-  background: center / contain no-repeat;
-}
-
-.tv-solo-summary-total {
-  margin-left: -0.4em;
-  color: #8b93a7;
-  font-weight: 650;
-}
-
-.tv-solo-pool-summary strong {
-  color: #ede9fe;
-  font-weight: 820;
-}
-
-.tv-solo-status {
-  max-width: 34rem;
-  margin: 1rem 0 0;
-  color: #a8b3c5;
-  font-size: 0.85rem;
-  line-height: 1.45;
-  text-align: center;
-}
-
-.tv-solo-status p {
-  margin: 0;
-}
-
-.tv-solo-status .tv-button {
-  margin-top: 0.8rem;
-}
-
-.tv-solo-status-error {
-  color: #fda4af;
-}
-
-.tv-solo-action .tv-stage-toggles {
-  margin-top: 1.25rem;
-}
-
-.tv-solo-stage[data-theater] {
-  background:
-    radial-gradient(circle at 72% 42%, rgba(124, 92, 240, 0.12), transparent 25rem),
-    linear-gradient(145deg, rgba(10, 10, 24, 0.99), rgba(2, 4, 8, 0.99));
-}
-
-.tv-solo-stage[data-theater] .tv-tonight-heading,
-.tv-solo-stage[data-theater] .tv-solo-pool-summary {
-  opacity: 0.62;
-}
-
 .tv-tonight-stage {
   position: relative;
   display: flex;
@@ -709,8 +503,7 @@ html.tv-root {
    the round button under it. Both are one control, so one press of the remote
    still draws, and focus shows on both -- the bowl lifts, the button rings.
    A box around the pair fought the curtains for the middle of the stage. */
-.tv-draw-button,
-.tv-solo-draw-button {
+.tv-draw-button {
   display: flex;
   max-width: 100%;
   flex-direction: column;
@@ -732,16 +525,13 @@ html.tv-root {
 
 /* The global focus ring would draw around the pair; the button carries it. */
 .tv-app .tv-draw-button[data-tv-focusable]:focus,
-.tv-app .tv-draw-button[data-tv-focusable]:focus-visible,
-.tv-app .tv-solo-draw-button[data-tv-focusable]:focus,
-.tv-app .tv-solo-draw-button[data-tv-focusable]:focus-visible {
+.tv-app .tv-draw-button[data-tv-focusable]:focus-visible {
   border-color: transparent;
   box-shadow: none;
   outline: none;
 }
 
-.tv-draw-bowl,
-.tv-solo-draw-bowl {
+.tv-draw-bowl {
   flex: 0 0 auto;
   filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.55));
   transition:
@@ -754,14 +544,12 @@ html.tv-root {
   height: 10.5rem;
 }
 
-.tv-draw-button:focus .tv-draw-bowl,
-.tv-solo-draw-button:focus .tv-solo-draw-bowl {
+.tv-draw-button:focus .tv-draw-bowl {
   transform: translateY(-8px) scale(1.04);
   filter: drop-shadow(0 30px 40px var(--tv-draw-glow));
 }
 
-.tv-draw-button > span,
-.tv-solo-draw-button > span {
+.tv-draw-button > span {
   display: inline-flex;
   min-width: 18rem;
   min-height: 3.6rem;
@@ -782,8 +570,7 @@ html.tv-root {
     box-shadow 160ms ease;
 }
 
-.tv-draw-button:focus > span,
-.tv-solo-draw-button:focus > span {
+.tv-draw-button:focus > span {
   transform: scale(1.04);
   box-shadow:
     0 0 0 4px #0b0f1a,
@@ -1081,13 +868,11 @@ html.tv-root {
 
 /* The stage the curtains hang on. The draw column is its own box, so the
    curtains frame the bowl and its readout rather than the whole screen. */
-.tv-draw-cta,
-.tv-solo-action {
+.tv-draw-cta {
   position: relative;
 }
 
-.tv-draw-cta > *:not(.theater-curtains),
-.tv-solo-action > *:not(.theater-curtains) {
+.tv-draw-cta > *:not(.theater-curtains) {
   position: relative;
   z-index: 1;
 }
@@ -1400,6 +1185,90 @@ html.tv-root {
 .tv-whos-here-box svg {
   width: 1rem;
   height: 1rem;
+}
+
+/* Only you checked in: your titles here, or in all your bowls. The bowl
+   illustration steps aside so the panel still fits a 720p screen. */
+.tv-dialog.tv-whos-here:has(.tv-whos-here-scope) .tv-dialog-bowl {
+  display: none;
+}
+
+.tv-whos-here-scope {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 1.2rem;
+}
+
+.tv-whos-here-scope-option {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  width: max-content;
+  padding: 0.7rem 1.1rem;
+  border: 2px solid #334155;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.5);
+  color: #94a3b8;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.tv-whos-here-scope-option[data-on="true"] {
+  border-color: #f43f5e;
+  background: rgba(225, 29, 72, 0.16);
+  color: var(--tv-text);
+}
+
+.tv-whos-here-scope-option[aria-disabled="true"] {
+  opacity: 0.45;
+}
+
+.tv-whos-here-scope-option:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(251, 113, 133, 0.45);
+  transform: translateY(-3px);
+}
+
+.tv-whos-here-scope-glyph {
+  flex: none;
+  width: 2.4rem;
+  height: 1.5rem;
+  color: #64748b;
+}
+
+.tv-whos-here-scope-option[data-on="true"] .tv-whos-here-scope-glyph {
+  color: #fb7185;
+}
+
+.tv-whos-here-scope-label {
+  flex: 1;
+  padding-right: 0.6rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tv-whos-here-scope-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.tv-whos-here-scope-count svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.tv-whos-here-me {
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: 0.4em;
+  vertical-align: -0.2em;
 }
 
 .tv-drawing-screen {
@@ -2291,25 +2160,17 @@ html.tv-root {
     grid-template-columns: 1fr;
   }
 
-  .tv-solo-entry {
-    grid-template-columns: auto 1fr;
-  }
+  
 
-  .tv-solo-entry-arrow {
-    display: none;
-  }
+  
 
-  .tv-solo-stage {
-    min-height: auto;
-    padding: 36px 24px;
-  }
+  
 
   .tv-tonight-stage {
     text-align: center;
   }
 
-  .tv-draw-bowl,
-  .tv-solo-draw-bowl {
+  .tv-draw-bowl {
     height: 7.5rem;
   }
 
@@ -2402,223 +2263,6 @@ html.tv-root {
   }
 }
 
-/* The one line that says what the draw is working from, and the way into the
-   sheet that changes it. Quiet at rest, a proper target when focused. */
-.tv-solo-pool-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.85rem;
-  margin: 1rem 0 0;
-  padding: 0.55rem 1.15rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: rgba(15, 20, 33, 0.55);
-  color: #a8b3c5;
-  font-size: 0.9rem;
-  letter-spacing: 0.01em;
-}
-
-.tv-solo-pool-summary strong {
-  color: #e7ebf3;
-}
-
-.tv-solo-pool-summary:hover,
-.tv-solo-pool-summary:focus {
-  border-color: rgba(167, 139, 250, 0.7);
-  background: rgba(31, 24, 64, 0.85);
-  color: #e7ebf3;
-  outline: none;
-}
-
-.tv-solo-summary-service {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-left: 0.85rem;
-  border-left: 1px solid rgba(148, 163, 184, 0.3);
-}
-
-.tv-solo-summary-service img {
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 0.45rem;
-  object-fit: cover;
-}
-
-.tv-solo-summary-first {
-  color: #c4b5fd;
-  font-weight: 700;
-}
-
-/* The sheet owns the screen rather than crowding the stage: a television reads
-   one list at a distance far better than a column of controls beside the
-   target it is competing with. */
-.tv-solo-sheet {
-  display: flex;
-  width: min(1180px, 88vw);
-  max-height: 88vh;
-  flex-direction: column;
-  gap: clamp(14px, 1.8vh, 24px);
-  padding: clamp(28px, 3.2vw, 46px);
-  overflow: hidden;
-  border: 1px solid rgba(167, 139, 250, 0.45);
-  border-radius: clamp(22px, 2vw, 34px);
-  background: linear-gradient(180deg, rgba(23, 19, 48, 0.98), rgba(10, 12, 22, 0.99));
-  box-shadow: 0 40px 120px -40px rgba(0, 0, 0, 0.9);
-}
-
-.tv-solo-sheet-head h2 {
-  margin: 0.35rem 0 0;
-  font-size: clamp(1.7rem, 2.4vw, 2.5rem);
-  font-weight: 830;
-  letter-spacing: -0.03em;
-}
-
-.tv-solo-sheet-bowls {
-  display: grid;
-  /* The list scrolls, not the sheet: the heading and the way out must stay put
-     however many bowls somebody is in. It takes the height the sheet has left
-     -- min-height:0 is what lets a flex child shrink far enough to scroll at
-     all -- rather than a guessed maximum that can outgrow the space. */
-  flex: 1 1 auto;
-  min-height: 0;
-  margin: 0;
-  padding: 0 0.25rem 0 0;
-  overflow-y: auto;
-  /* The remote scrolls by moving focus, and "scroll it just far enough" counts
-     this margin as part of the row. Without it the row you land on stops flush
-     with the edge, or a pixel past it, which is a row you cannot read. */
-  scroll-padding-block: 0.75rem;
-  gap: 0.6rem;
-  list-style: none;
-}
-
-.tv-solo-sheet-bowls > li {
-  scroll-margin-block: 0.75rem;
-}
-
-.tv-solo-sheet-bowl {
-  display: grid;
-  width: 100%;
-  align-items: center;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: 1.1rem;
-  padding: 0.45rem 1.2rem;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 20px;
-  background: rgba(15, 20, 33, 0.65);
-  color: #cbd5f5;
-  text-align: left;
-}
-
-.tv-solo-sheet-bowl[data-selected="true"] {
-  border-color: rgba(167, 139, 250, 0.75);
-  background: rgba(49, 34, 104, 0.6);
-  color: #f4f2ff;
-}
-
-.tv-solo-sheet-bowl:hover,
-.tv-solo-sheet-bowl:focus {
-  border-color: rgba(167, 139, 250, 0.95);
-  outline: none;
-  transform: translateY(-2px);
-}
-
-/* Covers, not counts: at ten feet a stack of posters names the bowl faster
-   than its title does. The number stays for whoever wants it. */
-.tv-solo-sheet-posters {
-  display: inline-flex;
-  width: 4.6rem;
-}
-
-.tv-solo-sheet-poster {
-  width: 1.9rem;
-  height: 2.8rem;
-  margin-left: -1.1rem;
-  border: 1px solid rgba(15, 20, 33, 0.9);
-  border-radius: 0.35rem;
-  background: rgba(148, 163, 184, 0.18);
-  object-fit: cover;
-}
-
-.tv-solo-sheet-poster:first-child {
-  margin-left: 0;
-}
-
-.tv-solo-sheet-poster-empty {
-  background: repeating-linear-gradient(
-    -45deg,
-    rgba(148, 163, 184, 0.22),
-    rgba(148, 163, 184, 0.22) 6px,
-    rgba(148, 163, 184, 0.08) 6px,
-    rgba(148, 163, 184, 0.08) 12px
-  );
-}
-
-.tv-solo-sheet-bowl-name {
-  font-size: clamp(1.05rem, 1.4vw, 1.45rem);
-  font-weight: 760;
-  letter-spacing: -0.02em;
-}
-
-.tv-solo-sheet-bowl-count {
-  color: #94a3b8;
-  font-size: 0.95rem;
-}
-
-.tv-solo-sheet-check {
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 2px solid rgba(148, 163, 184, 0.55);
-  border-radius: 0.5rem;
-}
-
-.tv-solo-sheet-bowl[data-selected="true"] .tv-solo-sheet-check {
-  border-color: rgba(167, 139, 250, 0.95);
-  background: rgba(167, 139, 250, 0.95);
-  box-shadow: inset 0 0 0 4px rgba(23, 19, 48, 0.95);
-}
-
-.tv-solo-sheet-streaming {
-  padding-top: 0.4rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
-}
-
-/* The rail is the group stage's control, and it carries the group's rose. In
-   here it belongs to a private draw, so it takes solo's violet rather than
-   importing the other draw's identity onto this screen. */
-.tv-solo-sheet-streaming .tv-rail {
-  --tv-rail-accent: rgba(167, 139, 250, 0.95);
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  background: rgba(31, 24, 64, 0.5);
-}
-
-.tv-solo-sheet-streaming .tv-rail-stack {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 1.1rem;
-}
-
-.tv-solo-sheet-streaming .tv-rail-mode[data-active="true"] {
-  border-color: rgba(167, 139, 250, 0.95);
-  background: linear-gradient(180deg, rgba(124, 92, 240, 0.35), rgba(91, 52, 216, 0.6));
-  color: #f4f2ff;
-}
-
-.tv-solo-summary-service img + img {
-  margin-left: -0.55rem;
-}
-
-.tv-solo-summary-more {
-  color: #a8b3c5;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
 /* Feedback hands off to a phone: the code is the whole dialog. */
 .tv-feedback-dialog {
   width: min(100%, 520px);
@@ -2662,3 +2306,4 @@ html.tv-root {
   font-weight: 700;
   white-space: nowrap;
 }
+

@@ -1,5 +1,10 @@
 # TV Solo Draw
 
+**Retired December 6, 2026.** `/tv/solo` and its picker entry are gone: the
+who's-here panel on a bowl draws for the signed-in account when only it is
+checked in, from that bowl or all its bowls (`whos-here.md`). What follows is
+the history of the screen it replaced.
+
 Status: implemented September 16, 2026; scope and streaming brought onto
 the screen behind the pool line the same day. Full-screen solo reveal added
 September 28, 2026.

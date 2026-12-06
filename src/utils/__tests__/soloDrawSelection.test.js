@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  widenGenreFilterToPool,
   buildSoloPreviewPool,
-  filterSoloPoolByScope,
   getSoloDrawGroups,
   getSoloScopeCounts,
   groupSoloCandidatesByTitle,
@@ -234,22 +234,21 @@ describe("getSoloScopeCounts", () => {
   });
 });
 
-describe("filterSoloPoolByScope", () => {
-  it("keeps only the selected bowls", () => {
-    const rows = [
-      row("a", { bowl_id: "bowl-1" }),
-      row("b", { bowl_id: "bowl-2" }),
-      row("c", { bowl_id: "bowl-3" }),
-    ];
+describe("widenGenreFilterToPool", () => {
+  const filters = { genreFilter: { allowedGenres: ["Drama"], includeUnknown: true }, ratingFilter: { allowedRatings: ["PG"] } };
+  const rows = [
+    { id: "a", genres: ["Drama", "Comedy"] },
+    { id: "b", genres: [{ name: "Western" }] },
+    { id: "c" },
+  ];
 
-    expect(filterSoloPoolByScope(rows, ["bowl-1", "bowl-3"]).map((movie) => movie.id)).toEqual([
-      "a",
-      "c",
-    ]);
+  it("reads every genre from the pool when none were picked", () => {
+    const widened = widenGenreFilterToPool(filters, null, rows);
+    expect(widened.genreFilter).toEqual({ allowedGenres: ["Drama", "Comedy", "Western"], includeUnknown: true });
+    expect(widened.ratingFilter).toBe(filters.ratingFilter);
   });
 
-  it("selects nothing when no bowl is chosen", () => {
-    expect(filterSoloPoolByScope([row("a")], [])).toEqual([]);
-    expect(filterSoloPoolByScope([row("a")], null)).toEqual([]);
+  it("keeps genres picked by hand as picked", () => {
+    expect(widenGenreFilterToPool(filters, ["Horror"], rows).genreFilter.allowedGenres).toEqual(["Horror"]);
   });
 });

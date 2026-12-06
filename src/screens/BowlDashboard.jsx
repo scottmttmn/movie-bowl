@@ -19,6 +19,9 @@ import DrawMethodInfoModal from "../components/DrawMethodInfoModal";
 import BowlPeopleSheet from "../components/BowlPeopleSheet";
 import { buildBowlPeopleRows } from "../utils/bowlPeople";
 import useWhoIsHere from "../hooks/useWhoIsHere";
+import useDrawForMyself from "../hooks/useDrawForMyself";
+import SoloDrawReveal from "../components/SoloDrawReveal";
+import { buildSoloPreviewPool, widenGenreFilterToPool } from "../utils/soloDrawSelection";
 import { filterPresentMovies, isOnlyMeHere } from "../utils/whoIsHere";
 import BowlPicker from "../components/BowlPicker";
 import CreateBowlModal from "../components/CreateBowlModal";
@@ -105,6 +108,18 @@ const SLIP_DRAW_FILTERS = Object.freeze({
   genreFilter: null,
   runtimeFilter: null,
 });
+
+// A draw for yourself says where the pick went, and -- when the account asks
+// for copies to be removed -- that they are gone and where undo lives. Saying
+// nothing would leave a title missing from bowls with nothing to explain it.
+function describeDrawForMyself(movie) {
+  const removed = (movie?.removedCopies || []).length;
+  if (removed === 0) return "Saved to your watch history.";
+
+  return removed === 1
+    ? "Saved to your watch history, and your copy was removed from its bowl. Undo there within two hours to put it back."
+    : `Saved to your watch history, and your ${removed} copies were removed from your bowls. Undo there within two hours to put them back.`;
+}
 
 export default function BowlDashboard() {
     const DRAW_ACCESS_MODE_ALL = "all_members";
@@ -243,8 +258,10 @@ export default function BowlDashboard() {
       saveDefaultDrawSettings,
       saveStreamingServices,
     } = useUserStreamingServices();
+    // A draw for yourself may come from another of your bowls, and the lookup
+    // is authorized against the bowl that holds the title.
     const { providerLinks, startLookup: startProviderLookup } = useDrawProviderLinks(
-      bowlId,
+      drawnMovie?.isDrawForMyself ? drawnMovie.bowl_id || bowlId : bowlId,
       drawnMovie,
       userStreamingServices
     );
@@ -712,9 +729,18 @@ export default function BowlDashboard() {
       ? awayKeys.filter((key) => memberRowKeys.includes(key)).length
       : awayKeys.length;
     const isOnlyMe = isOnlyMeHere(memberRowKeys, awayKeys, currentUserId ? `user:${currentUserId}` : null);
-    // Watching alone is a solo draw, not the bowl's: it goes on your history
-    // only and spends nobody's turn. Anything bowls have no solo draw.
-    const drawsForMyself = isOnlyMe && !isSlipBowl && myRemainingAdds.length > 0;
+    // Watching alone is a draw for yourself, not the bowl's: it goes on your
+    // history only and spends nobody's turn, so it may reach your titles in
+    // your other bowls too. Anything bowls have no such draw.
+    const drawForMyself = useDrawForMyself({
+      userId: currentUserId,
+      bowlId,
+      enabled: isOnlyMe && !isSlipBowl,
+      refreshKey: myRemainingAdds.map((movie) => movie.id).join(","),
+    });
+    const drawsForMyself = isOnlyMe && !isSlipBowl
+      && (myRemainingAdds.length > 0 || drawForMyself.counts.all > 0);
+    const isDrawBusy = isDrawing || drawForMyself.isBusy;
     const hasPresentSlips = getDrawablePoolMovies(presentRemaining).length > 0;
     // With someone marked away, whether this is a solo draw depends on the
     // roster, so the draw waits for it rather than spend the bowl's turn on a
@@ -747,7 +773,6 @@ export default function BowlDashboard() {
       ? {
           statLine: describeStatLine(statLineInputs),
           myMovieCount: myMovies.length,
-          myOwnMovieCount: myRemainingAdds.length,
           watchedCount: bowl.watched.length,
           canDraw: canCurrentUserDraw,
         }
@@ -775,11 +800,6 @@ export default function BowlDashboard() {
     // "not loaded yet".
     const myMovieCount = isFirstLoad ? heldBowlView?.myMovieCount : myMovies.length;
     const showsMyMovies = isFirstLoad ? (heldBowlView?.myMovieCount ?? 1) > 0 : myMovies.length > 0;
-    // Solo draw reads only titles added by you, and a pack title is no one's,
-    // so someone holding only pack cards would be offered a draw of nothing.
-    const showsDrawForMyself = isFirstLoad
-      ? (heldBowlView?.myOwnMovieCount ?? heldBowlView?.myMovieCount ?? 1) > 0
-      : myRemainingAdds.length > 0;
     // The cards come in once, already in their final order. Shown before the
     // filter check answered, they re-sorted under the reader's eyes -- eligible
     // titles first, the rest dimmed -- with a status line opening above them
@@ -1157,22 +1177,29 @@ export default function BowlDashboard() {
     // Resolved after the pick rather than before it, so nothing here can touch
     // what was drawn. A failure anywhere costs the previews and leaves the
     // reveal exactly as an ordinary draw would.
-    const startTheater = async (drawn) => {
+    // Previews come from the pool the draw ran on: the bowl's, or for a draw
+    // for yourself your own titles, one per movie however many bowls hold it.
+    const startTheater = async (drawn, {
+      movies = bowl.remaining,
+      drawOptions = {
+        prioritizeByServices: prioritizeStreaming,
+        prioritizeByServiceRank: useStreamingRank,
+        userStreamingServices,
+        ...drawFilters,
+      },
+      buildPool = (eligibleMovieIds) => ({ movies, eligibleMovieIds }),
+    } = {}) => {
       const requestId = ++theaterRequestRef.current;
       try {
         const eligibleMovieIds = await resolveEligiblePreviewIds({
-          movies: bowl.remaining,
-          drawOptions: {
-            prioritizeByServices: prioritizeStreaming,
-            prioritizeByServiceRank: useStreamingRank,
-            userStreamingServices,
-            ...drawFilters,
-          },
+          movies,
+          drawOptions,
           fetchers: filterMetadataFetchers,
         });
+        const previewPool = buildPool(eligibleMovieIds);
         const queue = await buildTrailerQueue({
-          movies: bowl.remaining,
-          eligibleMovieIds,
+          movies: previewPool.movies,
+          eligibleMovieIds: previewPool.eligibleMovieIds,
           excludeMovieId: drawn.id,
           count: theaterTrailerCount,
           recentTrailers: readRecentTrailers(),
@@ -1231,20 +1258,58 @@ export default function BowlDashboard() {
       theaterRequestRef.current += 1;
       endTheater();
       setDrawnMovie(null);
+      drawForMyself.dismissResult();
+    };
+
+    // Your own draw plays its crowd and pluck over this page and opens the
+    // movie here. It changes no bowl unless the account removes its copies.
+    const revealDrawForMyself = async (action) => {
+      const result = await action({
+        originRect: drawBowlRef.current?.getBoundingClientRect?.() || null,
+        // The watch links are looked up once the movie is on screen, against
+        // the bowl that holds it, which may not be this one.
+        prepareMovie: (movie) => buildDetailMovie(movie),
+      });
+      if (!result) return;
+      setDrawnMovie({ ...result.movie, isDrawForMyself: true });
+      // Automatic removal can take your copy out of this bowl as well.
+      if ((result.movie.removedCopies || []).length > 0) reloadBowl();
+      if (isTheaterModeEnabled) {
+        startTheater(result.movie, {
+          movies: result.pool,
+          drawOptions: drawFilters,
+          buildPool: (eligibleMovieIds) => buildSoloPreviewPool(result.pool, { eligibleMovieIds, excludeMovie: result.movie }),
+        });
+      }
+    };
+    const runDrawForMyself = () => {
+      // A save that failed holds its pick: drawing again finishes that draw
+      // rather than starting another, which could record two.
+      if (drawForMyself.canRetrySave) return revealDrawForMyself((options) => drawForMyself.retry(options));
+      if (drawForMyself.isLoading || drawForMyself.scopedRows.length === 0) return Promise.resolve();
+      return revealDrawForMyself((options) => drawForMyself.run(
+        widenGenreFilterToPool(drawFilters, selectedGenres, drawForMyself.scopedRows),
+        options
+      ));
+    };
+    const retryDrawForMyself = () => {
+      if (!drawForMyself.canRetrySave || isDrawBusy) return;
+      void revealDrawForMyself((options) => drawForMyself.retry(options));
     };
 
     // Fired by a completed hold on the draw button, or by the keyboard path's
     // confirm dialog — both arrive here with intent already established.
     const runDraw = async () => {
-      if (isDrawing || isFirstLoad || !canCurrentUserDraw || bowl.remaining.length === 0) return;
+      if (isDrawBusy || isFirstLoad || !canCurrentUserDraw) return;
       if (!isRoomSettled) return;
       setShowDrawConfirm(false);
       // Every way in -- the sheet, the hold, the keyboard's confirm -- lands
-      // here, so watching alone becomes a solo draw however it was started.
+      // here, so watching alone draws for yourself however it was started.
       if (drawsForMyself) {
-        navigate(`/solo-draw?bowl=${bowlId}`);
+        await runDrawForMyself();
         return;
       }
+      if (bowl.remaining.length === 0) return;
       const startedAt = Date.now();
       const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
       const run = {
@@ -1341,7 +1406,7 @@ export default function BowlDashboard() {
     const playAnnouncedDraw = async (draw) => {
       // Anything open over the bowl counts: a reveal on top of a sheet would
       // leave that sheet mounted underneath with whatever state it had.
-      const busy = isDrawing
+      const busy = isDrawBusy
         || Boolean(drawnMovie)
         || Boolean(selectedDetailMovie)
         || showDrawConfirm
@@ -1425,8 +1490,8 @@ export default function BowlDashboard() {
     // it, so a draw made meanwhile never arrives. Coming back reads the bowl
     // again: the draw shows in the watched list rather than replaying, and a
     // draw this screen is running is left to land on its own.
-    const isDrawingRef = useRef(isDrawing);
-    isDrawingRef.current = isDrawing;
+    const isDrawingRef = useRef(isDrawBusy);
+    isDrawingRef.current = isDrawBusy;
     useEffect(() => {
       const refreshOnReturn = () => {
         if (document.visibilityState === "hidden" || isDrawingRef.current) return;
@@ -1538,6 +1603,18 @@ return (
             {!isFirstLoad && !isLoading && errorMessage && (
               <div className="status-error mb-3">{inBowlWords(bowlKind, errorMessage)}</div>
             )}
+            {/* A draw for yourself that could not be saved holds its pick, so
+                Retry finishes that draw rather than drawing another. */}
+            {drawForMyself.errorMessage && (
+              <div className="panel-muted status-error mb-3 flex items-center justify-between gap-3" role="alert">
+                <span>{drawForMyself.errorMessage}</span>
+                {drawForMyself.canRetrySave ? (
+                  <button type="button" className="btn btn-secondary" onClick={retryDrawForMyself} disabled={isDrawBusy}>Retry</button>
+                ) : (
+                  <button type="button" className="btn btn-ghost" onClick={drawForMyself.clearError}>Dismiss</button>
+                )}
+              </div>
+            )}
             {!showDrawFilters && (preferencesLoadError || filterSaveStatus === "error") && (
               <div className="status-error mb-3 flex flex-wrap items-center justify-between gap-3" role="alert">
                 <p>{preferencesLoadError
@@ -1555,7 +1632,7 @@ return (
                   {/* The takeover lifts this bowl out of the page, so it is
                       hidden here for as long as the stage holds it. */}
                   <BowlIllustration
-                    className={`mx-auto h-44 w-full max-w-2xl drop-shadow-2xl sm:h-48 md:h-52 ${isDrawing ? "invisible" : ""}`}
+                    className={`mx-auto h-44 w-full max-w-2xl drop-shadow-2xl sm:h-48 md:h-52 ${isDrawBusy ? "invisible" : ""}`}
                     holdState={holdState}
                   />
                 </div>
@@ -1583,10 +1660,10 @@ return (
                     onHoldComplete={runDraw}
                     onHoldStateChange={setHoldState}
                     onKeyboardActivate={() => {
-                      if (isDrawing || isFirstLoad || !canCurrentUserDraw || bowl.remaining.length === 0) return;
+                      if (isDrawBusy || isFirstLoad || !canCurrentUserDraw || bowl.remaining.length === 0) return;
                       setShowDrawConfirm(true);
                     }}
-                    isLoading={isDrawing}
+                    isLoading={isDrawBusy}
                     disabled={isFirstLoad || !canCurrentUserDraw || bowl.remaining.length === 0 || (!asksWhoIsHere && !isRoomSettled)}
                     mark={televisionPresent ? <TelevisionGlyph className="h-5 w-5 drop-shadow-[0_0_6px_rgba(255,255,255,0.55)]" /> : null}
                     ariaLabel={drawButtonLabel}
@@ -1934,21 +2011,6 @@ return (
                 {showMyMovies && !isSearchingMyMovies && myMovies.length > LIST_SEARCH_THRESHOLD && (
                   <HeaderSearchButton label="Search my movies" onClick={() => setMyMoviesSearch({ bowlId, query: "" })} />
                 )}
-                {/* Watching alone belongs to this section rather than beside the
-                    draw button: it draws from exactly these titles, and a third
-                    control under the two people came to press reads as a third
-                    way to spend the bowl's turn. The bowl still rides along as
-                    the starting scope. */}
-                {showsDrawForMyself && !isSlipBowl && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary ml-auto shrink-0 gap-1.5 px-2 text-sm sm:gap-2 sm:px-4"
-                    onClick={() => navigate(`/solo-draw?bowl=${bowlId}`)}
-                  >
-                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
-                    Draw for myself
-                  </button>
-                )}
               </div>
 
               {/* Closed means no body at all: not the loading placeholder, and
@@ -2047,7 +2109,17 @@ return (
                 skipAsk={skipAsk}
                 onSkipAskChange={hasRoomToAsk ? setSkipAsk : null}
                 drawsForMyself={drawsForMyself}
-                canDraw={hasPresentSlips && !isDrawing && isRoomSettled}
+                forMyself={drawsForMyself ? {
+                  scope: drawForMyself.scope,
+                  onScopeChange: drawForMyself.setScope,
+                  counts: drawForMyself.isLoading || drawForMyself.loadError ? null : drawForMyself.counts,
+                  bowlName: displayBowlName,
+                  loadError: drawForMyself.loadError,
+                  onRetry: drawForMyself.reload,
+                } : null}
+                canDraw={(drawsForMyself
+                  ? !drawForMyself.isLoading && (drawForMyself.canRetrySave || drawForMyself.scopedRows.length > 0)
+                  : hasPresentSlips) && !isDrawBusy && isRoomSettled}
                 onDraw={() => {
                   setShowPeople(false);
                   setPeopleMode("list");
@@ -2163,7 +2235,8 @@ return (
                     : null
                 }
                 rentCandidate={drawnMovieRentCandidate}
-                tonight={{ bowlName: displayBowlName }}
+                tonight={drawnMovie.isDrawForMyself ? null : { bowlName: displayBowlName }}
+                detailPrimaryActionNote={drawnMovie.isDrawForMyself ? describeDrawForMyself(drawnMovie) : undefined}
                 onAddService={
                   !isLoadingUserPreferences && !preferencesLoadError
                     ? (service) => saveStreamingServices([...userStreamingServices, service])
@@ -2417,6 +2490,7 @@ return (
                 </div>
               </div>
             )}
+            {drawForMyself.revealRun && <SoloDrawReveal run={drawForMyself.revealRun} />}
             {isDrawing && revealRun && (
               <DrawRevealStage
                 method={getDrawMethod(revealRun.reveal?.methodId ?? revealRun.methodId)}

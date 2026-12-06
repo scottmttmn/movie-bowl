@@ -11,18 +11,19 @@
 export const HELP_TOPICS = [
   {
     id: "solo_draw_removal",
-    ask: "Watched a bowl movie alone or by myself and want it out of the bowl; stop solo draws leaving movies in my bowls.",
-    answer: "Draw it with Solo draw. Turn this on and the pick leaves your bowls.",
+    ask: "Watched a bowl movie alone or by myself and want it out of the bowl; stop solo draws or drawing for myself leaving movies in my bowls.",
+    answer: "Draw it for yourself. Turn this on and the pick leaves your bowls.",
     to: "/settings",
     target: "remove-from-bowls-on-solo-draw",
-    label: "Solo draw setting",
+    label: "Draw for myself setting",
   },
   {
     id: "solo_draw",
-    ask: "Pick a movie just for me, for a night on my own, without using the group's turn or drawing for everyone.",
-    answer: "Solo draw picks one of your own movies, from any of your bowls, without spending the bowl's draw.",
-    to: "/solo-draw",
-    label: "Solo draw",
+    ask: "Pick a movie just for me, for a night on my own, without using the group's turn or drawing for everyone; solo draw; draw from all my bowls or across bowls.",
+    answer: "Tap Draw and uncheck everyone but you, then draw from this bowl or all your bowls.",
+    to: "/bowl/:bowlId",
+    target: "bowl-draw",
+    label: "Draw",
   },
   {
     id: "remove_own_movie",

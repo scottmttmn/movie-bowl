@@ -84,8 +84,9 @@ count, or to a rotation that gives the next turn to whoever has waited longest.
   person's pile (or one crowd) and lands on what was drawn.
 - When none of your services carry the drawn movie, rent it from a store that
   does.
-- Draw just for yourself with solo draw (`/solo-draw`), from the bowls you
-  belong to.
+- Draw just for yourself: tap Draw, uncheck everyone else, and draw from your
+  own titles in this bowl or in every bowl you belong to. It goes on your watch
+  history only and spends nobody's turn.
 - Put a drawn movie back for two hours after the draw, for when the group did
   not end up watching it. That window bounds the action, not just the cleanup:
   a return is refused afterwards, and a permitted one also removes the personal

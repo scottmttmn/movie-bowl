@@ -1,4 +1,5 @@
 import BowlIllustration from "../../components/BowlIllustration";
+import FilmStripGlyph from "../../components/FilmStripGlyph";
 
 // Here or not, the way the phone's sheet shows it: a filled rose face for
 // someone on the couch, a gray one for someone who isn't. Nothing to read.
@@ -27,6 +28,88 @@ function TvHereFace({ row, here, onToggle }) {
   );
 }
 
+function ScopeGlyph({ all }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 20" className="tv-whos-here-scope-glyph" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {all ? (
+        <>
+          <path d="M1 8h9a4.5 4.5 0 0 1-9 0z" />
+          <path d="M11.5 8h9a4.5 4.5 0 0 1-9 0z" />
+          <path d="M22 8h9a4.5 4.5 0 0 1-9 0z" />
+          <path d="M4 16h24" opacity="0.5" />
+        </>
+      ) : (
+        <>
+          <path d="M8 7h16a8 8 0 0 1-16 0z" />
+          <path d="M13 18h6" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+// Only you checked in: your titles in this bowl, or in all your bowls, each
+// with its count. The phone's sheet offers the same two.
+function TvForMyselfScope({ scope, onScopeChange, counts, bowlName, loadError = "", onRetry }) {
+  // Without the account's movies there is nothing to count or draw: say so,
+  // and put asking again where the tiles would be, in reach of the remote.
+  if (loadError) {
+    return (
+      <div className="tv-whos-here-scope" role="alert">
+        <p className="tv-whos-here-failed">{loadError}</p>
+        {onRetry && (
+          <button
+            type="button"
+            className="tv-button tv-button-quiet"
+            data-tv-focusable
+            data-tv-nav-group="whos-here-scope"
+            onClick={onRetry}
+          >
+            Try again
+          </button>
+        )}
+      </div>
+    );
+  }
+  const options = [
+    { id: "bowl", label: bowlName || "This bowl", count: counts?.bowl, all: false },
+    { id: "all", label: "All my bowls", count: counts?.all, all: true },
+  ];
+  return (
+    <div className="tv-whos-here-scope" role="radiogroup" aria-label="Draw from">
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          role="radio"
+          aria-checked={scope === option.id}
+          aria-label={typeof option.count === "number"
+            ? `${option.label}, ${option.count === 1 ? "1 of your movies" : `${option.count} of your movies`}`
+            : option.label}
+          // Dimmed rather than disabled, for the same reason as Draw: a
+          // disabled button cannot take focus, and the D-pad would skip it
+          // without saying why.
+          aria-disabled={option.count === 0 ? "true" : undefined}
+          className="tv-whos-here-scope-option"
+          data-on={scope === option.id ? "true" : "false"}
+          data-tv-focusable
+          data-tv-nav-group="whos-here-scope"
+          onClick={() => {
+            if (option.count !== 0) onScopeChange(option.id);
+          }}
+        >
+          <ScopeGlyph all={option.all} />
+          <span className="tv-whos-here-scope-label" aria-hidden="true">{option.label}</span>
+          <span className="tv-whos-here-scope-count" aria-hidden="true">
+            <FilmStripGlyph />
+            {typeof option.count === "number" ? option.count : "\u00a0"}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The television's who's-here panel: pressing Draw asks who is in the room
  * before it draws, which is why it replaces the old "Draw a movie?" screen
@@ -45,6 +128,8 @@ export default function TvWhosHerePanel({
   onDraw,
   isLoading = false,
   loadFailed = false,
+  drawsForMyself = false,
+  forMyself = null,
 }) {
   const away = new Set(awayKeys || []);
   return (
@@ -68,6 +153,7 @@ export default function TvWhosHerePanel({
             ))}
           </div>
         )}
+        {drawsForMyself && forMyself && !loadFailed && <TvForMyselfScope {...forMyself} />}
         <div className="tv-dialog-actions">
           <button
             type="button"
@@ -98,7 +184,10 @@ export default function TvWhosHerePanel({
               if (canDraw) onDraw();
             }}
           >
-            Draw
+            {drawsForMyself && (
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="tv-whos-here-me" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+            )}
+            {drawsForMyself ? "Draw for myself" : "Draw"}
           </button>
         </div>
       </section>

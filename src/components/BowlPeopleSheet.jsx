@@ -22,6 +22,84 @@ function OwnerBadge() {
   );
 }
 
+function OneBowlGlyph() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 20" className="h-5 w-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 7h16a8 8 0 0 1-16 0z" />
+      <path d="M13 18h6" />
+    </svg>
+  );
+}
+
+function AllBowlsGlyph() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 20" className="h-5 w-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1 8h9a4.5 4.5 0 0 1-9 0z" />
+      <path d="M11.5 8h9a4.5 4.5 0 0 1-9 0z" />
+      <path d="M22 8h9a4.5 4.5 0 0 1-9 0z" />
+      <path d="M4 16h24" opacity="0.5" />
+    </svg>
+  );
+}
+
+/**
+ * Just you: the bowl's turn is not being spent, so its walls stop mattering.
+ * Two tiles choose between your titles here and your titles in every bowl,
+ * each with its count, one per movie however many bowls hold it. Counts that
+ * have not answered hold their place rather than read zero.
+ */
+function ForMyselfScope({ scope, onScopeChange, counts, bowlName, loadError = "", onRetry }) {
+  // Without your movies there is nothing to count or draw, so the tiles give
+  // way to the failure and a way to ask again, not to an unexplained dim Draw.
+  if (loadError) {
+    return (
+      <div role="alert" className="status-error mt-4 flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-sm">
+        <span>{loadError}</span>
+        {onRetry && (
+          <button type="button" className="btn btn-secondary shrink-0" onClick={onRetry}>
+            Try again
+          </button>
+        )}
+      </div>
+    );
+  }
+  const options = [
+    { id: "bowl", label: bowlName || "This bowl", count: counts?.bowl, glyph: <OneBowlGlyph /> },
+    { id: "all", label: "All my bowls", count: counts?.all, glyph: <AllBowlsGlyph /> },
+  ];
+  return (
+    <div role="radiogroup" aria-label="Draw from" className="mt-4 grid grid-cols-2 gap-2">
+      {options.map((option) => {
+        const on = scope === option.id;
+        const isEmpty = option.count === 0;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={typeof option.count === "number"
+              ? `${option.label}, ${option.count === 1 ? "1 of your movies" : `${option.count} of your movies`}`
+              : option.label}
+            disabled={isEmpty}
+            onClick={() => onScopeChange(option.id)}
+            className={`flex min-w-0 flex-col items-start gap-1.5 rounded-2xl border px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-800/60 disabled:opacity-40 ${
+              on ? "border-rose-500/80 bg-rose-950/40 text-slate-100" : "border-slate-700 bg-slate-950/40 text-slate-400 hover:border-slate-600"
+            }`}
+          >
+            <span className={on ? "text-rose-300" : "text-slate-500"}>{option.glyph}</span>
+            <span className="w-full truncate text-sm font-semibold" aria-hidden="true">{option.label}</span>
+            <span aria-hidden="true" className={`inline-flex items-center gap-1 text-xs font-semibold ${on ? "text-slate-300" : "text-slate-500"}`}>
+              <BowlCountGlyph kind="movies" className="h-3.5 w-3.5" />
+              {typeof option.count === "number" ? option.count : <span className="skeleton-block inline-block h-3 w-4 rounded" />}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Initial({ children, dashed = false, tone = "idle", badge = null }) {
   const tones = {
     idle: "border-slate-700 bg-slate-950/70 text-slate-300",
@@ -109,6 +187,7 @@ export default function BowlPeopleSheet({
   onDraw = null,
   canDraw = true,
   drawsForMyself = false,
+  forMyself = null,
 }) {
   const kind = useBowlKind();
   const awayCount = rows.filter((row) => row.isMember && awayKeys.includes(row.key)).length;
@@ -235,6 +314,10 @@ export default function BowlPeopleSheet({
             </Initial>
             Invite people
           </button>
+        )}
+
+        {mode === "draw" && drawsForMyself && forMyself && (
+          <ForMyselfScope {...forMyself} />
         )}
 
         <div className="mt-4 flex items-center justify-between gap-3">

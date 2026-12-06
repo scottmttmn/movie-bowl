@@ -164,12 +164,24 @@ export function getSoloScopeCounts(rows) {
 }
 
 /**
- * Narrows the pool to the selected bowls. A null or empty scope selects
- * nothing, which the screen reports as "Choose at least one bowl" rather than
- * quietly drawing from everything.
+ * Drawing for yourself reaches titles in other bowls, so "every genre" has to
+ * mean every genre of the pool being drawn, not of the bowl on screen: the
+ * genre stage matches against a list, and the bowl's own list would quietly
+ * leave out a western that lives only in another bowl. A genre the person
+ * picked by hand stays exactly as picked.
  */
-export function filterSoloPoolByScope(rows, selectedBowlIds) {
-  const scope = new Set(selectedBowlIds || []);
-  if (scope.size === 0) return [];
-  return (Array.isArray(rows) ? rows : []).filter((row) => scope.has(row?.bowl_id));
+export function widenGenreFilterToPool(filters, selectedGenres, rows) {
+  if (!filters?.genreFilter) return filters;
+  const allowedGenres = Array.isArray(selectedGenres)
+    ? selectedGenres
+    : [
+        ...new Set(
+          (rows || []).flatMap((row) =>
+            (Array.isArray(row?.genres) ? row.genres : [])
+              .map((genre) => (typeof genre === "string" ? genre.trim() : String(genre?.name || "").trim()))
+              .filter(Boolean)
+          )
+        ),
+      ];
+  return { ...filters, genreFilter: { ...filters.genreFilter, allowedGenres } };
 }
