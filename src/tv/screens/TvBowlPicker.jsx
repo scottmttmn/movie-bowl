@@ -181,7 +181,7 @@ export default function TvBowlPicker({
           </section>
         )}
 
-        {!isLoading && !errorMessage && bowls.length > 0 && (
+        {import.meta.env.VITE_MOCK_KEEP_SOLO && !isLoading && !errorMessage && bowls.length > 0 && (
           <section className="tv-solo-entry-section" aria-label="Solo draw" data-tv-nav-region="solo-entry">
             <button
               type="button"

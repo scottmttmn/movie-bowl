@@ -19,6 +19,11 @@ import DrawMethodInfoModal from "../components/DrawMethodInfoModal";
 import BowlPeopleSheet from "../components/BowlPeopleSheet";
 import { buildBowlPeopleRows } from "../utils/bowlPeople";
 import useWhoIsHere from "../hooks/useWhoIsHere";
+import useSoloDrawPool from "../hooks/useSoloDrawPool";
+import useSoloDraw from "../hooks/useSoloDraw";
+import useSoloDrawReveal from "../hooks/useSoloDrawReveal";
+import SoloDrawReveal from "../components/SoloDrawReveal";
+import { groupSoloCandidatesByTitle } from "../utils/soloDrawSelection";
 import { filterPresentMovies, isOnlyMeHere } from "../utils/whoIsHere";
 import BowlPicker from "../components/BowlPicker";
 import CreateBowlModal from "../components/CreateBowlModal";
@@ -532,6 +537,11 @@ export default function BowlDashboard() {
     // Who's in the room tonight. Everything the draw and its readouts count
     // starts from their slips only; the absent keep theirs in the bowl.
     const { awayKeys: storedAwayKeys, getLiveAwayKeys, toggleAway, skipAsk, setSkipAsk } = useWhoIsHere({ bowlId, userId: currentUserId });
+    // MOCKUP: solo draw folded into the who's-here sheet.
+    const [soloScope, setSoloScope] = useState("bowl");
+    const soloPool = useSoloDrawPool(currentUserId);
+    const { draw: soloDraw } = useSoloDraw();
+    const { revealRun: soloRevealRun, revealCommittedDraw: revealSoloCommittedDraw } = useSoloDrawReveal();
     // A one-person bowl has no room to ask about, and someone who cannot draw
     // has no draw to narrow.
     // The account context carries the count, but the bowl's own roster read
@@ -1242,7 +1252,13 @@ export default function BowlDashboard() {
       // Every way in -- the sheet, the hold, the keyboard's confirm -- lands
       // here, so watching alone becomes a solo draw however it was started.
       if (drawsForMyself) {
-        navigate(`/solo-draw?bowl=${bowlId}`);
+        const pool = soloScope === "all" ? soloPool.rows : soloPool.rows.filter((row) => row.bowl_id === bowlId);
+        const prepared = await revealSoloCommittedDraw((callbacks) => soloDraw(pool, drawFilters, callbacks), {
+          originRect: drawBowlRef.current?.getBoundingClientRect?.() || null,
+          prepareMovie: (movie) => { startProviderLookup(movie); return buildDetailMovie(movie); },
+        });
+        if (prepared) setDrawnMovie({ ...prepared, mockSoloNote: "Saved to your watch history." });
+        soloPool.reload();
         return;
       }
       const startedAt = Date.now();
@@ -1939,7 +1955,7 @@ return (
                     control under the two people came to press reads as a third
                     way to spend the bowl's turn. The bowl still rides along as
                     the starting scope. */}
-                {showsDrawForMyself && !isSlipBowl && (
+                {import.meta.env.VITE_MOCK_KEEP_SOLO && showsDrawForMyself && !isSlipBowl && (
                   <button
                     type="button"
                     className="btn btn-secondary ml-auto shrink-0 gap-1.5 px-2 text-sm sm:gap-2 sm:px-4"
@@ -2047,6 +2063,10 @@ return (
                 skipAsk={skipAsk}
                 onSkipAskChange={hasRoomToAsk ? setSkipAsk : null}
                 drawsForMyself={drawsForMyself}
+                soloScope={soloScope}
+                onSoloScopeChange={setSoloScope}
+                soloCounts={{ bowl: myRemainingAdds.length, all: groupSoloCandidatesByTitle(soloPool.rows).length }}
+                bowlName={displayBowlName}
                 canDraw={hasPresentSlips && !isDrawing && isRoomSettled}
                 onDraw={() => {
                   setShowPeople(false);
@@ -2152,6 +2172,7 @@ return (
                 }
               />
             )}
+            {soloRevealRun && <SoloDrawReveal run={soloRevealRun} />}
             {drawnMovie && !isSlipBowl && (
               <AddMovieModal
                 movie={drawnMovie}
@@ -2163,7 +2184,8 @@ return (
                     : null
                 }
                 rentCandidate={drawnMovieRentCandidate}
-                tonight={{ bowlName: displayBowlName }}
+                tonight={drawnMovie.mockSoloNote ? null : { bowlName: displayBowlName }}
+                detailPrimaryActionNote={drawnMovie.mockSoloNote}
                 onAddService={
                   !isLoadingUserPreferences && !preferencesLoadError
                     ? (service) => saveStreamingServices([...userStreamingServices, service])

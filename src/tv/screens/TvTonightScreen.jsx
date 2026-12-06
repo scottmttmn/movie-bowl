@@ -56,6 +56,8 @@ import useDeviceDrawSettings from "../../hooks/useDeviceDrawSettings";
 import useProviderLaunchError from "../hooks/useProviderLaunchError";
 import useTvSpatialNavigation from "../hooks/useTvSpatialNavigation";
 import TvWhosHerePanel from "../components/TvWhosHerePanel";
+import useSoloDrawPool from "../../hooks/useSoloDrawPool";
+import { groupSoloCandidatesByTitle } from "../../utils/soloDrawSelection";
 import useWhoIsHere from "../../hooks/useWhoIsHere";
 import useBowlPeople from "../../hooks/useBowlPeople";
 import { buildBowlPeopleRows } from "../../utils/bowlPeople";
@@ -588,6 +590,9 @@ export default function TvTonightScreen({ userId }) {
     enabled: showWhosHere || asksWhoIsHere || (hasRoomToAsk && storedAwayKeys.length > 0),
     refreshKey: `${whosHereOpenings}|${bowlMeta.memberCount}`,
   });
+  // MOCKUP: solo draw folded into the who's-here panel.
+  const [tvSoloScope, setTvSoloScope] = useState("bowl");
+  const soloPoolForTv = useSoloDrawPool(userId);
   const memberRows = useMemo(
     () => (bowlPeople.status === "ready"
       ? buildBowlPeopleRows({
@@ -1516,6 +1521,11 @@ export default function TvTonightScreen({ userId }) {
 
       {showWhosHere && (
         <TvWhosHerePanel
+          drawsForMyself={memberRows.length > 1 && memberRows.filter((row) => !awayKeys.includes(row.key)).every((row) => row.isYou) && memberRows.some((row) => row.isYou && !awayKeys.includes(row.key))}
+          bowlName={bowlMeta.name}
+          soloScope={tvSoloScope}
+          onSoloScopeChange={setTvSoloScope}
+          soloCounts={{ bowl: soloPoolForTv.rows.filter((row) => row.bowl_id === bowlId).length, all: groupSoloCandidatesByTitle(soloPoolForTv.rows).length }}
           rows={memberRows}
           awayKeys={awayKeys}
           onToggle={toggleAway}

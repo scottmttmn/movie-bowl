@@ -187,7 +187,7 @@ export default function TopNav({
                       </span>
                     )}
                   </Link>
-                  <Link
+                  {import.meta.env.VITE_MOCK_KEEP_SOLO && <Link
                     to="/solo-draw"
                     role="menuitem"
                     onClick={() => setIsMenuOpen(false)}
@@ -196,7 +196,7 @@ export default function TopNav({
                     }`}
                   >
                     Solo draw
-                  </Link>
+                  </Link>}
                   <Link
                     to="/watch-list"
                     role="menuitem"
