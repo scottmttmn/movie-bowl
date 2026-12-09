@@ -77,6 +77,24 @@ describe("AddMovieModal stepping", () => {
     expect(heading()).toBe("Heat");
   });
 
+  it("holds its movie while a comment is being written", () => {
+    render(<Harness onEditNote={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Add a comment/ }));
+    expect(screen.getByRole("button", { name: "Next movie" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
+    expect(heading()).toBe("Heat");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
+    expect(heading()).toBe("Sicario");
+  });
+
+  it("holds its movie while your own comment on a watched one is being written", () => {
+    render(<Harness personalComment={{ entryId: "e1", note: null, onSave: vi.fn() }} />);
+    fireEvent.click(screen.getByRole("button", { name: /Add a comment|Add your comment|comment/i }));
+    expect(screen.getByRole("button", { name: "Next movie" })).toBeDisabled();
+  });
+
   it("steps on a sideways swipe, not on a scroll or a short drag", () => {
     render(<Harness />);
     swipe(-30);

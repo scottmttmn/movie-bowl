@@ -21,11 +21,12 @@ function startsInSidewaysScroller(node, stop) {
 
 // Moves a sheet through the strip it was opened from: arrow keys anywhere the
 // sheet has them, a horizontal swipe on the sheet itself. `onStep(-1 | 1)` is
-// only asked for a neighbour that exists.
-export default function useSheetStepper({ onStep, position, disabled = false }) {
+// only asked for a neighbour that exists. `paused` keeps the controls where
+// they are but lets nothing step, for a sheet busy with its own movie.
+export default function useSheetStepper({ onStep, position, disabled = false, paused = false }) {
   const enabled = Boolean(onStep && position && position.count > 1 && !disabled);
-  const canPrev = enabled && position.index > 0;
-  const canNext = enabled && position.index < position.count - 1;
+  const canPrev = enabled && !paused && position.index > 0;
+  const canNext = enabled && !paused && position.index < position.count - 1;
   const [dragX, setDragX] = useState(0);
   // Which side the movie on screen came in from, for its entrance.
   const [enteredFrom, setEnteredFrom] = useState(0);

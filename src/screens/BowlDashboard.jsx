@@ -654,23 +654,38 @@ export default function BowlDashboard() {
       if (!detail && detailRequestRef.current === request) detail = await loadStripDetail(kind, movie);
       if (detailRequestRef.current !== request) return;
       setSelectedDetailContext(kind === "watched" ? "watched" : movie.source === "pack" ? "pack" : "myAdds");
-      setSelectedDetailMovie(detail);
+      // The row as the bowl has it now goes on top of a read-ahead's copy.
+      setSelectedDetailMovie({ ...detail, ...movie });
       const index = movies.findIndex((row) => String(row.id) === String(movie.id));
       prefetchStripDetail(kind, movies[index + 1]);
       prefetchStripDetail(kind, movies[index - 1]);
     };
-    const closeStripDetail = () => {
-      detailRequestRef.current += 1;
-      detailPrefetchRef.current.clear();
-      setDetailStrip(null);
-    };
-    const detailIndex = detailStrip && selectedDetailMovie
-      ? detailStrip.movies.findIndex((row) => String(row.id) === String(selectedDetailMovie.id))
+    // However the sheet goes away -- closed, deleted, moved back, removed --
+    // nothing still on its way may bring it back.
+    const hadDetailMovieRef = useRef(false);
+    useEffect(() => {
+      if (hadDetailMovieRef.current && !selectedDetailMovie) {
+        detailRequestRef.current += 1;
+        detailPrefetchRef.current.clear();
+      }
+      hadDetailMovieRef.current = Boolean(selectedDetailMovie);
+    }, [selectedDetailMovie]);
+    // The strip keeps its order, but each card is the bowl's current row: a
+    // comment, a favorite or a claim made on the way is not undone by
+    // stepping back, and a card that has left the bowl is stepped over.
+    const liveStripMovies = useMemo(() => {
+      if (!detailStrip) return null;
+      const live = detailStrip.kind === "watched" ? bowl.watched || [] : myMovies;
+      const byId = new Map(live.map((row) => [String(row.id), row]));
+      return detailStrip.movies.map((row) => byId.get(String(row.id))).filter(Boolean);
+    }, [detailStrip, bowl.watched, myMovies]);
+    const detailIndex = liveStripMovies && selectedDetailMovie
+      ? liveStripMovies.findIndex((row) => String(row.id) === String(selectedDetailMovie.id))
       : -1;
-    const detailPosition = detailIndex >= 0 ? { index: detailIndex, count: detailStrip.movies.length } : null;
+    const detailPosition = detailIndex >= 0 ? { index: detailIndex, count: liveStripMovies.length } : null;
     const stepStripDetail = (direction) => {
-      const next = detailStrip?.movies[detailIndex + direction];
-      if (next) openStripDetail(detailStrip.kind, next, detailStrip.movies, { stepping: true });
+      const next = liveStripMovies?.[detailIndex + direction];
+      if (next) openStripDetail(detailStrip.kind, next, liveStripMovies, { stepping: true });
     };
     const selectedOwnedMovie = selectedDetailContext === "myAdds"
       ? myMovies.find((movie) => movie.id === selectedDetailMovie?.id)
@@ -1109,6 +1124,9 @@ export default function BowlDashboard() {
     const [confirm, confirmDialogProps] = useConfirm();
     const confirmAndDeleteMovie = async (movie) => {
       setMyMoviesErrorMessage(null);
+      // The movie being deleted stays on screen: a step still on its way
+      // must not slide another one under the question.
+      detailRequestRef.current += 1;
       // A title claimed from the pack still installed here goes back to it
       // rather than leaving the bowl, so the question has to say so.
       const returnsToPack = Boolean(movie.claimed_from_starter_pack)
@@ -2313,7 +2331,7 @@ return (
                 movie={selectedDetailMovie}
                 onStep={detailPosition ? stepStripDetail : null}
                 position={detailPosition}
-                neighbors={detailPosition ? { prev: detailStrip.movies[detailIndex - 1], next: detailStrip.movies[detailIndex + 1] } : null}
+                neighbors={detailPosition ? { prev: liveStripMovies[detailIndex - 1], next: liveStripMovies[detailIndex + 1] } : null}
                 departureBowlId={bowlId}
                 userStreamingServices={userStreamingServices}
                 showWhereToWatch={selectedDetailContext !== "watched"}
@@ -2422,22 +2440,18 @@ return (
                 onEditNote={
                   selectedDetailContext === "myAdds"
                     ? async (note) => {
-                        const result = await handleUpdateMovieNote(
-                          selectedDetailMovie.id,
-                          note
-                        );
+                        const movieId = selectedDetailMovie.id;
+                        const result = await handleUpdateMovieNote(movieId, note);
                         if (result?.ok) {
-                          setSelectedDetailMovie((current) => ({
-                            ...current,
-                            note: result?.movie?.note ?? null,
-                          }));
+                          setSelectedDetailMovie((current) => (current?.id === movieId
+                            ? { ...current, note: result?.movie?.note ?? null }
+                            : current));
                         }
                         return result;
                       }
                     : null
                 }
                 onClose={() => {
-                  closeStripDetail();
                   setSelectedDetailMovie(null);
                   setSelectedDetailContext(null);
                   setClaimError(null);

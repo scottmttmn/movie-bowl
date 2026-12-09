@@ -197,7 +197,6 @@ export default function AddMovieModal({
   position = null,
   neighbors = null,
 }) {
-  const stepper = useSheetStepper({ onStep, position, disabled: inline || isObscured || !movie });
   const [displayedNote, setDisplayedNote] = useState(() => normalizeMovieNote(movie?.note));
   const [noteDraft, setNoteDraft] = useState(() => movie?.note || "");
   const [isEditingNote, setIsEditingNote] = useState(false);
@@ -215,6 +214,16 @@ export default function AddMovieModal({
   const [failedPosterUrl, setFailedPosterUrl] = useState(null);
   const [isWhereOpen, setIsWhereOpen] = useState(false);
   const backButton = useRef(null);
+  const [isWritingPersonalComment, setIsWritingPersonalComment] = useState(false);
+  // A comment being written or saved, or a favorite being saved, holds the
+  // sheet on its movie: stepping away would drop the draft, or land the
+  // answer on the movie stepped to.
+  const stepper = useSheetStepper({
+    onStep,
+    position,
+    disabled: inline || isObscured || !movie,
+    paused: isEditingNote || isSavingNote || isSavingPin || isWritingPersonalComment,
+  });
   // Only a movie from the movie database can be marked as one you have: a
   // custom title has no id to keep the mark by.
   const ownedTmdbId = (() => {
@@ -470,6 +479,7 @@ export default function AddMovieModal({
       note={personalComment.note}
       onSave={personalComment.onSave}
       collapsed={Boolean(personalComment.collapsed)}
+      onEditingChange={setIsWritingPersonalComment}
     />
   ) : null;
 

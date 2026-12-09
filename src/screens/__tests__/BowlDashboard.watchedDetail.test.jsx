@@ -373,4 +373,33 @@ describe("BowlDashboard watched detail stepping", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole("dialog", { name: "Movie B" })).not.toBeInTheDocument();
   });
+
+  it("lets no late step land once the sheet gives way to a question", async () => {
+    let releaseB;
+    getTmdbMovieDetails.mockImplementation((id) => (
+      id === 102 ? new Promise((resolve) => { releaseB = () => resolve({ runtime: 90 }); }) : Promise.resolve({ runtime: 120 })
+    ));
+    await openFromStrip("Movie A");
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.click(screen.getByRole("button", { name: 'Remove "Movie A" from this bowl\'s watched history' }));
+    expect(screen.getByRole("dialog", { name: "Remove from watched history?" })).toBeInTheDocument();
+    await waitFor(() => expect(releaseB).toBeTypeOf("function"));
+    releaseB();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("dialog", { name: "Movie B" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Remove from watched history?" })).toBeInTheDocument();
+  });
+
+  it("shows each movie as the bowl has it now when stepping back to it", async () => {
+    await openFromStrip("Movie A");
+    mocks.state.bowlData = {
+      remaining: [],
+      watched: [{ ...watched[0], note: "Changed since." }, ...watched.slice(1)],
+    };
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    await screen.findByRole("dialog", { name: "Movie B" });
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    const sheet = await screen.findByRole("dialog", { name: "Movie A" });
+    expect(sheet).toHaveTextContent("Changed since.");
+  });
 });
