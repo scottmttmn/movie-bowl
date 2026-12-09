@@ -96,7 +96,7 @@ export default function MyMoviesStrip({
               key={`${movie.source}:${movie.id}`}
               movie={movie}
               bowlId={bowlId}
-              onViewDetails={onViewMovie}
+              onViewDetails={(m) => onViewMovie?.(m, shownMovies)}
               disableWhileSyncing
               userStreamingServices={userStreamingServices}
               fetchProviders={fetchProviders}

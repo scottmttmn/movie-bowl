@@ -2229,3 +2229,70 @@
 @media (prefers-reduced-motion: reduce) {
   .search-added, .search-added svg, .add-tally-bump img, .add-tally-bump .add-tally-count { animation: none; }
 }
+
+/* PROTOTYPE: stepping through a strip from a movie's sheet. */
+.sheet-dots {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.sheet-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(100 116 139 / 0.7);
+  transition: width 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+.sheet-dot.is-edge { transform: scale(0.6); }
+.sheet-dot.is-current { width: 18px; background: rgb(251 113 133); }
+.sheet-peek {
+  position: absolute;
+  top: 76px;
+  z-index: 2;
+  width: 32%;
+  max-width: 176px;
+  margin: 0 20px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: rgb(30 41 59);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+  pointer-events: none;
+}
+.sheet-peek img { width: 100%; height: 100%; object-fit: cover; }
+.sheet-step {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: none;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgb(51 65 85 / 0.8);
+  background: rgb(15 23 42 / 0.9);
+  color: rgb(226 232 240);
+  transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+.sheet-step svg { width: 20px; height: 20px; }
+.sheet-step:hover:not(:disabled) { background: rgb(30 41 59); color: rgb(253 164 175); }
+.sheet-step:disabled { opacity: 0.25; }
+.sheet-step-prev { left: -60px; }
+.sheet-step-next { right: -60px; }
+@media (min-width: 900px) {
+  .sheet-step { display: flex; }
+}
+@keyframes sheet-enter-right { from { transform: translateX(40px); opacity: 0; } }
+@keyframes sheet-enter-left { from { transform: translateX(-40px); opacity: 0; } }
+.sheet-enter-from-right { animation: sheet-enter-right 180ms ease-out; }
+.sheet-enter-from-left { animation: sheet-enter-left 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-enter-from-right, .sheet-enter-from-left { animation: none; }
+}

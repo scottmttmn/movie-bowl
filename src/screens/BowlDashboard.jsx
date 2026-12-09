@@ -609,6 +609,33 @@ export default function BowlDashboard() {
       sharedEligibleMovieIds: drawPoolEligibleMovieIds,
       isSharedEligibilityPending: drawPoolStatus === DRAW_POOL_STATUS.counting,
     });
+    // PROTOTYPE: the strip a sheet was opened from, so it can step through it.
+    const [detailList, setDetailList] = useState(null);
+    const openMyMovieDetail = async (movie) => {
+      setSelectedDetailContext(movie.source === "pack" ? "pack" : "myAdds");
+      setSelectedDetailMovie(await buildDetailMovie(movie));
+    };
+    const openWatchedDetail = async (movie) => {
+      setSelectedDetailContext("watched");
+      setWatchedRatingError("");
+      // Read beside the details so the dialog opens with the
+      // answer rather than growing a row a moment later.
+      const [detail, ownWatchEntry] = await Promise.all([
+        buildDetailMovie(movie, { includeStreaming: false }),
+        fetchOwnDrawWatchEntry(movie?.drawEventId ?? movie?.id),
+      ]);
+      setSelectedDetailMovie({ ...detail, ownWatchEntry });
+    };
+    const detailIndex = detailList && selectedDetailMovie
+      ? detailList.movies.findIndex((m) => String(m.id) === String(selectedDetailMovie.id))
+      : -1;
+    const detailPosition = detailIndex >= 0 ? { index: detailIndex, count: detailList.movies.length } : null;
+    const stepDetail = (dir) => {
+      const next = detailList?.movies[detailIndex + dir];
+      if (!next) return;
+      if (detailList.kind === "watched") openWatchedDetail(next);
+      else openMyMovieDetail(next);
+    };
     const selectedOwnedMovie = selectedDetailContext === "myAdds"
       ? myMovies.find((movie) => movie.id === selectedDetailMovie?.id)
       : null;
@@ -2064,9 +2091,9 @@ return (
                           setMyMoviesErrorMessage(result.message);
                         }
                       }}
-                      onViewMovie={async (movie) => {
-                        setSelectedDetailContext(movie.source === "pack" ? "pack" : "myAdds");
-                        setSelectedDetailMovie(await buildDetailMovie(movie));
+                      onViewMovie={(movie, list) => {
+                        setDetailList({ kind: "mine", movies: list });
+                        openMyMovieDetail(movie);
                       }}
                     />
                   )}
@@ -2084,16 +2111,9 @@ return (
                   isLoading={isFirstLoad}
                   heldCount={isFirstLoad ? heldBowlView?.watchedCount ?? null : null}
                   onToggleExpanded={() => toggleSection("watched")}
-                  onSelectMovie={async (movie) => {
-                    setSelectedDetailContext("watched");
-                    setWatchedRatingError("");
-                    // Read beside the details so the dialog opens with the
-                    // answer rather than growing a row a moment later.
-                    const [detail, ownWatchEntry] = await Promise.all([
-                      buildDetailMovie(movie, { includeStreaming: false }),
-                      fetchOwnDrawWatchEntry(movie?.drawEventId ?? movie?.id),
-                    ]);
-                    setSelectedDetailMovie({ ...detail, ownWatchEntry });
+                  onSelectMovie={(movie, list) => {
+                    setDetailList({ kind: "watched", movies: list });
+                    openWatchedDetail(movie);
                   }}
                 />
                 {readdErrorMessage && (
@@ -2261,6 +2281,9 @@ return (
             {selectedDetailMovie && !isSlipBowl && (
               <AddMovieModal
                 movie={selectedDetailMovie}
+                onStep={detailPosition ? stepDetail : null}
+                position={detailPosition}
+                neighbors={detailPosition ? { prev: detailList.movies[detailIndex - 1], next: detailList.movies[detailIndex + 1] } : null}
                 departureBowlId={bowlId}
                 userStreamingServices={userStreamingServices}
                 showWhereToWatch={selectedDetailContext !== "watched"}
