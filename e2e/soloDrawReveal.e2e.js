@@ -44,14 +44,18 @@ for (const scenario of [
       window.soloRevealFrames = [];
       window.soloRevealClosedAt = null;
       let sawHero = false;
+      // Every change to the page is a sample too: headless WebKit on a busy
+      // runner can paint so few frames that a reveal opens and closes between
+      // two of them.
       const observer = new MutationObserver(() => {
+        record();
         if (sawHero && !document.querySelector(".draw-reveal-hero")) {
           window.soloRevealClosedAt = performance.now();
           observer.disconnect();
         }
       });
       observer.observe(document.body, { childList: true, subtree: true });
-      const sample = () => {
+      function record() {
         const hero = document.querySelector(".draw-reveal-hero");
         if (hero) {
           sawHero = true;
@@ -60,12 +64,16 @@ for (const scenario of [
           window.soloRevealFrames.push({
             at: performance.now(), opacity: Number(getComputedStyle(hero.querySelector(".draw-reveal-hero-title")).opacity),
             finished: animations.every((animation) => animation.playState === "finished"),
-            finishedAt: Math.max(...animations.map((animation) => Number(animation.startTime) + animation.effect.getComputedTiming().endTime)),
+            finishedAt: Math.max(...animations.map((animation) => Number(animation.startTime ?? document.timeline.currentTime) + animation.effect.getComputedTiming().endTime)),
             top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
             headerBottom: document.querySelector(".draw-reveal-header").getBoundingClientRect().bottom,
             width: window.innerWidth, height: window.innerHeight,
           });
         }
+        return hero;
+      }
+      const sample = () => {
+        const hero = record();
         if (!sawHero || hero) requestAnimationFrame(sample);
       };
       requestAnimationFrame(sample);
