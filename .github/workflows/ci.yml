@@ -171,7 +171,9 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.markdown_only != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The suite takes about seven minutes, but WebKit's system packages come
+    # from the runner's apt mirror, which has taken 13 on a slow day.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
