@@ -9,6 +9,7 @@
 // broken build cannot turn into a refresh loop.
 
 import { isOffline } from "./networkErrors";
+import { isPageUnloading } from "./pageLifecycle";
 
 // Injected by vite.config.js. Anything that skips `define` (tests, an unbuilt
 // runtime) falls back to a constant, which simply reads as "never stale".
@@ -77,8 +78,27 @@ export function isNewBuildId(deployedBuildId, currentBuildId = APP_BUILD_ID) {
   return deployedBuildId !== currentBuildId;
 }
 
+// A page that is navigating away has its in-flight imports cancelled, and
+// Safari reports each one as "Importing a module script failed" -- the same
+// words as a chunk a deploy removed. Reloading then brings back the page being
+// left and cancels the navigation. Safari cancels them as the navigation
+// starts, before `pagehide`, so `beforeunload` marks the start too. That one
+// can still be called off (useAutosave asks), so its mark fades after a
+// moment; a page that stays is still here to recover by then.
+const LEAVING_GRACE_MS = 1500;
+let leavingSince = 0;
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", () => {
+    leavingSince = Date.now();
+  });
+}
+
+function isPageLeaving() {
+  return isPageUnloading() || (leavingSince > 0 && Date.now() - leavingSince < LEAVING_GRACE_MS);
+}
+
 export function isStaleChunkError(error) {
-  if (!error) return false;
+  if (!error || isPageLeaving()) return false;
 
   // Offline produces the same failure, and reloading there trades a broken
   // route for the browser's own error page. Let the offline banner have it.

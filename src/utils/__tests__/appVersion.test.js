@@ -9,6 +9,7 @@ import {
   refreshFailedAssets,
   reloadForNewBuild,
 } from "../appVersion";
+import { resetPageLifecycleForTests } from "../pageLifecycle";
 
 function createStorage(initialValue = null) {
   const values = new Map();
@@ -176,6 +177,37 @@ describe("recoverFromStaleChunkError", () => {
       )
     ).toBe(true);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves an import alone that failed because the page is navigating away", () => {
+    setOnLine(true);
+    const reload = vi.fn();
+    const error = new Error("Importing a module script failed.");
+    const recover = () => recoverFromStaleChunkError(error, { storage: createStorage(), reload, now: 1000 });
+
+    window.dispatchEvent(new Event("pagehide"));
+    expect(recover()).toBe(false);
+    window.dispatchEvent(new Event("pageshow"));
+    resetPageLifecycleForTests();
+    expect(recover()).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a cancelled navigation as staying once the moment passes", () => {
+    vi.useFakeTimers();
+    try {
+      setOnLine(true);
+      const reload = vi.fn();
+      const error = new Error("Importing a module script failed.");
+      const recover = () => recoverFromStaleChunkError(error, { storage: createStorage(), reload, now: 1000 });
+
+      window.dispatchEvent(new Event("beforeunload"));
+      expect(recover()).toBe(false);
+      vi.advanceTimersByTime(2000);
+      expect(recover()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leaves an unrelated error alone", () => {
