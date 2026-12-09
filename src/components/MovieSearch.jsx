@@ -11,6 +11,9 @@ import AddMovieModal from "./AddMovieModal";
 import { getTmdbMovieDetails, searchTmdbMovies, suggestTmdbQuery } from "../lib/tmdbApi";
 import { describeNetworkError } from "../utils/networkErrors";
 import { MAX_MOVIE_NOTE_LENGTH, normalizeMovieNote } from "../utils/movieNote";
+
+// The longest query the search endpoint treats as a title or a name.
+const MAX_VOICE_TRANSCRIPT_LENGTH = 100;
 import { getMovieIdentityLabel } from "../utils/movieIdentity";
 import { getSearchReleaseLabel } from "../utils/movieReleaseStatus";
 import { createEmptyStreamingProviderData } from "../utils/tmdbWatchProviders";
@@ -847,10 +850,23 @@ export default function MovieSearch({
         recognition.onresult = (event) => {
             if (!isMountedRef.current) return;
             const results = Array.from(event.results || []);
+            // Chrome splits what it hears into pieces that follow on from each
+            // other. Safari on iPhone can instead restate the whole phrase in
+            // each new piece, or repeat one, so plain joining said every word
+            // many times over. A piece that repeats what came before replaces
+            // or joins it rather than adding to it, and a title is never
+            // longer than a search the server takes.
             const joinTranscripts = (list) => list
-                .map((result) => result?.[0]?.transcript || "")
-                .join(" ")
-                .replace(/\s+/g, " ")
+                .map((result) => (result?.[0]?.transcript || "").replace(/\s+/g, " ").trim())
+                .filter(Boolean)
+                .reduce((heard, piece) => {
+                    const said = heard.toLowerCase();
+                    const next = piece.toLowerCase();
+                    if (!heard || next.startsWith(said)) return piece;
+                    if (said.endsWith(next)) return heard;
+                    return `${heard} ${piece}`;
+                }, "")
+                .slice(0, MAX_VOICE_TRANSCRIPT_LENGTH)
                 .trim();
             const finalTranscript = joinTranscripts(results.filter((result) => result?.isFinal));
             const heardTranscript = joinTranscripts(results);
