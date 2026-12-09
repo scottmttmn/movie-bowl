@@ -26,7 +26,11 @@ describe("movie strip components", () => {
     fireEvent.click(poster);
 
     expect(screen.getAllByText("Custom").length).toBeGreaterThan(0);
-    expect(onViewMovie).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }));
+    // The strip hands over what it is showing too, so the sheet can step.
+    expect(onViewMovie).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "1" }),
+      [expect.objectContaining({ id: "1" }), expect.objectContaining({ id: "2" })],
+    );
     expect(screen.queryByRole("button", { name: /^Delete/ })).not.toBeInTheDocument();
   });
 
@@ -115,7 +119,39 @@ describe("movie strip components", () => {
     const excludedPoster = screen.getByRole("button", { name: "Details for Excluded First" });
     expect(excludedPoster).toBeEnabled();
     fireEvent.click(excludedPoster);
-    expect(onViewMovie).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }));
+    // In the order the cards stand, not the order they were added.
+    expect(onViewMovie).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "a1" }),
+      ["a2", "a4", "a1", "a3"].map((id) => expect.objectContaining({ id })),
+    );
+  });
+
+  // A sheet steps through what the strip shows: a search narrows it, and a
+  // card still saving has no sheet to step to.
+  it("hands a sheet only the cards it can step to", () => {
+    const onViewMovie = vi.fn();
+    const movies = [
+      { id: "s1", source: "added", title: "Saving", local_status: "syncing" },
+      ...Array.from({ length: 9 }, (_, i) => ({ id: `m${i}`, source: "added", title: i % 3 === 0 ? `Alien ${i}` : `Other ${i}` })),
+    ];
+    render(<MyMoviesStrip movies={movies} onViewMovie={onViewMovie} isSearching query="alien" onQueryChange={vi.fn()} onCloseSearch={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Details for Alien 3" }));
+    expect(onViewMovie).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "m3" }),
+      ["m0", "m3", "m6"].map((id) => expect.objectContaining({ id })),
+    );
+
+    cleanup();
+    const onSelectMovie = vi.fn();
+    const watched = Array.from({ length: 10 }, (_, i) => ({ id: `w${i}`, title: i < 2 ? `Jaws ${i}` : `Film ${i}` }));
+    render(<WatchedMoviesStrip movies={watched} onSelectMovie={onSelectMovie} />);
+    fireEvent.click(screen.getByRole("button", { name: "Search watched movies" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search watched movies" }), { target: { value: "jaws" } });
+    fireEvent.click(screen.getAllByText("Jaws 1")[0].closest("button"));
+    expect(onSelectMovie).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "w1" }),
+      ["w0", "w1"].map((id) => expect.objectContaining({ id })),
+    );
   });
 
   it("puts syncing movies last while preserving persisted order before resolution", () => {

@@ -53,6 +53,10 @@ export default function MyMoviesStrip({
 
   const shownMovies = isSearching ? filterByListQuery(orderedMovies, query) : orderedMovies;
 
+  // The cards a sheet opened from this strip can step through: what is
+  // showing, in order, less any still saving, which has no sheet yet.
+  const steppableMovies = shownMovies.filter((movie) => movie.local_status !== "syncing");
+
   return (
     <section className="my-movies-strip mt-1 w-full min-w-0">
       {method.pinNote && (
@@ -96,7 +100,7 @@ export default function MyMoviesStrip({
               key={`${movie.source}:${movie.id}`}
               movie={movie}
               bowlId={bowlId}
-              onViewDetails={onViewMovie}
+              onViewDetails={(viewed) => onViewMovie?.(viewed, steppableMovies)}
               disableWhileSyncing
               userStreamingServices={userStreamingServices}
               fetchProviders={fetchProviders}

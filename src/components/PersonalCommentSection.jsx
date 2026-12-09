@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   MAX_MOVIE_NOTE_LENGTH,
   getMovieNoteValidationError,
@@ -9,13 +9,24 @@ import {
 // It is theirs alone, so it is editable wherever it appears. On a page that is
 // about something else -- the bowl's history -- it starts folded away, and the
 // folded row still says whether there is anything inside.
-export default function PersonalCommentSection({ note = null, onSave, collapsed = false }) {
+// `onEditingChange(true | false)` says whether a comment is being written or
+// saved, so a sheet that can step to another movie holds still meanwhile.
+export default function PersonalCommentSection({ note = null, onSave, collapsed = false, onEditingChange = null }) {
   const [displayedNote, setDisplayedNote] = useState(() => normalizeMovieNote(note));
   const [isOpen, setIsOpen] = useState(!collapsed);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const isBusy = isEditing || isSaving;
+  const reportEditing = useRef(onEditingChange);
+  useEffect(() => {
+    reportEditing.current = onEditingChange;
+  });
+  useEffect(() => {
+    reportEditing.current?.(isBusy);
+  }, [isBusy]);
+  useEffect(() => () => reportEditing.current?.(false), []);
   const baseId = useId();
   const bodyId = `${baseId}-body`;
   const helpId = `${baseId}-help`;

@@ -2229,3 +2229,73 @@
 @media (prefers-reduced-motion: reduce) {
   .search-added, .search-added svg, .add-tally-bump img, .add-tally-bump .add-tally-count { animation: none; }
 }
+
+/* Stepping through a strip from a movie's sheet: the position dots in its
+   header, the chevrons beside it on a wide screen, the neighbour's poster
+   that slides in under a swipe, and the entrance of the movie stepped to. */
+@layer components {
+  .sheet-step-dots {
+    @apply pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5;
+  }
+  .sheet-step-dot {
+    @apply h-1.5 w-1.5 rounded-full bg-slate-500/70;
+    transition: width 160ms ease, background-color 160ms ease, transform 160ms ease;
+  }
+  .sheet-step-dot.is-edge {
+    transform: scale(0.6);
+  }
+  .sheet-step-dot.is-current {
+    @apply w-[18px];
+    background: var(--color-accent-bright);
+  }
+  .sheet-step-button {
+    @apply absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700/80 bg-slate-900/90 text-slate-200 transition;
+  }
+  .sheet-step-button svg {
+    @apply h-5 w-5;
+  }
+  .sheet-step-button:hover:not(:disabled) {
+    @apply bg-slate-800;
+    color: var(--color-accent-bright);
+  }
+  .sheet-step-button:focus-visible {
+    @apply outline-none ring-2 ring-rose-800/70;
+  }
+  .sheet-step-button:disabled {
+    @apply opacity-25;
+  }
+  .sheet-step-button-prev {
+    left: -60px;
+  }
+  .sheet-step-button-next {
+    right: -60px;
+  }
+  /* Only where the chevrons fit outside a full-width sheet. */
+  @media (min-width: 900px) {
+    .sheet-step-button {
+      @apply flex;
+    }
+  }
+  .sheet-step-peek {
+    @apply pointer-events-none absolute z-20 mx-5 aspect-[2/3] w-[32%] max-w-[176px] overflow-hidden rounded-xl bg-slate-800 shadow-lg shadow-black/40;
+    top: 76px;
+  }
+  .sheet-step-peek img {
+    @apply h-full w-full object-cover;
+  }
+  .sheet-step-peek span {
+    @apply flex h-full items-center justify-center p-3 text-center text-sm text-slate-300;
+  }
+  .sheet-step-enter-next {
+    animation: sheet-step-enter-next 180ms ease-out;
+  }
+  .sheet-step-enter-prev {
+    animation: sheet-step-enter-prev 180ms ease-out;
+  }
+}
+@keyframes sheet-step-enter-next { from { transform: translateX(40px); opacity: 0; } }
+@keyframes sheet-step-enter-prev { from { transform: translateX(-40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-step-enter-next, .sheet-step-enter-prev { animation: none; }
+  .sheet-step-dot { transition: none; }
+}

@@ -16,6 +16,8 @@ import { getMovieAttributionLabel, isStarterPackMovie } from "../utils/drawBucke
 import { getMovieReleaseStatus } from "../utils/movieReleaseStatus";
 import WikipediaLink from "./WikipediaLink";
 import OwnedMovieToggle from "./OwnedMovieToggle";
+import { SheetPositionDots, SheetStepButton, SheetStepPeek } from "./SheetStepping";
+import useSheetStepper from "../hooks/useSheetStepper";
 import useOwnedMovie from "../hooks/useOwnedMovies";
 import { OWNED_SERVICE_LOGO_URL, isOwnedService } from "../utils/ownedMovies";
 import {
@@ -188,6 +190,12 @@ export default function AddMovieModal({
   onAddService = null,
   // A watched movie's sheet: what you watched, so where to read about it.
   showWikipediaLink = false,
+  // Opened from a strip: onStep(-1 | 1) opens the card beside this one,
+  // position ({ index, count }) places it in that strip, and neighbors
+  // ({ prev, next }) are the cards a swipe slides in.
+  onStep = null,
+  position = null,
+  neighbors = null,
 }) {
   const [displayedNote, setDisplayedNote] = useState(() => normalizeMovieNote(movie?.note));
   const [noteDraft, setNoteDraft] = useState(() => movie?.note || "");
@@ -206,6 +214,16 @@ export default function AddMovieModal({
   const [failedPosterUrl, setFailedPosterUrl] = useState(null);
   const [isWhereOpen, setIsWhereOpen] = useState(false);
   const backButton = useRef(null);
+  const [isWritingPersonalComment, setIsWritingPersonalComment] = useState(false);
+  // A comment being written or saved, or a favorite being saved, holds the
+  // sheet on its movie: stepping away would drop the draft, or land the
+  // answer on the movie stepped to.
+  const stepper = useSheetStepper({
+    onStep,
+    position,
+    disabled: inline || isObscured || !movie,
+    paused: isEditingNote || isSavingNote || isSavingPin || isWritingPersonalComment,
+  });
   // Only a movie from the movie database can be marked as one you have: a
   // custom title has no id to keep the mark by.
   const ownedTmdbId = (() => {
@@ -461,6 +479,7 @@ export default function AddMovieModal({
       note={personalComment.note}
       onSave={personalComment.onSave}
       collapsed={Boolean(personalComment.collapsed)}
+      onEditingChange={setIsWritingPersonalComment}
     />
   ) : null;
 
@@ -522,14 +541,27 @@ export default function AddMovieModal({
       aria-hidden={isObscured ? "true" : undefined}
       inert={isObscured}
     >
-      <div className={inline ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "modal-surface flex max-h-[92dvh] max-w-3xl flex-col overflow-clip"} role={inline ? undefined : "dialog"} aria-modal={inline ? undefined : "true"} aria-labelledby="movie-detail-title">
-        <div className={inline ? "mb-3 shrink-0" : "flex shrink-0 items-center justify-between gap-4 px-5 py-3 sm:px-7 sm:py-4"}>
-          {/* Tonight's pick needs no heading: the reveal just said what it is. */}
-          {!inline && (tonight ? <span aria-hidden="true" /> : <p className="eyebrow">Movie details</p>)}
+      {/* Stepping, the chevrons hang outside the sheet, so they share a box
+          with it; otherwise that box steps out of the layout entirely. */}
+      <div className={stepper.enabled ? "relative flex w-full max-w-3xl justify-center" : "contents"}>
+      {stepper.enabled && <SheetStepButton direction={-1} disabled={!stepper.canPrev} onStep={stepper.step} />}
+      <div className={inline ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "modal-surface flex max-h-[92dvh] max-w-3xl flex-col overflow-clip"} role={inline ? undefined : "dialog"} aria-modal={inline ? undefined : "true"} aria-labelledby="movie-detail-title" {...stepper.surfaceProps}>
+        <div className={inline ? "mb-3 shrink-0" : "relative flex shrink-0 items-center justify-between gap-4 px-5 py-3 sm:px-7 sm:py-4"}>
+          {/* Tonight's pick needs no heading: the reveal just said what it is.
+              Stepping through a strip, the dots say where you are instead. */}
+          {!inline && (tonight || stepper.enabled ? <span aria-hidden="true" /> : <p className="eyebrow">Movie details</p>)}
+          {stepper.enabled && <SheetPositionDots index={position.index} count={position.count} />}
           <button ref={backButton} type="button" onClick={onClose} className={inline ? "btn btn-ghost whitespace-nowrap px-0 text-sm" : "icon-btn shrink-0"} aria-label={inline ? inlineBackLabel : "Close"}>{inline ? `← ${inlineBackLabel}` : "✕"}</button>
         </div>
 
-        <div className={`min-h-0 space-y-6 overflow-y-auto overscroll-contain pb-6 ${inline ? "" : "px-5 sm:px-7 sm:pb-7"}`}>
+        <SheetStepPeek movie={stepper.dragX < 0 ? neighbors?.next : neighbors?.prev} dragX={stepper.dragX} />
+        {/* Keyed by the movie while stepping, so the next one starts at its
+            top and comes in from the side it was swiped from. */}
+        <div
+          key={stepper.enabled ? movie?.id : undefined}
+          className={`min-h-0 space-y-6 overflow-y-auto overscroll-contain pb-6 ${inline ? "" : "px-5 sm:px-7 sm:pb-7"} ${stepper.enterClass}`}
+          style={stepper.dragX ? { transform: `translateX(${stepper.dragX}px)`, opacity: Math.max(0.35, 1 - Math.abs(stepper.dragX) / 400) } : undefined}
+        >
           <div>
             <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] items-start gap-4 sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-6">
               <div
@@ -919,6 +951,8 @@ export default function AddMovieModal({
             )}
           </div>
         )}
+      </div>
+      {stepper.enabled && <SheetStepButton direction={1} disabled={!stepper.canNext} onStep={stepper.step} />}
       </div>
     </div>
   );

@@ -105,7 +105,7 @@ export default function WatchedMoviesStrip({
             <WatchedMovieCard
               key={movie.id}
               movie={movie}
-              onClick={onSelectMovie}
+              onClick={(selected) => onSelectMovie?.(selected, shownMovies)}
               myRating={ratings?.get(movie.drawEventId ?? movie.id)?.mine ?? null}
             />
           ))}

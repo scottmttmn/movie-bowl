@@ -7,6 +7,8 @@
   { "q": "delete a movie I added", "topic": "remove_own_movie" },
   { "q": "I put the wrong movie in, how do I remove it", "topic": "remove_own_movie" },
   { "q": "change the note on my movie", "topic": "edit_comment" },
+  { "q": "can I go to the next movie without closing this one", "topic": "browse_movies" },
+  { "q": "swipe through the movies we watched", "topic": "browse_movies" },
   { "q": "how do I make my movie more likely to come up", "topic": "favorite" },
   { "q": "what does the ribbon do", "topic": "favorite" },
   { "q": "we didn't watch what it picked, can we put it back", "topic": "return_draw" },
