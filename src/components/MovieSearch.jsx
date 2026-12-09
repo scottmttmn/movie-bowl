@@ -22,6 +22,9 @@ import { describeSearch } from "../lib/describedSearch";
 import bowlImage from "../assets/movie-bowl.webp";
 import ServiceLogo from "./ServiceLogo";
 
+// The longest query the search endpoint treats as a title or a name.
+const MAX_VOICE_TRANSCRIPT_LENGTH = 100;
+
 const PROVIDER_ENRICHMENT_LIMIT = 8;
 // How long title results wait for the people lookup that started with them.
 // Long enough that the People row usually lands with the movies rather than
@@ -847,10 +850,14 @@ export default function MovieSearch({
         recognition.onresult = (event) => {
             if (!isMountedRef.current) return;
             const results = Array.from(event.results || []);
+            // A recognizer that keeps going can fill the field far past
+            // anything a title search takes, so what it heard is capped there.
             const joinTranscripts = (list) => list
                 .map((result) => result?.[0]?.transcript || "")
                 .join(" ")
                 .replace(/\s+/g, " ")
+                .trim()
+                .slice(0, MAX_VOICE_TRANSCRIPT_LENGTH)
                 .trim();
             const finalTranscript = joinTranscripts(results.filter((result) => result?.isFinal));
             const heardTranscript = joinTranscripts(results);

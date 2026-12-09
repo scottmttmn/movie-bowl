@@ -244,6 +244,41 @@ describe("MovieSearch voice input", () => {
     await waitFor(() => expect(mocks.searchTmdbMovies).toHaveBeenCalledWith("Star Wars", { page: 1 }));
   });
 
+  it("keeps words really heard twice", async () => {
+    window.SpeechRecognition = MockSpeechRecognition;
+    mocks.searchTmdbMovies.mockResolvedValue({ results: [] });
+
+    render(<MovieSearch onAddMovie={vi.fn()} userStreamingServices={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: /start voice input/i }));
+
+    recognitionInstance.onresult?.({
+      results: [
+        { 0: { transcript: "La" }, isFinal: true },
+        { 0: { transcript: " La Land" }, isFinal: true },
+      ],
+    });
+    recognitionInstance.onend?.();
+
+    await waitFor(() => expect(mocks.searchTmdbMovies).toHaveBeenCalledWith("La La Land", { page: 1 }));
+  });
+
+  it("never fills the field with more than a search can take", async () => {
+    window.SpeechRecognition = MockSpeechRecognition;
+    mocks.searchTmdbMovies.mockResolvedValue({ results: [] });
+
+    render(<MovieSearch onAddMovie={vi.fn()} userStreamingServices={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: /start voice input/i }));
+
+    const words = Array.from({ length: 60 }, (_, index) => `word${index}`);
+    recognitionInstance.onresult?.({
+      results: words.map((word) => ({ 0: { transcript: word }, isFinal: true })),
+    });
+    recognitionInstance.onend?.();
+
+    await waitFor(() => expect(mocks.searchTmdbMovies).toHaveBeenCalled());
+    expect(mocks.searchTmdbMovies.mock.calls[0][0].length).toBeLessThanOrEqual(100);
+  });
+
   it("shows sound bars in place of the search icon only while listening", async () => {
     window.SpeechRecognition = MockSpeechRecognition;
 

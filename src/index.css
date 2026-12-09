@@ -247,6 +247,14 @@
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24);
   }
 
+  /* Safari on iPhone gives a date field a native minimum width of its own,
+     which pushed it past the edge of the panel it sits in. */
+  .input-field[type="date"] {
+    min-width: 0;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
   .input-field:hover:not(:disabled) {
     @apply border-slate-600;
   }
