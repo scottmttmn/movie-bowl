@@ -56,7 +56,7 @@ async function capture(page, testInfo, surface) {
   if (process.env.CAPTURE_DEPARTURES !== "1") return;
   const directory = new URL("../output/designs/departure-notices/", import.meta.url);
   await mkdir(directory, { recursive: true });
-  const mobile = testInfo.project.name === "mobile-chromium";
+  const mobile = Boolean(testInfo.project.use.isMobile);
   if (surface === "bowl" && mobile) {
     await page.locator(".my-movies-strip").scrollIntoViewIfNeeded();
   }

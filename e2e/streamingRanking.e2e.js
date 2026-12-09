@@ -1,8 +1,10 @@
 import { expect, test } from "./support/fakeBackend";
 
-// Drags a grip by its centre. On the phone project it is a real touch, sent
-// through the DevTools protocol because Playwright has no touch-move API; that
-// is the gesture HTML5 drag and drop never answered.
+// Drags a grip by its centre. On the Android phone project it is a real touch,
+// sent through the DevTools protocol because Playwright has no touch-move API;
+// that is the gesture HTML5 drag and drop never answered. That protocol is
+// Chromium's alone, so the iPhone project drags with the mouse: it still checks
+// the reorder in WebKit, and the Android run keeps the finger's own check.
 async function dragGrip(page, grip, rows, isTouch, scroll = {}) {
   // Centre the list so the drag stays clear of the edges that scroll the page.
   await grip.evaluate((el) => el.closest("ol").scrollIntoView({ block: "center", behavior: "instant" }));
@@ -30,10 +32,11 @@ async function dragGrip(page, grip, rows, isTouch, scroll = {}) {
   await cdp.detach();
 }
 
-test("service ranking reorders by dragging the grip and saves across reloads", async ({ page, backend }, testInfo) => {
+test("service ranking reorders by dragging the grip and saves across reloads", async ({ page, backend, browserName }, testInfo) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  const isTouch = testInfo.project.name === "mobile-chromium";
+  const isPhone = Boolean(testInfo.project.use.isMobile);
+  const isTouch = isPhone && browserName === "chromium";
   await backend.authenticate(page);
   backend.state.profiles[0].streaming_services = ["Netflix", "Hulu", "Disney+", "Paramount+"];
   await page.goto("/settings");
@@ -61,7 +64,7 @@ test("service ranking reorders by dragging the grip and saves across reloads", a
   await page.locator('label[for="streaming-service-peacock"]').click();
   await expect(ranking.getByRole("listitem").last()).toContainText("Peacock");
   await page.getByText("Add services", { exact: false }).click();
-  if (isTouch) await page.setViewportSize({ width: 360, height: 800 });
+  if (isPhone) await page.setViewportSize({ width: 360, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.getByRole("status")).toContainText("All changes saved");
   await page.locator("#streaming-services").screenshot({

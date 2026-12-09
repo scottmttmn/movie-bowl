@@ -6,8 +6,8 @@ for (const scenario of [
   { name: "TV title crowd", tv: true, pinned: false },
 ]) {
   test(`drawing for yourself reveals the ${scenario.name} before opening the saved result`, async ({ page, backend }, testInfo) => {
-    test.skip(scenario.tv && testInfo.project.name === "mobile-chromium", "TV uses the desktop browser.");
-    const mobile = testInfo.project.name === "mobile-chromium";
+    test.skip(scenario.tv && Boolean(testInfo.project.use.isMobile), "TV uses the desktop browser.");
+    const mobile = Boolean(testInfo.project.use.isMobile);
     if (scenario.tv) await page.setViewportSize({ width: 1920, height: 1080 });
     else if (scenario.pinned) await page.setViewportSize(mobile ? { width: 568, height: 320 } : { width: 844, height: 390 });
     await page.emulateMedia({ reducedMotion: "no-preference" });

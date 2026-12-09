@@ -1,7 +1,7 @@
 import { expect, test } from "./support/fakeBackend";
 
 test("a draw on a phone plays on the television open on the same bowl", async ({ page, context, backend }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "One phone and one television are both opened here.");
+  test.skip(Boolean(testInfo.project.use.isMobile), "One phone and one television are both opened here.");
   backend.state.bowls.push({
     id: "live-bowl", name: "Live Night", owner_id: "user-smoke",
     draw_access_mode: "all_members", draw_method: "title_first",

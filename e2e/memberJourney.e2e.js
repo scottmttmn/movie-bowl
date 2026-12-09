@@ -142,8 +142,6 @@ test("an owner removes a draw nobody watched from the bowl's history, and person
 
 
 test("a first draw adds a subscription service to the profile and remembers it after reload", async ({ page, backend }) => {
-  const consoleErrors = [];
-  page.on("pageerror", (error) => consoleErrors.push(error.message));
   backend.state.bowls.push({ id: "services-bowl", name: "Service Night", owner_id: "user-smoke", draw_access_mode: "all_members", draw_method: "person_first" });
   backend.state.bowl_members.push({ id: "services-owner", bowl_id: "services-bowl", user_id: "user-smoke", role: "Owner" });
   backend.state.bowl_movies.push({ id: "services-movie", bowl_id: "services-bowl", tmdb_id: 101, title: "First Feature", added_by: "user-smoke", drawn_at: null });
@@ -171,5 +169,7 @@ test("a first draw adds a subscription service to the profile and remembers it a
   await page.goto("/settings#streaming-services");
   await page.reload();
   await expect(page.getByRole("button", { name: "Reorder Max, position 1 of 1", exact: true })).toBeVisible();
-  expect(consoleErrors).toEqual([]);
+  // The fake backend's own record, which knows what WebKit reports for the
+  // requests a reload abandons.
+  expect(backend.pageErrors).toEqual([]);
 });

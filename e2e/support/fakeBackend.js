@@ -285,11 +285,19 @@ export class FakeBackend {
       (ws) => this.handleRealtime(ws)
     );
 
+    // WebKit cancels a page's in-flight requests the moment it navigates or
+    // reloads, and reports each one: as "Load failed" to the code that made
+    // it, which the app logs, and as an access-control error of its own.
+    // Chromium lets them go quietly. Every request here is answered by this
+    // fake or recorded as unhandled, so in WebKit those two messages can only
+    // mean a page that was being left; anything else still fails the test.
+    const webkit = page.context?.().browser?.()?.browserType().name() === "webkit";
+    const leftBehind = (text) => webkit && /TypeError: Load failed|due to access control checks/.test(text);
     page.on("pageerror", (error) => {
-      this.pageErrors.push(error.message);
+      if (!leftBehind(error.message)) this.pageErrors.push(error.message);
     });
     page.on("console", (message) => {
-      if (message.type() === "error") this.consoleErrors.push(message.text());
+      if (message.type() === "error" && !leftBehind(message.text())) this.consoleErrors.push(message.text());
     });
 
     await page.route("**/*", async (route) => {
