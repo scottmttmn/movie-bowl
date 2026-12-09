@@ -160,6 +160,37 @@ jobs:
             test-results/
           retention-days: 7
 
+  # The same smoke suite in WebKit with an iPhone's screen and touch: the
+  # engine every iPhone browser runs, Chrome included, and one nobody on this
+  # project uses day to day. It is its own job so a failure names Safari rather
+  # than hiding inside the Chromium run. No lost-test check here: the base it
+  # would list predates this project, and the Chromium job already checks that
+  # every file kept its tests.
+  e2e-iphone:
+    name: Playwright (iPhone)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.markdown_only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run test:e2e:iphone
+      - name: Keep the failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-iphone
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   database:
     name: Database
     runs-on: ubuntu-latest

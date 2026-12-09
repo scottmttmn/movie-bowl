@@ -3,7 +3,7 @@ import { getContributorBucketKey } from "../src/utils/drawBuckets";
 
 for (const method of ["person_first", "rotation", "title_first"]) {
   test(`the TV replays ${method} and hands remote focus back after its reveal`, async ({ page, backend }, testInfo) => {
-    test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+    test.skip(Boolean(testInfo.project.use.isMobile), "TV smoke coverage uses the desktop viewport.");
     const viewport = method === "rotation" ? { width: 1280, height: 720 } : { width: 1920, height: 1080 };
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: "no-preference" });

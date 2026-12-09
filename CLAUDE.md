@@ -21,6 +21,7 @@ npm run test:counts  # check the last run of each suite lost no test against mai
 npm run test         # Vitest watch mode
 npm run test:coverage
 npm run test:e2e     # Playwright smoke suite, part of the gate; no production credentials
+npm run test:e2e:iphone  # the same suite in WebKit as an iPhone; CI runs it on every PR
 npm run lint         # ESLint, flat config
 node scripts/refresh-provider-logos.mjs  # regenerate src/utils/providerLogos.js
 ./scripts/pgtap.sh   # database tests on a scratch Postgres built from this repo
@@ -64,7 +65,12 @@ count back: the base commit already knows its own tests.
 `.github/workflows/ci.yml` runs lint, build, the Vitest suite, the Playwright
 suite and the pgTAP database suites on every pull request and on `main`, each
 with that check against the base. The one exception is Playwright on a pull
-request that changes only Markdown, which it skips. It is not a substitute for
+request that changes only Markdown, which it skips. The Playwright suite runs twice
+there: in Chromium as desktop and Android, and again in WebKit as an iPhone,
+because nobody working on this app owns one and every iPhone browser is WebKit
+underneath. Run the iPhone pass yourself with `npm run test:e2e:iphone` after
+`npx playwright install webkit`, when a change touches layout, sheets, input
+or media; a WebKit-only failure is a Safari bug, not a flake. It is not a substitute for
 running the gate before you commit — it answers minutes later, and the
 Playwright suite is where a change you can see usually breaks — but it is what
 makes a green checkout a claim rather than a habit.

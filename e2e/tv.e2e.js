@@ -4,7 +4,7 @@ test("the signed-out TV route shows pairing instead of the standard login", asyn
   page,
   backend,
 }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+  test.skip(Boolean(testInfo.project.use.isMobile), "TV smoke coverage uses the desktop viewport.");
 
   await page.goto("/tv");
 
@@ -18,7 +18,7 @@ test("the signed-out TV route shows pairing instead of the standard login", asyn
 });
 
 test("a paired TV can use remote selection to open a bowl", async ({ page, backend }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+  test.skip(Boolean(testInfo.project.use.isMobile), "TV smoke coverage uses the desktop viewport.");
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await backend.authenticate(page);
@@ -106,7 +106,7 @@ test("a paired TV can use remote selection to open a bowl", async ({ page, backe
 });
 
 test("TV sign-out can retry a failure, revokes only this session, and returns to pairing", async ({ page, backend }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+  test.skip(Boolean(testInfo.project.use.isMobile), "TV smoke coverage uses the desktop viewport.");
   await page.setViewportSize({ width: 1280, height: 720 });
   await backend.authenticate(page);
   await page.goto("/tv/bowls");
@@ -181,7 +181,7 @@ test("TV sign-out can retry a failure, revokes only this session, and returns to
 // because a remote has one gesture. Only a real browser can say the dots are
 // reachable from the switch beside them.
 test("the remote can walk the preview count beside the theater switch", async ({ page, backend }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+  test.skip(Boolean(testInfo.project.use.isMobile), "TV smoke coverage uses the desktop viewport.");
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await backend.authenticate(page);
@@ -224,7 +224,7 @@ test("the remote can walk the preview count beside the theater switch", async ({
 });
 
 test("the remote steps the length limit beside the theater switch", async ({ page, backend }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+  test.skip(Boolean(testInfo.project.use.isMobile), "TV smoke coverage uses the desktop viewport.");
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await backend.authenticate(page);
@@ -268,7 +268,7 @@ test("the remote steps the length limit beside the theater switch", async ({ pag
 // clipped it away entirely. The curtain switch has no mask, and this keeps it
 // that way.
 test("the theater switch can show a focus ring", async ({ page, backend }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+  test.skip(Boolean(testInfo.project.use.isMobile), "TV smoke coverage uses the desktop viewport.");
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await backend.authenticate(page);
@@ -307,7 +307,7 @@ test("TV Watch History opens details and applies the bounded return cleanup", as
   page,
   backend,
 }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+  test.skip(Boolean(testInfo.project.use.isMobile), "TV smoke coverage uses the desktop viewport.");
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await backend.authenticate(page);

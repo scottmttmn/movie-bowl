@@ -33,7 +33,7 @@ async function dragGrip(page, grip, rows, isTouch, scroll = {}) {
 test("service ranking reorders by dragging the grip and saves across reloads", async ({ page, backend }, testInfo) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  const isTouch = testInfo.project.name === "mobile-chromium";
+  const isTouch = Boolean(testInfo.project.use.isMobile);
   await backend.authenticate(page);
   backend.state.profiles[0].streaming_services = ["Netflix", "Hulu", "Disney+", "Paramount+"];
   await page.goto("/settings");

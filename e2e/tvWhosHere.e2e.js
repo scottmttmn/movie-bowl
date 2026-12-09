@@ -6,7 +6,7 @@ const CASEY = ["Alien", "The Thing", "Hereditary", "It Follows", "Halloween", "M
 // Only a browser can say the faces are reachable with the remote alone: the
 // D-pad is geometric, and jsdom has no geometry.
 test("the TV asks who's here with the remote, and the draw leaves out whoever is not", async ({ page, backend }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+  test.skip(Boolean(testInfo.project.use.isMobile), "TV smoke coverage uses the desktop viewport.");
   await page.setViewportSize({ width: 1920, height: 1080 });
   const s = backend.state;
   const me = s.currentUser?.id || "user-smoke";
@@ -72,7 +72,7 @@ test("the TV asks who's here with the remote, and the draw leaves out whoever is
 // bowls, reachable with the remote alone, and the draw goes on its history
 // without spending the bowl's turn.
 test("the TV draws for the account alone from all its bowls, with the remote", async ({ page, backend }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile-chromium", "TV smoke coverage uses the desktop viewport.");
+  test.skip(Boolean(testInfo.project.use.isMobile), "TV smoke coverage uses the desktop viewport.");
   await page.setViewportSize({ width: 1920, height: 1080 });
   const s = backend.state;
   const me = s.currentUser?.id || "user-smoke";
