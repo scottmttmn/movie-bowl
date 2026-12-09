@@ -221,9 +221,17 @@ describe("api checks", () => {
       expect((await checkFilterMetadata({})).detail).toBe("FILTER_METADATA_HEALTH_SECRET is not set");
     });
 
-    it("fails when today's run is missing, failed or left work", async () => {
-      const yesterday = { ...clean, latest_run: { ...clean.latest_run, completed_at: "2026-12-01T08:00:00+00:00" } };
-      expect((await checkFilterMetadata(env, health(yesterday), { now })).detail).toBe("no refresh run today (last 2026-12-01T08:00:00+00:00)");
+    it("passes a check GitHub starts after midnight, before that morning's refresh", async () => {
+      const lateStart = new Date("2026-12-03T00:02:57Z");
+      expect((await checkFilterMetadata(env, health(clean), { now: lateStart })).ok).toBe(true);
+    });
+
+    it("fails when the last day's run is missing, failed or left work", async () => {
+      const skipped = { ...clean, latest_run: { ...clean.latest_run, completed_at: "2026-12-01T08:00:00+00:00" } };
+      expect((await checkFilterMetadata(env, health(skipped), { now })).detail).toBe("no refresh run in 26 hours (last 2026-12-01T08:00:00+00:00)");
+
+      const undated = { ...clean, latest_run: { ...clean.latest_run, completed_at: "not a date" } };
+      expect((await checkFilterMetadata(env, health(undated), { now })).detail).toBe("no refresh run in 26 hours (last not a date)");
 
       const failed = { ...clean, latest_run: { ...clean.latest_run, status: "failed", failed: 3, remaining_stale: 12 } };
       expect((await checkFilterMetadata(env, health(failed), { now })).detail).toBe(
