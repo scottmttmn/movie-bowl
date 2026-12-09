@@ -62,6 +62,7 @@ for (const viewport of [null, { width: 844, height: 390 }, { width: 568, height:
 
     const { frames, closedAt } = await page.evaluate(() => ({ frames: window.revealFrames, closedAt: window.revealClosedAt }));
     const readable = frames.filter((frame) => frame.opacity === 1 && frame.finished);
+    console.log("REVEAL-DEBUG", JSON.stringify({ closedAt, n: frames.length, frames: frames.filter((_, i) => i % 4 === 0 || i > frames.length - 6).map((f) => [Math.round(f.at), f.opacity, f.finished, Math.round(f.finishedAt), f.width, f.height]) }));
     expect(readable.length, "the title and folds should finish while the stage is still mounted").toBeGreaterThan(1);
     // Measure the actual hold, including intervals between sampled frames.
     expect(closedAt - readable[0].finishedAt, "hold the fully opened title long enough to see it").toBeGreaterThan(150);

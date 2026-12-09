@@ -262,6 +262,10 @@ test("a draw on another device prevents comment edits and removal of a session a
 test("global Add locks the document and closes after browser navigation", async ({ page, backend }) => {
   seed(backend); await backend.authenticate(page);
   await page.goto("/bowl/default-bowl-0");
+  // Let the bowl page finish loading before leaving it. WebKit rejects the
+  // requests a page still has in flight as it navigates away, which the app
+  // logs, and the bowl page's own URL update can cut the next goto short.
+  await expect(page.getByRole("button", { name: "Switch bowl. Current bowl: Friday Night" })).toBeVisible();
   await page.goto("/bowls");
   await page.evaluate(() => {
     document.body.style.minHeight = "2000px";
