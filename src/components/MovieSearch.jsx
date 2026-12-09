@@ -851,19 +851,26 @@ export default function MovieSearch({
             if (!isMountedRef.current) return;
             const results = Array.from(event.results || []);
             // Chrome splits what it hears into pieces that follow on from each
-            // other. Safari on iPhone can instead restate the whole phrase in
-            // each new piece, or repeat one, so plain joining said every word
-            // many times over. A piece that repeats what came before replaces
-            // or joins it rather than adding to it, and a title is never
-            // longer than a search the server takes.
+            // other, and a repeated word there is really said: "La" then "La
+            // Land" is La La Land. Safari -- every iPhone browser -- can
+            // instead restate the whole phrase in each new piece, or repeat
+            // one, so plain joining said every word many times over. Only
+            // there does a piece that repeats what came before replace or join
+            // it rather than add to it. Either way a title is never longer
+            // than a search the server takes.
+            const restatesPieces = typeof navigator !== "undefined"
+                && /^Apple/.test(navigator.vendor || "");
             const joinTranscripts = (list) => list
                 .map((result) => (result?.[0]?.transcript || "").replace(/\s+/g, " ").trim())
                 .filter(Boolean)
                 .reduce((heard, piece) => {
-                    const said = heard.toLowerCase();
-                    const next = piece.toLowerCase();
-                    if (!heard || next.startsWith(said)) return piece;
-                    if (said.endsWith(next)) return heard;
+                    if (!heard) return piece;
+                    if (restatesPieces) {
+                        const said = heard.toLowerCase();
+                        const next = piece.toLowerCase();
+                        if (next.startsWith(said)) return piece;
+                        if (said.endsWith(next)) return heard;
+                    }
                     return `${heard} ${piece}`;
                 }, "")
                 .slice(0, MAX_VOICE_TRANSCRIPT_LENGTH)
@@ -903,7 +910,9 @@ export default function MovieSearch({
             // carries the final words forward rather than contradicting them.
             const finalTranscript = finalTranscriptRef.current.trim();
             const heardTranscript = heardTranscriptRef.current.trim();
-            const transcript = heardTranscript.startsWith(finalTranscript)
+            // Case-blind, because a restated piece can change the case of
+            // the words it carries forward ("The" final, "the Royal" heard).
+            const transcript = heardTranscript.toLowerCase().startsWith(finalTranscript.toLowerCase())
                 ? heardTranscript
                 : finalTranscript || heardTranscript;
             finalTranscriptRef.current = "";

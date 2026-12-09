@@ -246,6 +246,7 @@ describe("MovieSearch voice input", () => {
 
   it("does not repeat words when Safari restates or repeats what it heard", async () => {
     window.SpeechRecognition = MockSpeechRecognition;
+    vi.spyOn(navigator, "vendor", "get").mockReturnValue("Apple Computer, Inc.");
     mocks.searchTmdbMovies.mockResolvedValue({ results: [] });
 
     render(<MovieSearch onAddMovie={vi.fn()} userStreamingServices={[]} />);
@@ -262,6 +263,44 @@ describe("MovieSearch voice input", () => {
     recognitionInstance.onend?.();
 
     await waitFor(() => expect(mocks.searchTmdbMovies).toHaveBeenCalledWith("the royal Tenenbaums", { page: 1 }));
+  });
+
+  it("keeps the whole phrase when Safari's last words never turn final", async () => {
+    window.SpeechRecognition = MockSpeechRecognition;
+    vi.spyOn(navigator, "vendor", "get").mockReturnValue("Apple Computer, Inc.");
+    mocks.searchTmdbMovies.mockResolvedValue({ results: [] });
+
+    render(<MovieSearch onAddMovie={vi.fn()} userStreamingServices={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: /start voice input/i }));
+
+    recognitionInstance.onresult?.({
+      results: [
+        { 0: { transcript: "The" }, isFinal: true },
+        { 0: { transcript: "the Royal Tenenbaums" }, isFinal: false },
+      ],
+    });
+    recognitionInstance.onend?.();
+
+    await waitFor(() => expect(mocks.searchTmdbMovies).toHaveBeenCalledWith("the Royal Tenenbaums", { page: 1 }));
+  });
+
+  it("keeps words Chrome really heard twice", async () => {
+    window.SpeechRecognition = MockSpeechRecognition;
+    vi.spyOn(navigator, "vendor", "get").mockReturnValue("Google Inc.");
+    mocks.searchTmdbMovies.mockResolvedValue({ results: [] });
+
+    render(<MovieSearch onAddMovie={vi.fn()} userStreamingServices={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: /start voice input/i }));
+
+    recognitionInstance.onresult?.({
+      results: [
+        { 0: { transcript: "La" }, isFinal: true },
+        { 0: { transcript: " La Land" }, isFinal: true },
+      ],
+    });
+    recognitionInstance.onend?.();
+
+    await waitFor(() => expect(mocks.searchTmdbMovies).toHaveBeenCalledWith("La La Land", { page: 1 }));
   });
 
   it("never fills the field with more than a search can take", async () => {
