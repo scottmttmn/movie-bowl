@@ -327,3 +327,19 @@ test("short keyboard-height view prioritizes results and keeps session history c
   await expect(page.getByRole("list", { name: "Movies added this session" })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("add-short-keyboard-height.png") });
 });
+
+test("typing into the add sheet key by key keeps it open", async ({ page, backend }, testInfo) => {
+  seed(backend); await backend.authenticate(page);
+  await page.goto("/bowl/default-bowl-0");
+  await expect(page.getByRole("button", { name: "Switch bowl. Current bowl: Friday Night" })).toBeVisible();
+  await page.getByRole("button", { name: "Add a movie", exact: true }).click();
+  const field = page.getByPlaceholder("Movie, actor or director");
+  // A tap, then one key at a time, the way a phone keyboard or an iPad's
+  // hardware keyboard types: fill() sets the value in one step and would not
+  // see a sheet that closes on the first keystroke.
+  if (testInfo.project.use.hasTouch) await field.tap();
+  else await field.click();
+  await page.keyboard.type("Custom slip", { delay: 40 });
+  await expect(field).toHaveValue("Custom slip");
+  await expect(page.getByRole("dialog", { name: "Add a movie" })).toBeVisible();
+});
