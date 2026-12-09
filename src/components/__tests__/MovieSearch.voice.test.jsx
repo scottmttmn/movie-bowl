@@ -244,49 +244,8 @@ describe("MovieSearch voice input", () => {
     await waitFor(() => expect(mocks.searchTmdbMovies).toHaveBeenCalledWith("Star Wars", { page: 1 }));
   });
 
-  it("does not repeat words when Safari restates or repeats what it heard", async () => {
+  it("keeps words really heard twice", async () => {
     window.SpeechRecognition = MockSpeechRecognition;
-    vi.spyOn(navigator, "vendor", "get").mockReturnValue("Apple Computer, Inc.");
-    mocks.searchTmdbMovies.mockResolvedValue({ results: [] });
-
-    render(<MovieSearch onAddMovie={vi.fn()} userStreamingServices={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: /start voice input/i }));
-
-    recognitionInstance.onresult?.({
-      results: [
-        { 0: { transcript: "The" }, isFinal: true },
-        { 0: { transcript: "The Royal" }, isFinal: true },
-        { 0: { transcript: "the royal Tenenbaums" }, isFinal: true },
-        { 0: { transcript: "Tenenbaums" }, isFinal: true },
-      ],
-    });
-    recognitionInstance.onend?.();
-
-    await waitFor(() => expect(mocks.searchTmdbMovies).toHaveBeenCalledWith("the royal Tenenbaums", { page: 1 }));
-  });
-
-  it("keeps the whole phrase when Safari's last words never turn final", async () => {
-    window.SpeechRecognition = MockSpeechRecognition;
-    vi.spyOn(navigator, "vendor", "get").mockReturnValue("Apple Computer, Inc.");
-    mocks.searchTmdbMovies.mockResolvedValue({ results: [] });
-
-    render(<MovieSearch onAddMovie={vi.fn()} userStreamingServices={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: /start voice input/i }));
-
-    recognitionInstance.onresult?.({
-      results: [
-        { 0: { transcript: "The" }, isFinal: true },
-        { 0: { transcript: "the Royal Tenenbaums" }, isFinal: false },
-      ],
-    });
-    recognitionInstance.onend?.();
-
-    await waitFor(() => expect(mocks.searchTmdbMovies).toHaveBeenCalledWith("the Royal Tenenbaums", { page: 1 }));
-  });
-
-  it("keeps words Chrome really heard twice", async () => {
-    window.SpeechRecognition = MockSpeechRecognition;
-    vi.spyOn(navigator, "vendor", "get").mockReturnValue("Google Inc.");
     mocks.searchTmdbMovies.mockResolvedValue({ results: [] });
 
     render(<MovieSearch onAddMovie={vi.fn()} userStreamingServices={[]} />);

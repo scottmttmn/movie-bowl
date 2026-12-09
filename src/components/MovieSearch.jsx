@@ -11,9 +11,6 @@ import AddMovieModal from "./AddMovieModal";
 import { getTmdbMovieDetails, searchTmdbMovies, suggestTmdbQuery } from "../lib/tmdbApi";
 import { describeNetworkError } from "../utils/networkErrors";
 import { MAX_MOVIE_NOTE_LENGTH, normalizeMovieNote } from "../utils/movieNote";
-
-// The longest query the search endpoint treats as a title or a name.
-const MAX_VOICE_TRANSCRIPT_LENGTH = 100;
 import { getMovieIdentityLabel } from "../utils/movieIdentity";
 import { getSearchReleaseLabel } from "../utils/movieReleaseStatus";
 import { createEmptyStreamingProviderData } from "../utils/tmdbWatchProviders";
@@ -24,6 +21,9 @@ import { shouldDescribe } from "../utils/describedSearch";
 import { describeSearch } from "../lib/describedSearch";
 import bowlImage from "../assets/movie-bowl.webp";
 import ServiceLogo from "./ServiceLogo";
+
+// The longest query the search endpoint treats as a title or a name.
+const MAX_VOICE_TRANSCRIPT_LENGTH = 100;
 
 const PROVIDER_ENRICHMENT_LIMIT = 8;
 // How long title results wait for the people lookup that started with them.
@@ -850,29 +850,13 @@ export default function MovieSearch({
         recognition.onresult = (event) => {
             if (!isMountedRef.current) return;
             const results = Array.from(event.results || []);
-            // Chrome splits what it hears into pieces that follow on from each
-            // other, and a repeated word there is really said: "La" then "La
-            // Land" is La La Land. Safari -- every iPhone browser -- can
-            // instead restate the whole phrase in each new piece, or repeat
-            // one, so plain joining said every word many times over. Only
-            // there does a piece that repeats what came before replace or join
-            // it rather than add to it. Either way a title is never longer
-            // than a search the server takes.
-            const restatesPieces = typeof navigator !== "undefined"
-                && /^Apple/.test(navigator.vendor || "");
+            // A recognizer that keeps going can fill the field far past
+            // anything a title search takes, so what it heard is capped there.
             const joinTranscripts = (list) => list
-                .map((result) => (result?.[0]?.transcript || "").replace(/\s+/g, " ").trim())
-                .filter(Boolean)
-                .reduce((heard, piece) => {
-                    if (!heard) return piece;
-                    if (restatesPieces) {
-                        const said = heard.toLowerCase();
-                        const next = piece.toLowerCase();
-                        if (next.startsWith(said)) return piece;
-                        if (said.endsWith(next)) return heard;
-                    }
-                    return `${heard} ${piece}`;
-                }, "")
+                .map((result) => result?.[0]?.transcript || "")
+                .join(" ")
+                .replace(/\s+/g, " ")
+                .trim()
                 .slice(0, MAX_VOICE_TRANSCRIPT_LENGTH)
                 .trim();
             const finalTranscript = joinTranscripts(results.filter((result) => result?.isFinal));
@@ -910,9 +894,7 @@ export default function MovieSearch({
             // carries the final words forward rather than contradicting them.
             const finalTranscript = finalTranscriptRef.current.trim();
             const heardTranscript = heardTranscriptRef.current.trim();
-            // Case-blind, because a restated piece can change the case of
-            // the words it carries forward ("The" final, "the Royal" heard).
-            const transcript = heardTranscript.toLowerCase().startsWith(finalTranscript.toLowerCase())
+            const transcript = heardTranscript.startsWith(finalTranscript)
                 ? heardTranscript
                 : finalTranscript || heardTranscript;
             finalTranscriptRef.current = "";
