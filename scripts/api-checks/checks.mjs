@@ -269,22 +269,30 @@ export async function checkMovieOfTheNight(env, fetchImpl = fetch) {
 // copies inside their six-month limit, runs at 08:00 UTC and leaves a report.
 // This reads production's through a counts-only endpoint with its own secret
 // (no database credential lives here) and fails on anything but a clean
-// night: a completed US run today with no failures and nothing left stale,
+// night: a completed US run in the last day with no failures and nothing left stale,
 // no active title stale or never fetched, no abandoned lease, and no expired
 // TMDB copy still holding details. FILTER_METADATA_HEALTH_URL points it
 // elsewhere, at staging say.
+//
+// "The last day" is an age, not a calendar date. GitHub starts scheduled runs
+// hours late, often past midnight UTC, and a check asking for a run dated today
+// then fails every time it lands before that morning's 08:00 refresh. Vercel
+// fires a Hobby cron anywhere in its hour, so consecutive runs can be up to 25
+// hours apart; 26 leaves room for the run itself, and a skipped night still
+// fails on the next check.
+export const FILTER_METADATA_MAX_AGE_HOURS = 26;
 export const FILTER_METADATA_HEALTH_URL = "https://moviebowl.app/api/health/filter-metadata";
 
 export function describeFilterMetadataHealth(health, now = new Date()) {
   const problems = [];
   const run = health?.latest_run;
-  const today = now.toISOString().slice(0, 10);
   if (!run || typeof run !== "object") {
     problems.push("no refresh run on record");
   } else {
     const day = typeof run.completed_at === "string" ? new Date(run.completed_at) : null;
-    if (!day || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== today) {
-      problems.push(`no refresh run today (last ${run.completed_at ?? "unknown"})`);
+    const ageHours = day ? (now.getTime() - day.getTime()) / 3_600_000 : NaN;
+    if (Number.isNaN(ageHours) || ageHours > FILTER_METADATA_MAX_AGE_HOURS) {
+      problems.push(`no refresh run in ${FILTER_METADATA_MAX_AGE_HOURS} hours (last ${run.completed_at ?? "unknown"})`);
     }
     if (run.status !== "completed") problems.push(`last run ${run.status ?? "has no status"}`);
     if (run.failed !== 0) problems.push(`last run failed ${run.failed ?? "?"} titles`);
