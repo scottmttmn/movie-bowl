@@ -58,6 +58,14 @@ export const HELP_TOPICS = [
     label: "My Movies",
   },
   {
+    id: "browse_movies",
+    ask: "Go to the next or previous movie without closing it; flip, swipe or page through my movies or the watched movies one by one; use the arrow keys.",
+    answer: "Open a movie under My Movies or Watched, then swipe sideways, or press ← →.",
+    to: "/bowl/:bowlId",
+    target: "my-movies",
+    label: "My Movies",
+  },
+  {
     id: "return_draw",
     ask: "Undo a draw; put the drawn movie back in the bowl; we didn't end up watching it; redraw.",
     answer: "For two hours after a draw, open it under Watched and move it back to the bowl.",

@@ -609,32 +609,68 @@ export default function BowlDashboard() {
       sharedEligibleMovieIds: drawPoolEligibleMovieIds,
       isSharedEligibilityPending: drawPoolStatus === DRAW_POOL_STATUS.counting,
     });
-    // PROTOTYPE: the strip a sheet was opened from, so it can step through it.
-    const [detailList, setDetailList] = useState(null);
-    const openMyMovieDetail = async (movie) => {
-      setSelectedDetailContext(movie.source === "pack" ? "pack" : "myAdds");
-      setSelectedDetailMovie(await buildDetailMovie(movie));
-    };
-    const openWatchedDetail = async (movie) => {
-      setSelectedDetailContext("watched");
-      setWatchedRatingError("");
+    // The strip a movie's sheet was opened from, in the order it was showing
+    // (a search narrows it), so the sheet can step to the card beside it.
+    const [detailStrip, setDetailStrip] = useState(null);
+    // Each open supersedes the last: a step answered late must not land on
+    // top of the one after it, nor reopen a sheet that has been closed.
+    const detailRequestRef = useRef(0);
+    // The neighbours, read ahead so a swipe lands at once. Each is used once
+    // and dropped, so stepping back reads a movie fresh, comment and all.
+    const detailPrefetchRef = useRef(new Map());
+    const loadMyMovieDetail = async (movie) => buildDetailMovie(movie);
+    const loadWatchedDetail = async (movie) => {
       // Read beside the details so the dialog opens with the
       // answer rather than growing a row a moment later.
       const [detail, ownWatchEntry] = await Promise.all([
         buildDetailMovie(movie, { includeStreaming: false }),
         fetchOwnDrawWatchEntry(movie?.drawEventId ?? movie?.id),
       ]);
-      setSelectedDetailMovie({ ...detail, ownWatchEntry });
+      return { ...detail, ownWatchEntry };
     };
-    const detailIndex = detailList && selectedDetailMovie
-      ? detailList.movies.findIndex((m) => String(m.id) === String(selectedDetailMovie.id))
+    const detailKey = (kind, movie) => `${kind}:${movie?.id}`;
+    const loadStripDetail = (kind, movie) => {
+      const key = detailKey(kind, movie);
+      const prefetched = detailPrefetchRef.current.get(key);
+      detailPrefetchRef.current.delete(key);
+      return prefetched || (kind === "watched" ? loadWatchedDetail(movie) : loadMyMovieDetail(movie));
+    };
+    const prefetchStripDetail = (kind, movie) => {
+      if (!movie) return;
+      const key = detailKey(kind, movie);
+      if (detailPrefetchRef.current.has(key)) return;
+      const pending = (kind === "watched" ? loadWatchedDetail(movie) : loadMyMovieDetail(movie)).catch(() => null);
+      detailPrefetchRef.current.set(key, pending);
+    };
+    const openStripDetail = async (kind, movie, movies, { stepping = false } = {}) => {
+      // Read ahead for this visit to the sheet only, never for the next one.
+      if (!stepping) detailPrefetchRef.current.clear();
+      const request = detailRequestRef.current + 1;
+      detailRequestRef.current = request;
+      setDetailStrip({ kind, movies });
+      if (kind === "watched") setWatchedRatingError("");
+      let detail = await loadStripDetail(kind, movie);
+      // A read-ahead that failed is read again rather than shown empty.
+      if (!detail && detailRequestRef.current === request) detail = await loadStripDetail(kind, movie);
+      if (detailRequestRef.current !== request) return;
+      setSelectedDetailContext(kind === "watched" ? "watched" : movie.source === "pack" ? "pack" : "myAdds");
+      setSelectedDetailMovie(detail);
+      const index = movies.findIndex((row) => String(row.id) === String(movie.id));
+      prefetchStripDetail(kind, movies[index + 1]);
+      prefetchStripDetail(kind, movies[index - 1]);
+    };
+    const closeStripDetail = () => {
+      detailRequestRef.current += 1;
+      detailPrefetchRef.current.clear();
+      setDetailStrip(null);
+    };
+    const detailIndex = detailStrip && selectedDetailMovie
+      ? detailStrip.movies.findIndex((row) => String(row.id) === String(selectedDetailMovie.id))
       : -1;
-    const detailPosition = detailIndex >= 0 ? { index: detailIndex, count: detailList.movies.length } : null;
-    const stepDetail = (dir) => {
-      const next = detailList?.movies[detailIndex + dir];
-      if (!next) return;
-      if (detailList.kind === "watched") openWatchedDetail(next);
-      else openMyMovieDetail(next);
+    const detailPosition = detailIndex >= 0 ? { index: detailIndex, count: detailStrip.movies.length } : null;
+    const stepStripDetail = (direction) => {
+      const next = detailStrip?.movies[detailIndex + direction];
+      if (next) openStripDetail(detailStrip.kind, next, detailStrip.movies, { stepping: true });
     };
     const selectedOwnedMovie = selectedDetailContext === "myAdds"
       ? myMovies.find((movie) => movie.id === selectedDetailMovie?.id)
@@ -2091,10 +2127,7 @@ return (
                           setMyMoviesErrorMessage(result.message);
                         }
                       }}
-                      onViewMovie={(movie, list) => {
-                        setDetailList({ kind: "mine", movies: list });
-                        openMyMovieDetail(movie);
-                      }}
+                      onViewMovie={(movie, shownMovies) => openStripDetail("mine", movie, shownMovies)}
                     />
                   )}
                 </div>
@@ -2111,10 +2144,7 @@ return (
                   isLoading={isFirstLoad}
                   heldCount={isFirstLoad ? heldBowlView?.watchedCount ?? null : null}
                   onToggleExpanded={() => toggleSection("watched")}
-                  onSelectMovie={(movie, list) => {
-                    setDetailList({ kind: "watched", movies: list });
-                    openWatchedDetail(movie);
-                  }}
+                  onSelectMovie={(movie, shownMovies) => openStripDetail("watched", movie, shownMovies)}
                 />
                 {readdErrorMessage && (
                   <p className="mt-2 text-sm text-amber-300">{inBowlWords(bowlKind, readdErrorMessage)}</p>
@@ -2281,9 +2311,9 @@ return (
             {selectedDetailMovie && !isSlipBowl && (
               <AddMovieModal
                 movie={selectedDetailMovie}
-                onStep={detailPosition ? stepDetail : null}
+                onStep={detailPosition ? stepStripDetail : null}
                 position={detailPosition}
-                neighbors={detailPosition ? { prev: detailList.movies[detailIndex - 1], next: detailList.movies[detailIndex + 1] } : null}
+                neighbors={detailPosition ? { prev: detailStrip.movies[detailIndex - 1], next: detailStrip.movies[detailIndex + 1] } : null}
                 departureBowlId={bowlId}
                 userStreamingServices={userStreamingServices}
                 showWhereToWatch={selectedDetailContext !== "watched"}
@@ -2407,6 +2437,7 @@ return (
                     : null
                 }
                 onClose={() => {
+                  closeStripDetail();
                   setSelectedDetailMovie(null);
                   setSelectedDetailContext(null);
                   setClaimError(null);

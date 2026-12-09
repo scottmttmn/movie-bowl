@@ -16,6 +16,8 @@ import { getMovieAttributionLabel, isStarterPackMovie } from "../utils/drawBucke
 import { getMovieReleaseStatus } from "../utils/movieReleaseStatus";
 import WikipediaLink from "./WikipediaLink";
 import OwnedMovieToggle from "./OwnedMovieToggle";
+import { SheetPositionDots, SheetStepButton, SheetStepPeek } from "./SheetStepping";
+import useSheetStepper from "../hooks/useSheetStepper";
 import useOwnedMovie from "../hooks/useOwnedMovies";
 import { OWNED_SERVICE_LOGO_URL, isOwnedService } from "../utils/ownedMovies";
 import {
@@ -188,13 +190,14 @@ export default function AddMovieModal({
   onAddService = null,
   // A watched movie's sheet: what you watched, so where to read about it.
   showWikipediaLink = false,
-  // Opened from a strip: step(-1 | 1) moves to the neighbouring card, and
-  // position ({ index, count }) places this one in that strip.
+  // Opened from a strip: onStep(-1 | 1) opens the card beside this one,
+  // position ({ index, count }) places it in that strip, and neighbors
+  // ({ prev, next }) are the cards a swipe slides in.
   onStep = null,
   position = null,
   neighbors = null,
 }) {
-  const stepper = useSheetStepper({ onStep, position, disabled: inline || isObscured });
+  const stepper = useSheetStepper({ onStep, position, disabled: inline || isObscured || !movie });
   const [displayedNote, setDisplayedNote] = useState(() => normalizeMovieNote(movie?.note));
   const [noteDraft, setNoteDraft] = useState(() => movie?.note || "");
   const [isEditingNote, setIsEditingNote] = useState(false);
@@ -528,19 +531,27 @@ export default function AddMovieModal({
       aria-hidden={isObscured ? "true" : undefined}
       inert={isObscured}
     >
+      {/* Stepping, the chevrons hang outside the sheet, so they share a box
+          with it; otherwise that box steps out of the layout entirely. */}
       <div className={stepper.enabled ? "relative flex w-full max-w-3xl justify-center" : "contents"}>
-      {stepper.enabled && <SheetStepButton dir={-1} stepper={stepper} />}
+      {stepper.enabled && <SheetStepButton direction={-1} disabled={!stepper.canPrev} onStep={stepper.step} />}
       <div className={inline ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "modal-surface flex max-h-[92dvh] max-w-3xl flex-col overflow-clip"} role={inline ? undefined : "dialog"} aria-modal={inline ? undefined : "true"} aria-labelledby="movie-detail-title" {...stepper.surfaceProps}>
         <div className={inline ? "mb-3 shrink-0" : "relative flex shrink-0 items-center justify-between gap-4 px-5 py-3 sm:px-7 sm:py-4"}>
-          {/* Tonight's pick needs no heading: the reveal just said what it is. */}
-          {/* Stepping through a strip, the dots say where you are instead. */}
+          {/* Tonight's pick needs no heading: the reveal just said what it is.
+              Stepping through a strip, the dots say where you are instead. */}
           {!inline && (tonight || stepper.enabled ? <span aria-hidden="true" /> : <p className="eyebrow">Movie details</p>)}
-          {stepper.enabled && <SheetDots position={position} />}
+          {stepper.enabled && <SheetPositionDots index={position.index} count={position.count} />}
           <button ref={backButton} type="button" onClick={onClose} className={inline ? "btn btn-ghost whitespace-nowrap px-0 text-sm" : "icon-btn shrink-0"} aria-label={inline ? inlineBackLabel : "Close"}>{inline ? `← ${inlineBackLabel}` : "✕"}</button>
         </div>
 
-        {stepper.dragX !== 0 && <SheetPeek movie={stepper.dragX < 0 ? neighbors?.next : neighbors?.prev} dragX={stepper.dragX} />}
-        <div key={stepper.enabled ? movie?.id : undefined} className={`min-h-0 space-y-6 overflow-y-auto overscroll-contain pb-6 ${inline ? "" : "px-5 sm:px-7 sm:pb-7"} ${stepper.enterClass}`} style={stepper.bodyStyle}>
+        <SheetStepPeek movie={stepper.dragX < 0 ? neighbors?.next : neighbors?.prev} dragX={stepper.dragX} />
+        {/* Keyed by the movie while stepping, so the next one starts at its
+            top and comes in from the side it was swiped from. */}
+        <div
+          key={stepper.enabled ? movie?.id : undefined}
+          className={`min-h-0 space-y-6 overflow-y-auto overscroll-contain pb-6 ${inline ? "" : "px-5 sm:px-7 sm:pb-7"} ${stepper.enterClass}`}
+          style={stepper.dragX ? { transform: `translateX(${stepper.dragX}px)`, opacity: Math.max(0.35, 1 - Math.abs(stepper.dragX) / 400) } : undefined}
+        >
           <div>
             <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] items-start gap-4 sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-6">
               <div
@@ -931,155 +942,8 @@ export default function AddMovieModal({
           </div>
         )}
       </div>
-      {stepper.enabled && <SheetStepButton dir={1} stepper={stepper} />}
+      {stepper.enabled && <SheetStepButton direction={1} disabled={!stepper.canNext} onStep={stepper.step} />}
       </div>
-    </div>
-  );
-}
-
-// PROTOTYPE: stepping through a strip from its sheet.
-function isTypingTarget(el) {
-  if (!el || !(el instanceof Element)) return false;
-  return Boolean(el.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']"));
-}
-
-// A swipe that starts on something that scrolls sideways belongs to it.
-function startsInSidewaysScroller(el, stop) {
-  for (let node = el; node && node !== stop; node = node.parentElement) {
-    if (node.tagName === "IFRAME") return true;
-    if (node.scrollWidth > node.clientWidth + 1) {
-      const overflowX = getComputedStyle(node).overflowX;
-      if (overflowX === "auto" || overflowX === "scroll") return true;
-    }
-  }
-  return false;
-}
-
-function useSheetStepper({ onStep, position, disabled }) {
-  const enabled = Boolean(onStep && position && position.count > 1 && !disabled);
-  const canPrev = enabled && position.index > 0;
-  const canNext = enabled && position.index < position.count - 1;
-  const [dragX, setDragX] = useState(0);
-  const [enterFrom, setEnterFrom] = useState(0);
-  const touch = useRef(null);
-
-  const step = (dir) => {
-    if (dir < 0 ? !canPrev : !canNext) return;
-    setEnterFrom(dir);
-    onStep(dir);
-  };
-  const stepRef = useRef(step);
-  useEffect(() => {
-    stepRef.current = step;
-  });
-
-  useEffect(() => {
-    if (!enabled) return undefined;
-    const onKey = (event) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      if (isTypingTarget(event.target)) return;
-      event.preventDefault();
-      stepRef.current(event.key === "ArrowLeft" ? -1 : 1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [enabled]);
-
-  const surfaceProps = enabled ? {
-    onTouchStart: (event) => {
-      const t = event.touches[0];
-      if (event.touches.length !== 1 || isTypingTarget(event.target) || startsInSidewaysScroller(event.target, event.currentTarget)) {
-        touch.current = null;
-        return;
-      }
-      touch.current = { x: t.clientX, y: t.clientY, axis: null };
-    },
-    onTouchMove: (event) => {
-      const start = touch.current;
-      if (!start) return;
-      const t = event.touches[0];
-      const dx = t.clientX - start.x;
-      const dy = t.clientY - start.y;
-      if (!start.axis && Math.hypot(dx, dy) > 10) start.axis = Math.abs(dx) > Math.abs(dy) * 1.4 ? "x" : "y";
-      if (start.axis !== "x") return;
-      // Past either end the sheet gives, but only a little.
-      const blocked = (dx > 0 && !canPrev) || (dx < 0 && !canNext);
-      setDragX(blocked ? dx * 0.2 : dx);
-    },
-    onTouchEnd: () => {
-      const start = touch.current;
-      touch.current = null;
-      if (!start || start.axis !== "x") return;
-      const dx = dragX;
-      setDragX(0);
-      if (Math.abs(dx) > 70) step(dx < 0 ? 1 : -1);
-    },
-  } : {};
-
-  return {
-    enabled,
-    dragX,
-    canPrev,
-    canNext,
-    step,
-    surfaceProps,
-    enterClass: enterFrom ? (enterFrom > 0 ? "sheet-enter-from-right" : "sheet-enter-from-left") : "",
-    bodyStyle: dragX ? { transform: `translateX(${dragX}px)`, opacity: Math.max(0.35, 1 - Math.abs(dragX) / 400) } : undefined,
-  };
-}
-
-// The neighbour's poster slides in from the edge the finger is pulling from.
-function SheetPeek({ movie, dragX }) {
-  if (!movie) return null;
-  const url = movie.poster_path ? getPosterUrl(movie, "w342") : null;
-  const fromRight = dragX < 0;
-  return (
-    <div
-      aria-hidden="true"
-      className="sheet-peek"
-      style={{
-        [fromRight ? "left" : "right"]: "100%",
-        transform: `translateX(${dragX}px)`,
-      }}
-    >
-      {url ? <img src={url} alt="" /> : <span>{movie.title}</span>}
-    </div>
-  );
-}
-
-function SheetStepButton({ dir, stepper }) {
-  const can = dir < 0 ? stepper.canPrev : stepper.canNext;
-  return (
-    <button
-      type="button"
-      className={`sheet-step ${dir < 0 ? "sheet-step-prev" : "sheet-step-next"}`}
-      aria-label={dir < 0 ? "Previous movie" : "Next movie"}
-      disabled={!can}
-      onClick={() => stepper.step(dir)}
-    >
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d={dir < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
-      </svg>
-    </button>
-  );
-}
-
-// Seven dots at most: the strip slides under them, and the end dots shrink
-// while there is more beyond.
-function SheetDots({ position }) {
-  const { index, count } = position;
-  const max = 7;
-  const start = Math.min(Math.max(index - Math.floor(max / 2), 0), Math.max(count - max, 0));
-  const end = Math.min(start + max, count);
-  const dots = [];
-  for (let i = start; i < end; i += 1) {
-    const edge = (i === start && start > 0) || (i === end - 1 && end < count);
-    dots.push(<span key={i} className={`sheet-dot${i === index ? " is-current" : ""}${edge ? " is-edge" : ""}`} />);
-  }
-  return (
-    <div className="sheet-dots" role="img" aria-label={`${index + 1} of ${count}`}>
-      {dots}
     </div>
   );
 }
