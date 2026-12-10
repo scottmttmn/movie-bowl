@@ -56,8 +56,8 @@ select ok(
   'adding a title queues it for the refresh'
 );
 
--- A bad night.
-update public.tmdb_filter_metadata set fetched_at = null where tmdb_id = 120101;
+-- A bad night: both titles were there before the run started.
+update public.tmdb_filter_metadata set fetched_at = null, created_at = now() - interval '2 days' where tmdb_id = 120101;
 update public.tmdb_filter_metadata set fetched_at = now() - interval '25 hours',
   refresh_started_at = now() - interval '1 hour', refresh_token = gen_random_uuid() where tmdb_id = 120102;
 update public.bowl_movies set snapshot_at = now() - interval '7 months' where id = '20000000-0000-0000-0000-000000001202';
