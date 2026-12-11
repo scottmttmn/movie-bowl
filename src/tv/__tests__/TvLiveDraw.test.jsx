@@ -15,6 +15,9 @@ const mocks = vi.hoisted(() => ({
   getTmdbMovieDetails: vi.fn(async () => ({})),
   live: { props: null, announceDraw: vi.fn() },
   preferencesLoading: false,
+  streamingServices: [],
+  fetchProviders: vi.fn(),
+  providerLinks: [],
 }));
 
 vi.mock("../hooks/useTvBowls", () => ({
@@ -35,7 +38,7 @@ vi.mock("../../hooks/useBowl", () => ({
     handleReaddMovie: vi.fn(),
     filterMetadataFetchers: {
       fetchMovieDetails: (tmdbId) => mocks.getTmdbMovieDetails(tmdbId),
-      fetchProviders: async () => ({ providers: [], region: "US", fetchedAt: null }),
+      fetchProviders: (tmdbId) => mocks.fetchProviders(tmdbId),
       fetchFilterMetadata: async () => null,
     },
   }),
@@ -43,7 +46,7 @@ vi.mock("../../hooks/useBowl", () => ({
 
 vi.mock("../../hooks/useUserStreamingServices", () => ({
   default: () => ({
-    streamingServices: [],
+    streamingServices: mocks.streamingServices,
     displayName: "Owner",
     defaultDrawSettings: {
       prioritizeStreaming: false,
@@ -67,7 +70,7 @@ vi.mock("../../lib/tmdbApi", () => ({ getTmdbMovieDetails: mocks.getTmdbMovieDet
 vi.mock("../../lib/streamingProviders", () => ({
   fetchStreamingProviders: async () => ({ providers: [], region: "US", fetchedAt: null }),
 }));
-vi.mock("../../lib/providerLinks", () => ({ fetchProviderLinks: async () => ({ links: [] }) }));
+vi.mock("../../lib/providerLinks", () => ({ fetchProviderLinks: async () => ({ links: mocks.providerLinks }) }));
 
 import { clearDrawSelectionCache } from "../../utils/drawSelection";
 import TvTonightScreen from "../screens/TvTonightScreen";
@@ -107,6 +110,10 @@ describe("TV live draw", () => {
     mocks.reload.mockReset();
     mocks.live = { props: null, announceDraw: vi.fn() };
     mocks.preferencesLoading = false;
+    mocks.streamingServices = [];
+    mocks.providerLinks = [];
+    mocks.fetchProviders.mockReset();
+    mocks.fetchProviders.mockResolvedValue({ providers: [], region: "US", fetchedAt: null });
   });
 
   afterEach(() => {
@@ -122,7 +129,7 @@ describe("TV live draw", () => {
     expect(mocks.live.props.available).toBe(false);
   });
 
-  it("plays a phone's draw with the drawer's name, then lands on the movie", async () => {
+  it("plays a phone's draw without naming the drawer, then lands on the movie", async () => {
     mocks.reload.mockResolvedValue({
       watched: [{ id: "event-1", drawEventId: "event-1", bowlMovieId: "movie-1", tmdb_id: 101, title: "Arrival", added_by: "user-1", drawn_at: new Date().toISOString() }],
     });
@@ -134,7 +141,9 @@ describe("TV live draw", () => {
       await Promise.resolve();
     });
     expect(mocks.reload).toHaveBeenCalledTimes(1);
-    expect(document.querySelector(".tv-draw-reveal-stage [data-testid='draw-reveal-drawn-by']")).toHaveTextContent("Robin");
+    expect(document.querySelector(".tv-draw-reveal-stage")).not.toBeNull();
+    // The drawer's name on a slip read as a second person among the piles.
+    expect(document.querySelector("[data-testid='draw-reveal-drawn-by']")).toBeNull();
     expect(mocks.live.props.available).toBe(false);
 
     await act(async () => {
@@ -144,6 +153,26 @@ describe("TV live draw", () => {
     await waitFor(() => expect(document.querySelector(".draw-reveal-stage")).toBeNull());
     expect(screen.getAllByText("Arrival").length).toBeGreaterThan(0);
     expect(mocks.live.announceDraw).not.toHaveBeenCalled();
+  });
+
+  it("offers the watch button on a phone's draw, which arrives with no services of its own", async () => {
+    mocks.streamingServices = ["Max"];
+    mocks.fetchProviders.mockResolvedValue({ providers: ["Max"], status: "ready", region: "US", fetchedAt: null });
+    mocks.providerLinks = [{ service: "Max", type: "sub", webUrl: "https://play.max.com/movie/kings" }];
+    mocks.reload.mockResolvedValue({
+      watched: [{ id: "event-1", drawEventId: "event-1", bowlMovieId: "movie-1", tmdb_id: 101, title: "Arrival", added_by: "user-1", drawn_at: new Date().toISOString() }],
+    });
+    renderTonight();
+
+    vi.useFakeTimers();
+    await act(async () => {
+      mocks.live.props.onDraw(announced());
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    vi.useRealTimers();
+    await waitFor(() => expect(document.querySelector(".draw-reveal-stage")).toBeNull());
+    expect(mocks.fetchProviders).toHaveBeenCalledWith(101);
+    expect(await screen.findByLabelText("Watch on Max")).toBeInTheDocument();
   });
 
   it("ignores an announcement the reloaded bowl does not show", async () => {
