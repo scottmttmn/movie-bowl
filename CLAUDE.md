@@ -139,9 +139,9 @@ output/designs/      design specs and roadmaps for shipped + planned features
 Vercel Hobby allows 12 functions per deployment, and this app uses all 12.
 `vercel.json` rewrites account deletion, provider-link lookups,
 filter-metadata warmups, starter-pack candidates, starter-pack photos, departure lookups,
-feedback and the filter-metadata health read to `api/movie-cache.js`, which
-dispatches to their authorized handlers in `_lib/`. Preserve all eight public
-URLs when changing that shared entry point.
+feedback, the filter-metadata health read and the weekly usage counts to
+`api/movie-cache.js`, which dispatches to their authorized handlers in `_lib/`.
+Preserve all nine public URLs when changing that shared entry point.
 
 ### Layer rules
 
@@ -738,6 +738,12 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   daily API check reads it from `movie-bowl-issues` and fails on any nonzero
   count, so that workflow holds this secret and never a database credential.
   Off (503) without the secret.
+- `api/health/usage` (through `movie-cache`) is the only usage reading the app
+  has, since it keeps no analytics: the same bearer, answered with a week's
+  counts -- new accounts, new bowls, bowls where a slip went in or a draw came
+  out, bowl draws and draws for yourself -- and never an id, a name or a
+  title. A weekly workflow in
+  `movie-bowl-issues` posts them as a comment on its usage issue.
 - `api/feedback` (through `movie-cache`) takes what the "Send feedback" sheet
   and the error screen's "Send report" send: signed-in only, saved through the
   service-role `record_feedback_report` (ten an hour per account) into

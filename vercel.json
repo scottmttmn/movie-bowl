@@ -67,6 +67,10 @@
       "destination": "/api/movie-cache?action=filter-metadata-health"
     },
     {
+      "source": "/api/health/usage",
+      "destination": "/api/movie-cache?action=usage"
+    },
+    {
       "source": "/voice-probe/privacy",
       "destination": "/index.html"
     },
