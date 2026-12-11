@@ -77,12 +77,15 @@ export function endsAtForLength(maxMinutes, now = Date.now()) {
 // The Length filter as tonight's draw applies it. With a finish time, its
 // minutes are the longest end. The clock also wins over a shortest length it
 // has fallen under: a movie that cannot be over in time is the one thing
-// choosing a time asked to avoid.
+// choosing a time asked to avoid. In the last minute before the time the
+// limit stays one minute rather than zero, because the runtime filter reads a
+// longest length of zero as no limit at all.
 export function applyFinishBy({ minMinutes, maxMinutes }, finishByMinutes) {
   if (!Number.isFinite(finishByMinutes)) return { minMinutes, maxMinutes };
+  const longest = Math.max(1, finishByMinutes);
   return {
-    minMinutes: Math.min(Number(minMinutes) || 0, finishByMinutes),
-    maxMinutes: finishByMinutes,
+    minMinutes: Math.min(Number(minMinutes) || 0, longest),
+    maxMinutes: longest,
   };
 }
 

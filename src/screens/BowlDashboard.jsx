@@ -571,6 +571,14 @@ export default function BowlDashboard() {
         includeUnknownRuntime,
       ]
     );
+    // Drawing for yourself is your own pool under your own Length: tonight's
+    // finish time belongs to the bowl's room, and the sheet hides it there.
+    const savedDrawFilters = useMemo(
+      () => (drawFilters.runtimeFilter
+        ? { ...drawFilters, runtimeFilter: { ...drawFilters.runtimeFilter, minMinutes: runtimeMinMinutes, maxMinutes: runtimeMaxMinutes } }
+        : drawFilters),
+      [drawFilters, runtimeMinMinutes, runtimeMaxMinutes]
+    );
     // Who's in the room tonight. Everything the draw and its readouts count
     // starts from their slips only; the absent keep theirs in the bowl.
     const { awayKeys: storedAwayKeys, getLiveAwayKeys, toggleAway, skipAsk, setSkipAsk } = useWhoIsHere({ bowlId, userId: currentUserId });
@@ -1401,7 +1409,7 @@ export default function BowlDashboard() {
       if (isTheaterModeEnabled) {
         startTheater(result.movie, {
           movies: result.pool,
-          drawOptions: drawFilters,
+          drawOptions: savedDrawFilters,
           buildPool: (eligibleMovieIds) => buildSoloPreviewPool(result.pool, { eligibleMovieIds, excludeMovie: result.movie }),
         });
       }
@@ -1412,7 +1420,7 @@ export default function BowlDashboard() {
       if (drawForMyself.canRetrySave) return revealDrawForMyself((options) => drawForMyself.retry(options));
       if (drawForMyself.isLoading || drawForMyself.scopedRows.length === 0) return Promise.resolve();
       return revealDrawForMyself((options) => drawForMyself.run(
-        widenGenreFilterToPool(drawFilters, selectedGenres, drawForMyself.scopedRows),
+        widenGenreFilterToPool(savedDrawFilters, selectedGenres, drawForMyself.scopedRows),
         options
       ));
     };

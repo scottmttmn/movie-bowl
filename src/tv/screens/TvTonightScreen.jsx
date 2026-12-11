@@ -603,6 +603,10 @@ export default function TvTonightScreen({ userId }) {
     () => buildTvDrawOptions(tonightDrawSettings, streamingServices, availableGenres),
     [tonightDrawSettings, streamingServices, availableGenres]
   );
+  const savedDrawOptions = useMemo(
+    () => buildTvDrawOptions(defaultDrawSettings, streamingServices, availableGenres),
+    [defaultDrawSettings, streamingServices, availableGenres]
+  );
   // Held in refs rather than the preview effect's deps, the same trade-off
   // useDrawPoolCount makes: the pre-roll describes the draw that just ran, so a
   // fetcher identity settling underneath it must not rebuild the queue.
@@ -1087,7 +1091,9 @@ export default function TvTonightScreen({ userId }) {
       const result = drawForMyself.canRetrySave
         ? await drawForMyself.retry(options)
         : await drawForMyself.run(
-          widenGenreFilterToPool(drawOptions, defaultDrawSettings?.selectedGenres, drawForMyself.scopedRows),
+          // Your own pool, under your own Length: tonight's finish time is
+          // the bowl's, for the room.
+          widenGenreFilterToPool(savedDrawOptions, defaultDrawSettings?.selectedGenres, drawForMyself.scopedRows),
           options
         );
       if (!result) return;
@@ -1546,6 +1552,7 @@ export default function TvTonightScreen({ userId }) {
                     <TvFinishByButton
                       now={finishBy.now}
                       endsAt={finishBy.endsAt ?? endsAtForLength(tonightDrawSettings.runtimeMaxMinutes, finishBy.now)}
+                      chosenEndsAt={finishBy.endsAt}
                       onChange={finishBy.setEndsAt}
                     />
                     <TvTheaterToggle

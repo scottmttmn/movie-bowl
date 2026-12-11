@@ -47,6 +47,8 @@ describe("finishBy", () => {
     expect(applyFinishBy({ minMinutes: 60, maxMinutes: 500 }, null)).toEqual({ minMinutes: 60, maxMinutes: 500 });
     expect(applyFinishBy({ minMinutes: 60, maxMinutes: 120 }, 145)).toEqual({ minMinutes: 60, maxMinutes: 145 });
     expect(applyFinishBy({ minMinutes: 90, maxMinutes: 500 }, 40)).toEqual({ minMinutes: 40, maxMinutes: 40 });
+    // The last minute still limits: zero would mean no limit to the draw.
+    expect(applyFinishBy({ minMinutes: 0, maxMinutes: 500 }, 0)).toEqual({ minMinutes: 0, maxMinutes: 1 });
   });
 
   it("walks a remote from none along the half hours and back to none", () => {
