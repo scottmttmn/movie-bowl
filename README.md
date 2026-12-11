@@ -96,6 +96,10 @@ count, or to a rotation that gives the next turn to whoever has waited longest.
 **History**
 
 - Track bowl activity in a horizontal watched-movie strip.
+- In December and January, open the yearly recap above Watched on a movie
+  bowl. It uses the current December or the year just ended in January, based
+  on local draw dates. Save a PNG ticket with the bowl name and highlights.
+  Only known runtimes count toward screen time.
 - Keep a personal watch list at `/watch-list` that survives leaving or deleting
   a bowl, including manually added entries.
 - Export watched titles as a Letterboxd-compatible CSV.
