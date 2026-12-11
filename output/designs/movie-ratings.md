@@ -1,7 +1,7 @@
 # Movie Ratings
 
-Status: built November 14, 2026 (v1). The stats and nudges under **Later**
-are not built.
+Status: built November 14, 2026 (v1). The "How was it?" card was built
+December 11, 2026; the rest of **Later** is not built.
 
 ## The idea
 
@@ -76,8 +76,14 @@ Each of these reads data v1 already keeps; none is built.
 - **Taste match** between two members ("you and Robin agreed on 8 of 10").
 - **A bowl verdict** once everyone in the draw has rated it, without naming
   anyone who has not.
-- **A dismissible "How was it?" card** on the bowl after a draw, if people do
-  not rate unprompted.
+- **A dismissible "How was it?" card** on the bowl after a draw. **Built
+  December 11, 2026** (`HowWasItCard`, `useHowWasIt`, `utils/howWasIt.js`).
+  It asks about the bowl's newest draw only, from two hours after it (when
+  the return window closes, and the movie is likely over) to three days
+  after, and only someone with a history entry for it who has not rated it.
+  Same thumbs, same rate to reveal; a thumb keeps it up for the visit so the
+  others can turn over, and "Not now" closes it on that device for good. A
+  newer draw replaces it. Web only, slip bowls never.
 
 Never: streaks, badges, overdue nudges or push notifications. Rating should
 feel like sharing an opinion, not homework.

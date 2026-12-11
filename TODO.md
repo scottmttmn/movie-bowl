@@ -64,8 +64,8 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   (`output/designs/movie-ratings.md`). Left for once there are weeks of
   ratings: "whose picks land" per bowl (submitter's own thumb excluded,
   sample size shown, appreciation not a leaderboard), taste match between
-  members, a bowl verdict once everyone has rated, and a dismissible "How was
-  it?" card after a draw. Not planned: a "first time?" question, a popularity
+  members, and a bowl verdict once everyone has rated. The "How was it?"
+  card after a draw was built December 11, 2026. Not planned: a "first time?" question, a popularity
   prior, streaks, badges or push.
 
 - I have it: **built December 2026** -- one tap marks a movie you can watch
@@ -255,8 +255,9 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   directly by URL. Copy about the app itself stays staged against the Play
   roadmap, with the About page speaking last. Specified in
   `output/designs/tv-web-seam.md`.
-- Watched-movie comments, not built: shared reactions a bowl can read, and a
-  "how was it?" prompt some time after a draw. The two-comment split itself
+- Watched-movie comments, not built: shared reactions a bowl can read. The
+  "How was it?" prompt after a draw was built December 11, 2026, as thumbs
+  rather than words (`output/designs/movie-ratings.md`). The two-comment split itself
   shipped; see "Two comments on a watched movie" in
   `output/designs/movie-comments.md`.
 

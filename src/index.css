@@ -1931,6 +1931,13 @@
       radial-gradient(120% 90% at 0% 0%, rgba(56, 189, 248, 0.07), transparent 60%),
       rgba(6, 11, 20, 0.9);
   }
+  /* The watched panel's sky, a step brighter: it is a watched movie asking. */
+  .how-was-it-card {
+    border-color: rgba(125, 211, 252, 0.28);
+    background:
+      radial-gradient(120% 90% at 0% 0%, rgba(56, 189, 248, 0.14), transparent 60%),
+      linear-gradient(145deg, rgba(14, 32, 50, 0.92), rgba(8, 13, 24, 0.98));
+  }
 }
 
 /* What the help panel pointed at, ringed on arrival so the eye lands on it.
