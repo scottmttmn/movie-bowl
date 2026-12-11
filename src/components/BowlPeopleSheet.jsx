@@ -3,6 +3,7 @@ import useModalFocus from "../hooks/useModalFocus";
 import BowlCountGlyph from "./BowlCountGlyph";
 import PeopleGlyph from "./PeopleGlyph";
 import DrawMethodMark from "./DrawMethodMark";
+import FinishByPicker from "./FinishByPicker";
 import { sortRowsByTurn } from "../utils/rotationTurns";
 import { useBowlKind } from "../context/BowlKindContext";
 import { countSlips, inBowlWords } from "../utils/slips";
@@ -188,6 +189,7 @@ export default function BowlPeopleSheet({
   canDraw = true,
   drawsForMyself = false,
   forMyself = null,
+  finishBy = null,
 }) {
   const kind = useBowlKind();
   const awayCount = rows.filter((row) => row.isMember && awayKeys.includes(row.key)).length;
@@ -315,6 +317,9 @@ export default function BowlPeopleSheet({
             Invite people
           </button>
         )}
+
+        {/* The other question a draw answers: how late the movie may run. */}
+        {mode === "draw" && finishBy && <FinishByPicker className="mt-3" {...finishBy} />}
 
         {mode === "draw" && drawsForMyself && forMyself && (
           <ForMyselfScope {...forMyself} />

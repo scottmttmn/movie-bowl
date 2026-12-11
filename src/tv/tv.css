@@ -2294,14 +2294,15 @@ html.tv-root {
   white-space: nowrap;
 }
 
-/* Length and theater side by side under the readout: two pills, one row. */
+/* Finish by and theater side by side under the readout: two pills, one row. */
 .tv-stage-toggles {
   display: inline-flex;
   align-items: center;
   gap: 0.9rem;
 }
 
-.tv-length-value {
+.tv-finish-by-value {
+  font-variant-numeric: tabular-nums;
   font-size: 1.5rem;
   font-weight: 700;
   white-space: nowrap;

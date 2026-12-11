@@ -1,5 +1,4 @@
 import {
-  RUNTIME_FILTER_MAX_MINUTES,
   clampTheaterTrailerCount,
   normalizeDefaultDrawSettings,
   THEATER_TRAILER_COUNT_OPTIONS,
@@ -13,10 +12,9 @@ const STORAGE_PREFIX = "movie-bowl:tv:draw-settings";
 
 // Only these may diverge on a device, and the list is short on purpose: a
 // surface shows what the room can decide, not everything the account can.
-// Genres are missing because they have no control a D-pad can work. The
-// longest length is here because the TV's length button steps through a few
-// fixed limits, and only those may be stored; the shortest length stays with
-// the account. Streaming services and the draw method are missing because
+// Genres are missing because they have no control a D-pad can work. Length is
+// missing too: the TV's button sets tonight's finish time, which is kept apart
+// from these (utils/finishBy.js) because it expires with the evening. Streaming services and the draw method are missing because
 // neither describes the room -- one is what the account subscribes to, the
 // other is the bowl owner's choice. The includeUnknown* escapes left when their rows did: they are worth
 // having where you can see the filter they escape, which is the phone.
@@ -30,15 +28,11 @@ const STORAGE_PREFIX = "movie-bowl:tv:draw-settings";
 // an override with no control left would keep narrowing the draw with nothing
 // on screen to explain it or turn it off.
 
-// The TV length button's steps: no limit, two, two and a half, three hours.
-export const DEVICE_LENGTH_LIMITS = [RUNTIME_FILTER_MAX_MINUTES, 120, 150, 180];
-
 export const DEVICE_OVERRIDABLE_SETTINGS = [
   "prioritizeStreaming",
   "useStreamingRank",
   "theaterModeEnabled",
   "theaterTrailerCount",
-  "runtimeMaxMinutes",
 ];
 
 // Each name carries what a stored value may be, because the list is no longer
@@ -50,7 +44,6 @@ const OVERRIDABLE = new Map([
   ["useStreamingRank", (value) => typeof value === "boolean"],
   ["theaterModeEnabled", (value) => typeof value === "boolean"],
   ["theaterTrailerCount", (value) => THEATER_TRAILER_COUNT_OPTIONS.includes(value)],
-  ["runtimeMaxMinutes", (value) => DEVICE_LENGTH_LIMITS.includes(value)],
 ]);
 
 function isStorableOverride(name, value) {
@@ -162,14 +155,6 @@ export function mergeDeviceDrawSettings(
     ...(surfaceDefaults || {}),
     ...(overrides || {}),
   };
-  // A TV limit shorter than the account's shortest length would hand the
-  // normalizer an upside-down range, which it fixes by swapping the ends:
-  // the draw would quietly let in films below the account's minimum. The
-  // account's range wins until the button is pressed again.
-  const accountMin = Number(accountSettings?.runtimeMinMinutes) || 0;
-  if (Object.prototype.hasOwnProperty.call(overrides || {}, "runtimeMaxMinutes") && overrides.runtimeMaxMinutes < accountMin) {
-    layered.runtimeMaxMinutes = accountSettings?.runtimeMaxMinutes;
-  }
 
   return {
     ...normalizeDefaultDrawSettings(layered),

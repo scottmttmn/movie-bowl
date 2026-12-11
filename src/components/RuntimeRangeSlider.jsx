@@ -1,5 +1,7 @@
 import { RUNTIME_FILTER_MAX_MINUTES, RUNTIME_FILTER_MIN_MINUTES } from "../utils/drawSettings";
 import { formatMinutes } from "../utils/filterSummaries";
+import { formatFinishTime } from "../utils/finishBy";
+import FinishFlagGlyph from "./FinishFlagGlyph";
 
 // One track, two thumbs, on a fixed three-hour scale. The far right end means
 // "no limit" rather than 180 minutes, so a three-and-a-half-hour epic is never
@@ -52,6 +54,7 @@ export default function RuntimeRangeSlider({
   onChange,
   onToggleUnknown,
   runtimes = null,
+  clockNow = null,
 }) {
   const low = toScale(minMinutes, 0);
   const high = maxMinutes >= RUNTIME_FILTER_MAX_MINUTES ? RUNTIME_SCALE_MAX : toScale(maxMinutes, RUNTIME_SCALE_MAX);
@@ -142,6 +145,16 @@ export default function RuntimeRangeSlider({
             ))}
             <span style={{ left: "100%" }}>3 hr+</span>
           </div>
+          {/* Finish by: the same marks read off the clock, when each length
+              would end if it started now. The flag sits where now is. */}
+          {clockNow !== null && (
+            <div className="runtime-range-ticks runtime-range-clock" aria-hidden="true">
+              <span style={{ left: "0%" }}><FinishFlagGlyph className="inline-block h-3.5 w-3.5 align-[-0.15em]" /></span>
+              {[...TICKS, RUNTIME_SCALE_MAX].map((tick) => (
+                <span key={tick} style={{ left: `${percent(tick)}%` }}>{formatFinishTime(clockNow + tick * 60000)}</span>
+              ))}
+            </div>
+          )}
         </div>
         <div className="flex shrink-0 flex-col items-center">
           {known && unknownCount > 0 && (
@@ -162,6 +175,7 @@ export default function RuntimeRangeSlider({
             ?
           </button>
           <span className="runtime-range-ticks-spacer" aria-hidden="true" />
+          {clockNow !== null && <span className="runtime-range-ticks-spacer" aria-hidden="true" />}
         </div>
       </div>
     </div>

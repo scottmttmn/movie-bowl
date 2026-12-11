@@ -606,6 +606,16 @@ unique titles and eligible pins; `useSoloDrawReveal` owns the shared schedule,
 detail preparation, and cancellation on unmount. Both screens open the result
 and theater previews after it finishes.
 
+**Finish by.** The Length filter's longest end can be read off the clock: the
+who's-here sheet and the Length section of Filters offer the next half hours,
+and choosing one makes the minutes left until then the longest length
+(`utils/finishBy.js`, `useFinishBy`). It is one limit read two ways, never a
+second filter: a dragged thumb lights the time it ends, a tapped time moves the
+thumb. A chosen time is kept per device, account and bowl, shrinks as the
+evening goes on and lapses when the time passes, leaving the saved Length
+untouched. The TV's length button is the same thing as one button. See
+`output/designs/finish-by.md`.
+
 Streaming prioritization narrows the pool *before* the contributor bucketing:
 with `prioritizeByServiceRank` it keeps only the top-ranked matching service,
 otherwise all matches; either way an empty match set falls back to the full

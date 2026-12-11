@@ -2131,6 +2131,12 @@
     height: 1.25rem;
   }
 
+  /* Finish by's row: the same marks as end times, in the draw's rose. */
+  .runtime-range-clock {
+    color: rgb(253 164 175 / 0.85);
+    font-variant-numeric: tabular-nums;
+  }
+
   .runtime-range-column {
     position: absolute;
     bottom: 0;

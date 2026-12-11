@@ -84,6 +84,9 @@ import { buildLiveDraw, findAnnouncedDraw, verifyAnnouncedReveal } from "../util
 import GearGlyph from "../components/GearGlyph";
 import HomeGlyph from "../components/HomeGlyph";
 import RuntimeRangeSlider from "../components/RuntimeRangeSlider";
+import FinishByPicker from "../components/FinishByPicker";
+import useFinishBy from "../hooks/useFinishBy";
+import { applyFinishBy, endsAtForLength } from "../utils/finishBy";
 import FilterRow from "../components/FilterRow";
 import SlipSheet from "../components/SlipSheet";
 import { BowlKindProvider } from "../context/BowlKindContext";
@@ -271,6 +274,22 @@ export default function BowlDashboard() {
       drawnMovie,
       userStreamingServices
     );
+
+    // Tonight's finish time, kept on this device for the bowl. It is the
+    // Length filter's longest end read off the clock, so while one is set it
+    // stands in for the saved longest length and leaves the saved one alone
+    // for when the evening is over (utils/finishBy.js).
+    const finishBy = useFinishBy({ userId: currentUserId, scope: bowlId });
+    const tonightRuntime = applyFinishBy(
+      { minMinutes: runtimeMinMinutes, maxMinutes: runtimeMaxMinutes },
+      finishBy.maxMinutes
+    );
+    const limitEndsAt = finishBy.endsAt ?? endsAtForLength(tonightRuntime.maxMinutes, finishBy.now);
+    // Any is the absence of a limit, so it clears both readings of it.
+    const chooseFinishBy = (endsAt) => {
+      finishBy.setEndsAt(endsAt);
+      if (endsAt === null) setRuntimeMaxMinutes(RUNTIME_FILTER_MAX_MINUTES);
+    };
 
     const rememberedFilters = useMemo(() => ({
       prioritizeStreaming,
@@ -512,7 +531,7 @@ export default function BowlDashboard() {
     );
     const ratingSummary = describeRatings(selectedRatings, includeUnknownRatings);
     const genreSummary = describeGenres(selectedGenres, availableDrawGenres, includeUnknownGenres);
-    const runtimeSummary = describeRuntime(runtimeMinMinutes, runtimeMaxMinutes, includeUnknownRuntime);
+    const runtimeSummary = describeRuntime(tonightRuntime.minMinutes, tonightRuntime.maxMinutes, includeUnknownRuntime);
     // One filter object for both the pool count and the draw itself, so the
     // number on screen cannot drift from what the draw actually applies.
     const drawFilters = useMemo(
@@ -532,8 +551,8 @@ export default function BowlDashboard() {
           includeUnknown: includeUnknownGenres,
         },
         runtimeFilter: {
-          minMinutes: runtimeMinMinutes,
-          maxMinutes: runtimeMaxMinutes,
+          minMinutes: tonightRuntime.minMinutes,
+          maxMinutes: tonightRuntime.maxMinutes,
           includeUnknown: includeUnknownRuntime,
         },
       }),
@@ -547,8 +566,8 @@ export default function BowlDashboard() {
         includeUnknownRatings,
         selectedDrawGenres,
         includeUnknownGenres,
-        runtimeMinMinutes,
-        runtimeMaxMinutes,
+        tonightRuntime.minMinutes,
+        tonightRuntime.maxMinutes,
         includeUnknownRuntime,
       ]
     );
@@ -729,8 +748,8 @@ export default function BowlDashboard() {
         !includeUnknownRatings ||
         Array.isArray(selectedGenres) ||
         !includeUnknownGenres ||
-        runtimeMinMinutes > RUNTIME_FILTER_MIN_MINUTES ||
-        runtimeMaxMinutes < RUNTIME_FILTER_MAX_MINUTES ||
+        tonightRuntime.minMinutes > RUNTIME_FILTER_MIN_MINUTES ||
+        tonightRuntime.maxMinutes < RUNTIME_FILTER_MAX_MINUTES ||
         !includeUnknownRuntime),
       [
         isSlipBowl,
@@ -740,8 +759,8 @@ export default function BowlDashboard() {
         includeUnknownRatings,
         selectedGenres,
         includeUnknownGenres,
-        runtimeMinMinutes,
-        runtimeMaxMinutes,
+        tonightRuntime.minMinutes,
+        tonightRuntime.maxMinutes,
         includeUnknownRuntime,
       ]
     );
@@ -752,6 +771,7 @@ export default function BowlDashboard() {
       setIncludeUnknownGenres(true);
       setRuntimeMinMinutes(RUNTIME_FILTER_MIN_MINUTES);
       setRuntimeMaxMinutes(RUNTIME_FILTER_MAX_MINUTES);
+      finishBy.setEndsAt(null);
       setIncludeUnknownRuntime(true);
       setPrioritizeStreaming(false);
       setUseStreamingRank(true);
@@ -2037,13 +2057,25 @@ return (
                         />
                         {showRuntimeFilters && (
                           <div id="draw-runtime-filter-panel" className="mt-3">
+                            <FinishByPicker
+                              className="mb-4"
+                              now={finishBy.now}
+                              endsAt={limitEndsAt}
+                              onChange={chooseFinishBy}
+                            />
                             <RuntimeRangeSlider
                               idPrefix="draw"
-                              minMinutes={runtimeMinMinutes}
-                              maxMinutes={runtimeMaxMinutes}
+                              minMinutes={tonightRuntime.minMinutes}
+                              maxMinutes={tonightRuntime.maxMinutes}
+                              clockNow={finishBy.now}
                               includeUnknown={includeUnknownRuntime}
                               onChange={({ minMinutes, maxMinutes }) => {
                                 setRuntimeMinMinutes(minMinutes);
+                                // The shortest thumb leaves tonight's time alone.
+                                if (maxMinutes === tonightRuntime.maxMinutes) return;
+                                // A dragged longest length holds the length: it
+                                // ends tonight's time and becomes the saved one.
+                                finishBy.setEndsAt(null);
                                 setRuntimeMaxMinutes(maxMinutes);
                               }}
                               onToggleUnknown={setIncludeUnknownRuntime}
@@ -2222,6 +2254,11 @@ return (
                 skipAsk={skipAsk}
                 onSkipAskChange={hasRoomToAsk ? setSkipAsk : null}
                 drawsForMyself={drawsForMyself}
+                finishBy={!isSlipBowl && !drawsForMyself ? {
+                  now: finishBy.now,
+                  endsAt: limitEndsAt,
+                  onChange: chooseFinishBy,
+                } : null}
                 forMyself={drawsForMyself ? {
                   scope: drawForMyself.scope,
                   onScopeChange: drawForMyself.setScope,

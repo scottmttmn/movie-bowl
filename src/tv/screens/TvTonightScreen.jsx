@@ -42,7 +42,9 @@ import {
   TvRevealScreen,
 } from "../components/TvDrawExperience";
 import TvStreamingRail from "../components/TvStreamingRail";
-import TvLengthButton from "../components/TvLengthButton";
+import TvFinishByButton from "../components/TvFinishByButton";
+import useFinishBy from "../../hooks/useFinishBy";
+import { applyFinishBy, endsAtForLength } from "../../utils/finishBy";
 import DrawMethodMark from "../../components/DrawMethodMark";
 import FilmStripGlyph from "../../components/FilmStripGlyph";
 import PeopleGlyph from "../../components/PeopleGlyph";
@@ -519,6 +521,19 @@ export default function TvTonightScreen({ userId }) {
     clearOverrides: clearTvSettings,
   } = useDeviceDrawSettings(userId, accountDrawSettings);
 
+  // Tonight's finish time in this room, kept on this TV for the bowl. It reads
+  // the account's Length the way the phone does: while a time is set, its
+  // minutes are the longest a movie may run (utils/finishBy.js).
+  const finishBy = useFinishBy({ userId, scope: bowlId ? `tv:${bowlId}` : null });
+  const tonightDrawSettings = useMemo(() => {
+    if (finishBy.maxMinutes === null) return defaultDrawSettings;
+    const { minMinutes, maxMinutes } = applyFinishBy(
+      { minMinutes: defaultDrawSettings.runtimeMinMinutes, maxMinutes: defaultDrawSettings.runtimeMaxMinutes },
+      finishBy.maxMinutes
+    );
+    return { ...defaultDrawSettings, runtimeMinMinutes: minMinutes, runtimeMaxMinutes: maxMinutes };
+  }, [defaultDrawSettings, finishBy.maxMinutes]);
+
   const isTvOverridden = (name) =>
     Object.prototype.hasOwnProperty.call(overriddenSettings, name);
   const streamingMode = getStreamingMode(defaultDrawSettings);
@@ -585,8 +600,8 @@ export default function TvTonightScreen({ userId }) {
     [bowl.remaining]
   );
   const drawOptions = useMemo(
-    () => buildTvDrawOptions(defaultDrawSettings, streamingServices, availableGenres),
-    [defaultDrawSettings, streamingServices, availableGenres]
+    () => buildTvDrawOptions(tonightDrawSettings, streamingServices, availableGenres),
+    [tonightDrawSettings, streamingServices, availableGenres]
   );
   // Held in refs rather than the preview effect's deps, the same trade-off
   // useDrawPoolCount makes: the pre-roll describes the draw that just ran, so a
@@ -1528,11 +1543,10 @@ export default function TvTonightScreen({ userId }) {
               )}
                 {!isPreferencesLoading && (
                   <span className="tv-stage-toggles">
-                    <TvLengthButton
-                      maxMinutes={defaultDrawSettings.runtimeMaxMinutes}
-                      minMinutes={defaultDrawSettings.runtimeMinMinutes}
-                      isOverridden={isTvOverridden("runtimeMaxMinutes")}
-                      onChange={setTvSetting}
+                    <TvFinishByButton
+                      now={finishBy.now}
+                      endsAt={finishBy.endsAt ?? endsAtForLength(tonightDrawSettings.runtimeMaxMinutes, finishBy.now)}
+                      onChange={finishBy.setEndsAt}
                     />
                     <TvTheaterToggle
                       enabled={Boolean(defaultDrawSettings.theaterModeEnabled)}
