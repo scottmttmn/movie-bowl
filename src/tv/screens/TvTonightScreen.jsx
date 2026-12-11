@@ -162,6 +162,32 @@ async function enrichDrawnMovie(movie) {
   }
 }
 
+// A draw made on a phone arrives here as a row of the watched list, which
+// carries no availability. Without reading it again the movie opens with no
+// services at all, and so with no watch button, which is what the phone's own
+// replay already avoids.
+async function withDrawnProviders(movie, fetchProviders) {
+  const tmdbId = Number(movie?.tmdb_id);
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0 || !fetchProviders) return movie;
+
+  try {
+    const data = await fetchProviders(tmdbId);
+    return {
+      ...movie,
+      streamingProviders: data?.providers || [],
+      streamingProviderLogos: data?.providerLogos || {},
+      streamingAvailability: data?.availability || {},
+      streamingWatchUrl: data?.watchUrl || null,
+      streamingProviderStatus: data?.status || "ready",
+      streamingRegion: data?.region || "US",
+    };
+  } catch (error) {
+    console.error("[TvTonightScreen] Failed to load providers for an announced draw", error);
+    // Not proof the movie streams nowhere, so it must not offer a rental.
+    return { ...movie, streamingProviderStatus: "failed" };
+  }
+}
+
 function TvTonightHeader({ onBack, onResetSettings }) {
   return (
     <header className="tv-topbar" data-tv-nav-region="header">
@@ -1210,7 +1236,6 @@ export default function TvTonightScreen({ userId }) {
       reveal: null,
       resultAt: null,
       title: "",
-      drawnBy: draw.drawnBy,
       announced: true,
     };
     revealRunRef.current = run;
@@ -1238,7 +1263,7 @@ export default function TvTonightScreen({ userId }) {
       });
       const wait = Math.max(MIN_DRAW_ANIMATION_MS, openAt ?? 0) - (Date.now() - startedAt);
       const [movie] = await Promise.all([
-        enrichDrawnMovie(drawn),
+        withDrawnProviders(drawn, filterMetadataFetchersRef.current?.fetchProviders).then(enrichDrawnMovie),
         wait > 0 ? new Promise((resolve) => window.setTimeout(resolve, wait)) : Promise.resolve(),
       ]);
       if (revealRunRef.current?.startedAt !== startedAt) return;

@@ -21,8 +21,12 @@ The same channel gives a bowl shared with someone far away a draw both ends see.
   not mid-draw, not on a drawn movie, a dialog, a preview or a handed-off
   streaming app. That is also the only time it tells the phones it is there.
   An announced draw plays from the start: the slips rise and sort while the
-  bowl is read again, and the reveal lands only on a draw that read shows. A
-  paper slip in the top-left corner carries a phone and the drawer's name.
+  bowl is read again, and the reveal lands only on a draw that read shows. It
+  names nobody: a slip carrying the drawer's name sat on the same paper as the
+  people piles and read as one more person in the bowl, so Scott dropped it in
+  December 2026. The movie opens after the TV reads where it streams, because
+  the watched row it found carries no services, and without them there is no
+  watch button.
 - **Another web tab** on the bowl plays the draw the same way when nothing else
   is open on it; otherwise it just refreshes.
 - **Coming back** to a bowl page that was out of sight reads the bowl again. A

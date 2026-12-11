@@ -31,7 +31,8 @@ test("a draw on a phone plays on the television open on the same bowl", async ({
 
   const stage = page.locator(".tv-draw-reveal-stage");
   await expect(stage).toBeVisible();
-  await expect(stage.getByTestId("draw-reveal-drawn-by")).toHaveText("Smoke Tester");
+  // Without the drawer's name: on a slip it read as one more person in the bowl.
+  await expect(stage.getByTestId("draw-reveal-drawn-by")).toHaveCount(0);
 
   // Both screens land on the same movie, the one the phone drew.
   const drawn = backend.state.bowl_movies.find((movie) => movie.drawn_at);

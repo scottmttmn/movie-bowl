@@ -51,7 +51,7 @@ export function TvDrawingScreen({
     return (
       <main>
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-          {bowlName}. {revealRun.drawnBy ? `Drawn by ${revealRun.drawnBy}. ` : ""}{announcement || heading}
+          {bowlName}. {announcement || heading}
         </div>
         <DrawRevealStage
           method={getDrawMethod(revealRun.methodId)}
@@ -64,7 +64,6 @@ export function TvDrawingScreen({
           originRect={revealRun.originRect}
           reducedMotion={revealRun.reducedMotion}
           presentation="tv"
-          drawnBy={revealRun.drawnBy || ""}
           onPhaseChange={setPhase}
         />
       </main>
