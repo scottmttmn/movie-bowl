@@ -612,6 +612,9 @@ export default function TvTonightScreen({ userId }) {
   // fetcher identity settling underneath it must not rebuild the queue.
   const drawOptionsRef = useRef(drawOptions);
   drawOptionsRef.current = drawOptions;
+  // Drawing for yourself ignores tonight's finish time, so its previews must too.
+  const savedDrawOptionsRef = useRef(savedDrawOptions);
+  savedDrawOptionsRef.current = savedDrawOptions;
   const filterMetadataFetchersRef = useRef(filterMetadataFetchers);
   filterMetadataFetchersRef.current = filterMetadataFetchers;
   // The phone answers a large uncached bowl with a tap; a television has no
@@ -920,7 +923,7 @@ export default function TvTonightScreen({ userId }) {
 
     resolveEligiblePreviewIds({
       movies: previewMovies,
-      drawOptions: drawOptionsRef.current,
+      drawOptions: forMyselfPool ? savedDrawOptionsRef.current : drawOptionsRef.current,
       fetchers: filterMetadataFetchersRef.current,
     })
       .then((eligibleMovieIds) => (forMyselfPool
