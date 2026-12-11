@@ -741,7 +741,8 @@ then a generic 500. They run in Node and are excluded from coverage; they are
 - `api/health/usage` (through `movie-cache`) is the only usage reading the app
   has, since it keeps no analytics: the same bearer, answered with a week's
   counts -- new accounts, new bowls, bowls where a slip went in or a draw came
-  out, and draws -- and never an id, a name or a title. A weekly workflow in
+  out, bowl draws and draws for yourself -- and never an id, a name or a
+  title. A weekly workflow in
   `movie-bowl-issues` posts them as a comment on its usage issue.
 - `api/feedback` (through `movie-cache`) takes what the "Send feedback" sheet
   and the error screen's "Send report" send: signed-in only, saved through the

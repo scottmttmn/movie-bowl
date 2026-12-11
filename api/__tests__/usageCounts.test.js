@@ -24,6 +24,7 @@ function fakeAdmin({ counts = {}, rows = {}, error = null } = {}) {
     const builder = {
       select(columns, options) { call.columns = columns; call.head = Boolean(options?.head); return builder; },
       gte(column, value) { call.filters.push(["gte", column, value]); return call.head ? Promise.resolve({ count: counts[table] ?? 0, error }) : builder; },
+      eq(column, value) { call.filters.push(["eq", column, value]); return builder; },
       not(column, op, value) { call.filters.push(["not", column, op, value]); return builder; },
       order() { return builder; },
       range(start, end) {
@@ -39,7 +40,7 @@ function fakeAdmin({ counts = {}, rows = {}, error = null } = {}) {
 describe("api/health/usage", () => {
   it("answers a week of counts to the secret, uncached, with no ids in it", async () => {
     const admin = fakeAdmin({
-      counts: { profiles: 3, bowls: 2, bowl_draw_events: 5 },
+      counts: { profiles: 3, bowls: 2, bowl_draw_events: 5, user_watch_events: 4 },
       rows: {
         bowl_movies: [{ bowl_id: "a" }, { bowl_id: "a" }, { bowl_id: "b" }],
         bowl_draw_events: [{ bowl_id: "b" }, { bowl_id: "c" }],
@@ -56,6 +57,7 @@ describe("api/health/usage", () => {
       new_bowls: 2,
       active_bowls: 3,
       draws: 5,
+      solo_draws: 4,
     });
     const columns = admin.calls.map(({ table, columns, filters }) => [table, columns, filters[0]]);
     expect(columns).toEqual(expect.arrayContaining([
@@ -63,7 +65,10 @@ describe("api/health/usage", () => {
       ["bowls", "id", ["gte", "created_at", "2026-12-07T14:00:00.000Z"]],
       ["bowl_movies", "bowl_id", ["gte", "added_at", "2026-12-07T14:00:00.000Z"]],
       ["bowl_draw_events", "bowl_id", ["gte", "drawn_at", "2026-12-07T14:00:00.000Z"]],
+      ["user_watch_events", "id", ["eq", "source_kind", "solo_draw"]],
     ]));
+    const solo = admin.calls.find(({ table }) => table === "user_watch_events");
+    expect(solo.filters[1]).toEqual(["gte", "created_at", "2026-12-07T14:00:00.000Z"]);
   });
 
   it("counts distinct bowls past one page of rows", async () => {

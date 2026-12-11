@@ -17,8 +17,10 @@ function secretMatches(given, expected) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-async function countSince(admin, table, column, since) {
-  const { count, error } = await admin.from(table).select("id", { count: "exact", head: true }).gte(column, since);
+async function countSince(admin, table, column, since, match = null) {
+  let query = admin.from(table).select("id", { count: "exact", head: true });
+  if (match) query = query.eq(...match);
+  const { count, error } = await query.gte(column, since);
   if (error) throw Object.assign(new Error(`${table} count failed`), { code: error.code });
   return count ?? 0;
 }
@@ -59,12 +61,18 @@ export default async function handler(req, res, { admin: injectedAdmin, env = pr
     const admin = injectedAdmin || getSupabaseAdmin();
     // Active means a slip went in or a draw came out. A slip drawn since has
     // left bowl_movies, but its draw is in bowl_draw_events, so the bowl
-    // still counts.
+    // still counts. A slip added and deleted within the week leaves no trace,
+    // so a bowl whose only activity was that goes uncounted: close enough for
+    // a weekly trend, and the alternative is an activity log the app does
+    // not otherwise need.
     const active = new Set();
-    const [newAccounts, newBowls, draws] = await Promise.all([
+    const [newAccounts, newBowls, draws, soloDraws] = await Promise.all([
       countSince(admin, "profiles", "created_at", since),
       countSince(admin, "bowls", "created_at", since),
       countSince(admin, "bowl_draw_events", "drawn_at", since),
+      // Drawing for yourself writes only the drawer's history, never a
+      // bowl_draw_events row, so it is counted on its own.
+      countSince(admin, "user_watch_events", "created_at", since, ["source_kind", "solo_draw"]),
       bowlIdsSince(admin, "bowl_movies", "added_at", since, active),
       bowlIdsSince(admin, "bowl_draw_events", "drawn_at", since, active),
     ]);
@@ -75,6 +83,7 @@ export default async function handler(req, res, { admin: injectedAdmin, env = pr
       new_bowls: newBowls,
       active_bowls: active.size,
       draws,
+      solo_draws: soloDraws,
     });
   } catch (error) {
     console.error("[api/health/usage] Could not count usage", error?.code || "");
