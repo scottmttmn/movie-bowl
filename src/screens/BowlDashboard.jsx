@@ -74,6 +74,8 @@ import { getAutoStartMode, getAutoStartSurface, resolvePreferredLaunchTarget, re
 import useBowlAdd from "../hooks/useBowlAdd";
 import { fetchOwnDrawWatchEntry, updateOwnWatchComment } from "../lib/watchComments";
 import useBowlWatchedRatings from "../hooks/useBowlWatchedRatings";
+import useHowWasIt from "../hooks/useHowWasIt";
+import HowWasItCard from "../components/HowWasItCard";
 import { notifyBowlChange } from "../lib/bowlChanges";
 import useBowlLiveDraw from "../hooks/useBowlLiveDraw";
 import TelevisionGlyph from "../components/TelevisionGlyph";
@@ -761,6 +763,13 @@ export default function BowlDashboard() {
     // its settled isLoading until the new read starts, and those rows are not
     // this bowl's.
     const isFirstLoad = bowlRowsBowlId !== bowlId;
+    const howWasIt = useHowWasIt({
+      enabled: !isSlipBowl && !isFirstLoad,
+      userId: currentUserId,
+      watched: bowl.watched,
+      ratings: watchedRatings,
+    });
+    const [howWasItError, setHowWasItError] = useState("");
 
     // Read only while the sheet is open; the counts reuse the pool the stat
     // line already resolved, so the sheet costs no lookups of its own.
@@ -2076,6 +2085,23 @@ return (
               </div>
             )}
 
+
+            {howWasIt.movie && (
+              <HowWasItCard
+                movie={howWasIt.movie}
+                value={howWasIt.group.mine}
+                others={howWasIt.group.others}
+                me={{ userId: currentUserId, name: displayName }}
+                error={howWasItError}
+                onDismiss={howWasIt.dismiss}
+                onChange={async (next) => {
+                  setHowWasItError("");
+                  howWasIt.noteRated();
+                  const result = await rateWatchedMovie(howWasIt.drawEventId, howWasIt.entry.id, next);
+                  if (!result.ok) setHowWasItError(result.message);
+                }}
+              />
+            )}
 
             <section id="my-movies" className="panel my-movies-panel mt-5 w-full max-w-full min-w-0">
               {/* Wraps only where the heading and "Draw for myself" cannot share
