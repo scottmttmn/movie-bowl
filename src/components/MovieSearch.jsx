@@ -229,14 +229,23 @@ export default function MovieSearch({
     const lastInputRef = useRef("keyboard");
     const [undoingId, setUndoingId] = useState(null);
 
+    const showingAlternateBody = Boolean(alternateBody);
     useEffect(() => {
         if (focusRequest === handledFocusRequest.current || isAdding || detailMovie) return;
+        // Something else has taken the results' place, like the bowl's
+        // session list opened while an add was still finishing. Focusing the
+        // field now would close it again, so drop the request.
+        if (showingAlternateBody) {
+            selectOnFocusRef.current = false;
+            handledFocusRequest.current = focusRequest;
+            return;
+        }
         if (inputRef.current?.closest("[hidden]")) return;
         inputRef.current?.focus();
         if (selectOnFocusRef.current) inputRef.current?.select();
         selectOnFocusRef.current = false;
         handledFocusRequest.current = focusRequest;
-    }, [focusRequest, isAdding, detailMovie]);
+    }, [focusRequest, isAdding, detailMovie, showingAlternateBody]);
 
     const stopRecognition = () => {
         if (recognitionRef.current) {
