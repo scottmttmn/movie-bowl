@@ -89,12 +89,23 @@ export function applyFinishBy({ minMinutes, maxMinutes }, finishByMinutes) {
   };
 }
 
+// The first :00 or :30 on the local clock at or after the time. Rounding the
+// epoch instead would land on :15 and :45 wherever the zone's offset is not a
+// whole half hour (Nepal, Chatham), and nobody there could choose 10:30.
+function nextLocalHalfHour(time) {
+  const date = new Date(time);
+  if (date.getSeconds() === 0 && date.getMilliseconds() === 0 && date.getMinutes() % 30 === 0) return time;
+  date.setSeconds(0, 0);
+  date.setMinutes(Math.floor(date.getMinutes() / 30) * 30 + 30);
+  return date.getTime();
+}
+
 // The half hours on offer: the first one with room for a short feature, then
 // the next few. When the current limit ends between them -- a length dragged
 // on the slider, or an evening moving on -- it takes the nearest one's place,
 // so the row always shows the limit in force.
 export function finishByChoices(now = Date.now(), currentEndsAt = null) {
-  const first = Math.ceil((now + SHORTEST_FEATURE_MS) / STEP_MS) * STEP_MS;
+  const first = nextLocalHalfHour(now + SHORTEST_FEATURE_MS);
   const choices = Array.from({ length: FINISH_BY_CHOICE_COUNT }, (_, index) => first + index * STEP_MS);
   const current = asTime(currentEndsAt);
   if (current === null || choices.includes(current)) return choices;

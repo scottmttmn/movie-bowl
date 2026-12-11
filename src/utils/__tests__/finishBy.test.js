@@ -25,6 +25,20 @@ describe("finishBy", () => {
     expect(finishByChoices(at(20, 31)).map(formatFinishTime)).toEqual(["10:30", "11:00", "11:30", "12:00"]);
   });
 
+  it("rounds to half hours on the local clock where the zone is offset by a quarter hour", () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "Asia/Kathmandu";
+    try {
+      const evening = new Date(2026, 0, 15, 20, 5).getTime();
+      expect(new Date(evening).getTimezoneOffset()).toBe(-345);
+      expect(finishByChoices(evening).map(formatFinishTime)).toEqual(["10:00", "10:30", "11:00", "11:30"]);
+      expect(nextFinishBy(evening, null)).toBe(new Date(2026, 0, 15, 22, 0).getTime());
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   it("puts a limit that ends between the half hours in place of the nearest one", () => {
     // Two hours from 8:05 ends at 10:05, nearest 10:00.
     expect(finishByChoices(NOW, at(22, 5)).map(formatFinishTime)).toEqual(["10:05", "10:30", "11:00", "11:30"]);
