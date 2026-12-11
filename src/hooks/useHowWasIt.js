@@ -27,6 +27,14 @@ export default function useHowWasIt({ enabled, userId, watched, ratings }) {
   );
   const [entry, setEntry] = useState({ drawEventId: null, value: null });
   const [ratedHere, setRatedHere] = useState(null);
+  // A thumb keeps the card up only while this draw stays on screen. Leaving
+  // for another bowl and coming back is a new visit, even though the route
+  // keeps this component mounted.
+  const [shownDraw, setShownDraw] = useState(drawEventId);
+  if (shownDraw !== drawEventId) {
+    setShownDraw(drawEventId);
+    setRatedHere(null);
+  }
 
   useEffect(() => {
     if (!drawEventId || !userId) return undefined;

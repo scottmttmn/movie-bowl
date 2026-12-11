@@ -116,3 +116,47 @@ for (const [name, options] of [
     await expect(card(page)).toHaveCount(0);
   });
 }
+
+test("a thumb tapped before leaving for another bowl is not asked again on the way back", async ({ page, backend }) => {
+  seedDraw(backend);
+  backend.state.bowls.push({
+    id: "bowl-other",
+    name: "Sunday Matinee",
+    owner_id: "user-smoke",
+    draw_access_mode: "all_members",
+    draw_method: "person_first",
+    created_at: "2026-09-02T12:00:00.000Z",
+  });
+  backend.state.bowl_members.push({ id: "member-scott-2", bowl_id: "bowl-other", user_id: "user-smoke", role: "Owner" });
+  await backend.authenticate(page);
+  await page.goto("/bowl/bowl-how");
+
+  await card(page).getByRole("button", { name: "Like", exact: true }).click();
+  await expect(card(page).getByTitle("Robin")).toBeVisible();
+
+  // In-app navigation keeps the bowl screen mounted, which is the case to cover.
+  const navigate = (path) => page.evaluate((to) => {
+    window.history.pushState({}, "", to);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, path);
+  await navigate("/bowl/bowl-other");
+  await expect(page.getByRole("heading", { name: /Sunday Matinee/ }).first()).toBeVisible();
+  await navigate("/bowl/bowl-how");
+  await expect(page.getByRole("heading", { name: /Friday Night/ }).first()).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(card(page)).toHaveCount(0);
+});
+
+test("all four thumbs fit on the narrowest phone", async ({ page, backend }) => {
+  seedDraw(backend);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await backend.authenticate(page);
+  await page.goto("/bowl/bowl-how");
+
+  const love = card(page).getByRole("button", { name: "Love", exact: true });
+  await love.scrollIntoViewIfNeeded();
+  const box = await love.boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  const panel = await card(page).boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width);
+});
