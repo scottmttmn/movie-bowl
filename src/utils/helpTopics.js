@@ -90,6 +90,14 @@ export const HELP_TOPICS = [
     label: "Filters",
   },
   {
+    id: "finish_by",
+    ask: "Make sure the movie is over by a certain time; done by 10:30, finish before bedtime or midnight; we have to be in bed by, have work tomorrow; nothing that runs too late tonight.",
+    answer: "Under Length in Filters, tap the time it has to end by. Draw asks too, beside who's here.",
+    to: "/bowl/:bowlId",
+    target: "bowl-filters",
+    label: "Filters",
+  },
+  {
     id: "invite_people",
     ask: "Invite, add or share with a friend, partner or family member so they can join the bowl.",
     answer: "Invite people by email from Invitations. Only the bowl's owner can invite.",

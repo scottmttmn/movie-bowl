@@ -66,24 +66,15 @@ describe("deviceDrawSettings", () => {
     expect(readDeviceSettingsOverrides("user-1")).toEqual({ theaterModeEnabled: true });
   });
 
-  // The TV's length button has four positions, and a stored limit must be one
-  // of them: anything else came from somewhere with no control to undo it.
-  it("carries the longest length, and only as one of the TV button's steps", () => {
-    writeDeviceSettingsOverrides("user-1", { runtimeMaxMinutes: 150 });
-    expect(readDeviceSettingsOverrides("user-1")).toEqual({ runtimeMaxMinutes: 150 });
-    expect(mergeDeviceDrawSettings({ runtimeMaxMinutes: 500 }, { runtimeMaxMinutes: 150 }).runtimeMaxMinutes).toBe(150);
+  // The TV's length button once stored a longest length here. Its place went
+  // to tonight's finish time, which is kept apart because it expires with the
+  // evening, so a limit a television still holds is retired rather than left
+  // narrowing the draw with no control on screen to undo it.
+  it("retires the longest length a television stored for its old length button", () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ runtimeMaxMinutes: 150, theaterModeEnabled: true }));
+    expect(readDeviceSettingsOverrides("user-1")).toEqual({ theaterModeEnabled: true });
 
-    // A TV limit under the account's shortest length gives way to the
-    // account's range rather than turning it upside down.
-    const tooShort = mergeDeviceDrawSettings(
-      { runtimeMinMinutes: 150, runtimeMaxMinutes: 500 },
-      { runtimeMaxMinutes: 120 }
-    );
-    expect(tooShort).toMatchObject({ runtimeMinMinutes: 150, runtimeMaxMinutes: 500 });
-
-    window.localStorage.setItem(KEY, JSON.stringify({ runtimeMaxMinutes: 135, runtimeMinMinutes: 60 }));
-    expect(readDeviceSettingsOverrides("user-1")).toEqual({});
-    window.localStorage.setItem(KEY, JSON.stringify({ runtimeMaxMinutes: "120" }));
+    writeDeviceSettingsOverrides("user-1", { runtimeMaxMinutes: 120 });
     expect(readDeviceSettingsOverrides("user-1")).toEqual({});
   });
 
