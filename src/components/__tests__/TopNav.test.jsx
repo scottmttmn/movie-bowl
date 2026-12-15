@@ -36,6 +36,19 @@ describe("TopNav", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Add a movie" })).toBeEnabled());
   });
 
+  // A bowl's page has its own Add a movie under the bowl; its settings, and
+  // every page away from a bowl, have only this one.
+  it.each([
+    ["/bowl/b1", false],
+    ["/bowl/b1/", false],
+    ["/bowl/b1/settings", true],
+    ["/watch-list", true],
+  ])("on %s shows the header's Add: %s", (path, shown) => {
+    render(<MemoryRouter initialEntries={[path]}><TopNav onAddMovie={vi.fn()} /></MemoryRouter>);
+    expect(Boolean(screen.queryByRole("button", { name: "Add a movie" }))).toBe(shown);
+    expect(screen.getByRole("button", { name: "Help" })).toBeInTheDocument();
+  });
+
   it("does not show global Add or Help to signed-out visitors", () => {
     render(<MemoryRouter><TopNav isAuthenticated={false} onAddMovie={vi.fn()} /></MemoryRouter>);
     expect(screen.queryByRole("button", { name: "Add a movie" })).not.toBeInTheDocument();

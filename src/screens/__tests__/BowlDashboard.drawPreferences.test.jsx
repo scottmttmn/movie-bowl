@@ -562,6 +562,14 @@ describe("BowlDashboard draw preferences", () => {
   // the point: the account flag means "on the television," and a laptop that
   // inherited it would start playing previews at someone who never asked.
   describe("theater mode toggle", () => {
+    // Previews first sits at the top of Filters, so each case opens them.
+    const previewsSwitch = () => {
+      if (!screen.queryByRole("switch", { name: "Previews first" })) {
+        fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
+      }
+      return screen.getByRole("switch", { name: "Previews first" });
+    };
+
     beforeEach(() => {
       window.localStorage.clear();
       skipWhoIsHere();
@@ -579,7 +587,7 @@ describe("BowlDashboard draw preferences", () => {
       renderDashboard();
       await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
 
-      expect(screen.getByRole("switch", { name: "Previews first" })).toHaveAttribute(
+      expect(previewsSwitch()).toHaveAttribute(
         "aria-checked",
         "false"
       );
@@ -589,7 +597,7 @@ describe("BowlDashboard draw preferences", () => {
       renderDashboard();
       await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
 
-      fireEvent.click(screen.getByRole("switch", { name: "Previews first" }));
+      fireEvent.click(previewsSwitch());
 
       await waitFor(() =>
         expect(screen.getByRole("switch", { name: "Previews first" })).toHaveAttribute(
@@ -625,6 +633,7 @@ describe("BowlDashboard draw preferences", () => {
       renderDashboard();
       await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
 
+      previewsSwitch();
       expect(screen.getByRole("radio", { name: "Up to 3 previews" })).toHaveAttribute("aria-checked", "true");
       fireEvent.click(screen.getByRole("radio", { name: "Up to 4 previews" }));
 
@@ -763,7 +772,8 @@ describe("BowlDashboard draw preferences", () => {
         await waitFor(() => expect(document.querySelector(".modal-overlay")).not.toBeInTheDocument());
 
         await act(async () => releaseLookup());
-        fireEvent.click(screen.getByRole("switch", { name: "Previews first" }));
+        fireEvent.click(previewsSwitch());
+        fireEvent.click(screen.getByRole("button", { name: "Done" }));
         mocks.state.resolveEligiblePreviewIds = null;
         confirmDraw();
 
@@ -801,9 +811,32 @@ describe("BowlDashboard draw preferences", () => {
       renderDashboard();
       await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
 
-      expect(screen.getByRole("switch", { name: "Previews first" })).toHaveAttribute(
+      expect(previewsSwitch()).toHaveAttribute(
         "aria-checked",
         "true"
+      );
+    });
+
+    // Tucked into Filters, it still shows on the bowl: a camera and the count
+    // in the line under it, which opens Filters again.
+    it("marks the line under the bowl while previews are on, and only then", async () => {
+      renderDashboard();
+      await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
+      expect(screen.queryByRole("button", { name: /^previews first: /i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("switch", { name: "Previews first" })).not.toBeInTheDocument();
+
+      fireEvent.click(previewsSwitch());
+      fireEvent.click(screen.getByRole("radio", { name: "Up to 2 previews" }));
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+      const mark = await screen.findByRole("button", { name: "Previews first: up to 2 previews. Open draw filters." });
+      fireEvent.click(mark);
+      expect(screen.getByRole("switch", { name: "Previews first" })).toHaveAttribute("aria-checked", "true");
+
+      fireEvent.click(screen.getByRole("switch", { name: "Previews first" }));
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: /^previews first: /i })).not.toBeInTheDocument()
       );
     });
   });

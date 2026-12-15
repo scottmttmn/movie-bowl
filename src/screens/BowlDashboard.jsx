@@ -1692,7 +1692,7 @@ return (
                     id="bowl-filters"
                     type="button"
                     onClick={() => setShowDrawFilters((prev) => !prev)}
-                    className={`icon-btn relative ${showDrawFilters ? "border-rose-700 text-rose-300" : ""}`}
+                    className={`icon-btn icon-btn-quiet relative ${showDrawFilters ? "text-rose-300" : ""}`}
                     aria-label={showDrawFilters ? "Hide filters" : "Filters"}
                     title={showDrawFilters ? "Hide filters" : "Filters"}
                     aria-haspopup="dialog"
@@ -1711,22 +1711,9 @@ return (
                       />
                     )}
                   </button>}
-                  {isCurrentUserOwner && (
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/invites?bowl=${bowlId}#invite-people`)}
-                      className="icon-btn"
-                      aria-label="Invite people"
-                      title="Invite people"
-                    >
-                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M12 3v12" />
-                        <path d="M8 7l4-4 4 4" />
-                        <path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />
-                      </svg>
-                    </button>
-                  )}
-                  <button onClick={() => navigate(`/bowl/${bowlId}/settings`)} className="icon-btn" aria-label="Bowl settings"><GearGlyph /></button>
+                  {/* Inviting lives in the people sheet, behind the count under
+                      the bowl, beside the people it adds to. */}
+                  <button onClick={() => navigate(`/bowl/${bowlId}/settings`)} className="icon-btn icon-btn-quiet" aria-label="Bowl settings"><GearGlyph /></button>
                 </div>
             </header>
 
@@ -1783,9 +1770,13 @@ return (
                     ? { hereCount: currentBowlMemberCount - awayMemberCount, totalCount: currentBowlMemberCount }
                     : null}
                   drawMethod={drawMethod}
+                  previewCount={showsTheaterToggle && !isSlipBowl && isTheaterModeEnabled ? theaterTrailerCount : 0}
                 />
 
-                <div className="mx-auto mt-4 flex w-full max-w-sm flex-col items-stretch gap-2.5">
+                {/* Side by side and the same size: adding is as much what this page
+                    is for as drawing, so neither outranks the other. Only one
+                    is filled, which is all the emphasis Draw gets. */}
+                <div className="mx-auto mt-4 grid w-full max-w-sm grid-cols-2 items-stretch gap-2.5">
                   <HoldToDrawButton
                     id="bowl-draw"
                     onTap={asksWhoIsHere ? () => openPeople("draw") : null}
@@ -1802,7 +1793,7 @@ return (
                     ariaLabel={drawButtonLabel}
                   />
                   <AddMovieButton
-                    variant="secondary"
+                    variant="outline"
                     label={kindWords.add}
                     disabled={isAddBlocked}
                     onClick={() => {
@@ -1834,26 +1825,6 @@ return (
                   />
                 )}
 
-                {/* Below both actions rather than between them: the two buttons
-                    are what you came to press, and a setting wedged between
-                    them reads as a third one. Hidden rather than disabled for a
-                    member who cannot draw, which is the opposite of the draw
-                    button above -- a greyed draw button explains why they
-                    cannot draw, with drawGuardMessage beside it, while a greyed
-                    toggle explains nothing and advertises a ceremony they can
-                    never start. */}
-                {showsTheaterToggle && !isSlipBowl && (
-                  <div className="mx-auto mt-3 w-full max-w-sm">
-                    <TheaterModeToggle
-                      enabled={isTheaterModeEnabled}
-                      previewCount={theaterTrailerCount}
-                      onToggle={(next) => setDeviceDrawSetting("theaterModeEnabled", next)}
-                      onPreviewCountChange={(next) =>
-                        setDeviceDrawSetting("theaterTrailerCount", next)
-                      }
-                    />
-                  </div>
-                )}
                 {drawGuardMessage && (
                   <p className="mt-2 text-center text-sm text-amber-300">{drawGuardMessage}</p>
                 )}
@@ -1969,6 +1940,25 @@ return (
                     </button>
                   </div>
                   <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
+                    {/* Previews first is set on this device, before the draw,
+                        like the filters -- but it is not one of them, so it
+                        sits outside their fieldset: a filter read still
+                        loading or failed leaves it working, and Reset leaves
+                        it alone. The stat line says when it is on. Hidden
+                        rather than disabled for someone who cannot draw: it
+                        advertises a ceremony they can never start. */}
+                    {showsTheaterToggle && (
+                      <div className="px-4 pt-3.5 sm:px-5">
+                        <TheaterModeToggle
+                          enabled={isTheaterModeEnabled}
+                          previewCount={theaterTrailerCount}
+                          onToggle={(next) => setDeviceDrawSetting("theaterModeEnabled", next)}
+                          onPreviewCountChange={(next) =>
+                            setDeviceDrawSetting("theaterTrailerCount", next)
+                          }
+                        />
+                      </div>
+                    )}
                     <fieldset
                       className="min-w-0 px-4 py-3.5 sm:px-5 disabled:opacity-50"
                       disabled={!didApplyDefaultDrawSettings || isLoadingUserPreferences || Boolean(preferencesLoadError)}

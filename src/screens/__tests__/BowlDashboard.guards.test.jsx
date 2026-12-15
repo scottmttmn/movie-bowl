@@ -257,8 +257,10 @@ describe("BowlDashboard guards", () => {
 
     await waitFor(() => expect(mocks.supabase.from).toHaveBeenCalledWith("bowls"));
     expect(screen.queryByText(/permission to draw/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Previews first" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /nothing is eligible/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
+    expect(screen.getByRole("switch", { name: "Previews first" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
     answerBowlRow({ data: mocks.state.bowlRow, error: null });
     await waitFor(() => expect(screen.getByRole("button", { name: /drawing from 4 titles/i })).toBeInTheDocument());
@@ -1330,8 +1332,10 @@ describe("BowlDashboard guards", () => {
     renderDashboard();
     await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
 
-    expect(screen.queryByRole("switch", { name: "Previews first" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /draw movie/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
+    expect(screen.getByRole("dialog", { name: /narrow the draw/i })).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Previews first" })).not.toBeInTheDocument();
   });
 
   it("shows the theater ticket once the same member is allowed to draw", async () => {
@@ -1343,6 +1347,7 @@ describe("BowlDashboard guards", () => {
     renderDashboard();
     await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
 
+    fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
     expect(screen.getByRole("switch", { name: "Previews first" })).toBeInTheDocument();
   });
 });

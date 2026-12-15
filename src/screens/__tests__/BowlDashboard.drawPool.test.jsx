@@ -289,11 +289,14 @@ describe("BowlDashboard draw pool count", () => {
     expect(mocks.state.navigate).toHaveBeenCalledWith("/invites?bowl=bowl-1#invite-people");
   });
 
-  it("gives the owner a share button that opens Invitations for this bowl", async () => {
+  // The people sheet is where an owner invites (above); beside the bowl's
+  // name it was the same button twice.
+  it("gives the owner no invite button beside the bowl's name", async () => {
     await renderDashboard();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Invite people" }));
-    expect(mocks.state.navigate).toHaveBeenCalledWith("/invites?bowl=bowl-1#invite-people");
+    await screen.findByRole("button", { name: /^filters$/i });
+    expect(screen.getByRole("button", { name: "Bowl settings" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Invite people" })).not.toBeInTheDocument();
   });
 
   it("shows members no share button, because only the owner can invite", async () => {

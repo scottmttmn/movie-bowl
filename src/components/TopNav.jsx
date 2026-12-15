@@ -34,6 +34,7 @@ export default function TopNav({
   const location = useLocation();
   // Help about a bowl means the bowl on screen, else home.
   const viewedBowlId = location.pathname.match(/^\/bowl\/([^/]+)/)?.[1] || null;
+  const isOnBowlPage = /^\/bowl\/[^/]+\/?$/.test(location.pathname);
   const helpBowlId = (viewedBowlId && safeDecode(viewedBowlId)) || homeBowlId || null;
   const helpButtonRef = useRef(null);
   const navigate = useNavigate();
@@ -123,7 +124,9 @@ export default function TopNav({
             onClick={() => { setIsMenuOpen(false); setIsHelpOpen(true); }}>
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8.6 8.8a3.4 3.4 0 1 1 4.8 3.1c-.9.4-1.4 1.2-1.4 2.2v.6" /><path d="M12 18.6h.01" strokeWidth="2.8" /></svg>
           </button>}
-          {isAuthenticated && onAddMovie && <button type="button" className="icon-btn h-11 w-11 disabled:opacity-45"
+          {/* On a bowl's own page its Add a movie sits under the bowl, so a
+              second one up here was the same button twice. */}
+          {isAuthenticated && onAddMovie && !isOnBowlPage && <button type="button" className="icon-btn icon-btn-quiet h-11 w-11 disabled:opacity-45"
             aria-label="Add a movie" title="Add a movie" disabled={blockingOverlay}
             onClick={() => { setIsMenuOpen(false); onAddMovie(); }}>
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
@@ -138,7 +141,7 @@ export default function TopNav({
                 ? `Navigation menu (${pendingInviteLabel})`
                 : "Navigation menu"
             }
-            className="icon-btn relative h-11 w-11"
+            className="icon-btn icon-btn-quiet relative h-11 w-11"
             onClick={() => setIsMenuOpen((prev) => !prev)}
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

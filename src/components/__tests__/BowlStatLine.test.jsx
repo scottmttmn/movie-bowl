@@ -193,6 +193,25 @@ describe("BowlStatLine", () => {
 
   // A bowl whose movies have not arrived has a total of zero, which is also
   // what an empty bowl looks like. Pending must not say "Nothing to draw".
+  it("shows previews first as a camera and its count, which opens the filters", () => {
+    const { onOpenFilters } = renderLine({ previewCount: 2 });
+
+    const mark = screen.getByRole("button", { name: "Previews first: up to 2 previews. Open draw filters." });
+    expect(mark).toHaveTextContent(/^2$/);
+    expect(mark).toHaveAttribute("data-tone", "active");
+    fireEvent.click(mark);
+    expect(onOpenFilters).toHaveBeenCalled();
+  });
+
+  it("says nothing about previews while they are off or the line is still unknown", () => {
+    renderLine({ previewCount: 0 });
+    expect(screen.queryByRole("button", { name: /^previews first/i })).not.toBeInTheDocument();
+    cleanup();
+
+    renderLine({ previewCount: 3, isPending: true, poolTotalCount: 0 });
+    expect(screen.queryByRole("button", { name: /^previews first/i })).not.toBeInTheDocument();
+  });
+
   it("claims no count while the answer is pending and nothing is remembered", () => {
     renderLine({ isPending: true, poolTotalCount: 0 });
 

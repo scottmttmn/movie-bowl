@@ -7,6 +7,8 @@ import BowlCountGlyph from "./BowlCountGlyph";
 import { countSlips, inBowlWords, isSlipKind } from "../utils/slips";
 import PeopleGlyph from "./PeopleGlyph";
 import DrawMethodMark from "./DrawMethodMark";
+import { PreviewsGlyph } from "./TheaterModeToggle";
+import { clampTheaterTrailerCount } from "../utils/drawSettings";
 import { describeServicePlace } from "../utils/ownedMovies";
 
 // One quiet sentence under the bowl instead of a row of chips. Each segment is
@@ -156,6 +158,7 @@ export default function BowlStatLine({
   memberCount = null,
   here = null,
   drawMethod,
+  previewCount = 0,
   ...readoutInputs
 }) {
   // While the answer is still being worked out, the line shows what it said
@@ -190,6 +193,27 @@ export default function BowlStatLine({
   if (description && (hasExcludedContributors || memberCount)) {
     segments.push(
       <PeopleSegment key="people" memberCount={memberCount} reach={reach} here={here} onOpenPeople={onOpenPeople} />
+    );
+  }
+
+  // Previews first lives in Filters, a tap away, so the bowl says it is on:
+  // the camera and how many, in the rose of anything set for tonight. It
+  // opens Filters, where it is switched off. Off, it says nothing at all.
+  if (description && previewCount > 0) {
+    const previews = clampTheaterTrailerCount(previewCount);
+    segments.push(
+      <Segment
+        key="previews"
+        as="button"
+        tone="active"
+        onClick={onOpenFilters}
+        ariaLabel={`Previews first: up to ${previews === 1 ? "1 preview" : `${previews} previews`}. Open draw filters.`}
+      >
+        <span className="inline-flex items-center gap-1 leading-none" data-preview-count={previews}>
+          <PreviewsGlyph className="block h-4 w-4" />
+          <Count tone="active">{previews}</Count>
+        </span>
+      </Segment>
     );
   }
 

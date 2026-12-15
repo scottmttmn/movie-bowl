@@ -263,9 +263,10 @@ Everything except `/login`, `/about`, `/accept-invite/:token`,
 opens `/bowls` when there are no accessible bowls. A failed read shows Retry.
 Explicit `/bowl/:bowlId` links never change it. `useUserBowls` shares the
 account context and is the only writer, through `set_my_default_bowl`. The
-header + adds to the bowl on screen (any `/bowl/:bowlId` route, settings
-included), so on a bowl page it and “Add a movie” agree; away from a bowl
-there is no bowl on screen, and it uses the home bowl. Both use the same
+header + adds to the bowl on screen (a bowl's settings), and away from a bowl,
+where there is none, it uses the home bowl. A bowl's own page leaves it out:
+"Add a movie" sits under the bowl there, and the two were the same button
+twice (`output/designs/calm-bowl-page.md`). Both use the same
 `BowlAddProvider` and `bowlMovieService`; keep pending operations
 above routes and retain uncertain outcomes for status checks without
 reinserting.

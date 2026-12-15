@@ -422,8 +422,8 @@ Send or manage invitations for this bowl.
   still owns it. A foreign, stale, or member-only ID is ignored.
 - Preselect the bowl and focus the email field, the one thing left to do
   (October 2, 2026; it focused the `Invite people` heading before). The bowl
-  page's people sheet and its owner-only share button in the header link the
-  same way.
+  page's people sheet links the same way. (Its owner-only share button in the
+  header was retired in December 2026; see `calm-bowl-page.md`.)
 - If pending sent invitations exist, the count links to
   `/invites?bowl=[bowlId]#sent`, with that bowl's group emphasized or filtered.
 - Members who are not the owner continue to see the existing explanation that
