@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import { clampTheaterTrailerCount, THEATER_TRAILER_COUNT_OPTIONS } from "../utils/drawSettings";
 
-function PreviewsGlyph() {
+export function PreviewsGlyph({ className = "h-5 w-5" }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="6.5" cy="6.5" r="2.5" />
       <circle cx="12.5" cy="6.5" r="2.5" />
       <rect x="3" y="10" width="13" height="9" rx="1.5" />

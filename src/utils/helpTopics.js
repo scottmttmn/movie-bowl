@@ -217,7 +217,7 @@ export const HELP_TOPICS = [
   {
     id: "previews",
     ask: "Play trailers or previews before the movie; theater mode; captions on previews; turn previews off.",
-    answer: "Theater mode plays previews from the bowl before the drawn movie.",
+    answer: "Turn on Previews first in the bowl's Filters. A camera under the bowl shows it's on.",
     to: "/settings",
     target: "playback",
     label: "Previews & playback",

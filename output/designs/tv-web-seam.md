@@ -7,7 +7,8 @@ revised September 12, 2026 from an earlier offer-shaped proposal. The device
 override layer (`src/utils/deviceDrawSettings.js`), the switch (a ticket
 until October 1, 2026, then a curtain button with curtains around the bowl,
 and since October 2, 2026 a plain "Previews first" switch in
-`src/components/TheaterModeToggle.jsx`; the curtains in
+`src/components/TheaterModeToggle.jsx`, at the top of Filters since December
+2026 with a camera in the stat line while it is on; the curtains in
 `src/components/TheaterCurtains.jsx` hang on the television only, where the
 night is watched) and the web pre-roll
 (`src/components/TheaterPreroll.jsx`) are all built, the `TopNav` item is gone,

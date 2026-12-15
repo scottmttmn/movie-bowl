@@ -29,8 +29,8 @@ count, or to a rotation that gives the next turn to whoever has waited longest.
   bowl picker on the dashboard header — a home bowl can be moved but never
   unset, so nothing toggles it off. The bowl directory marks which one is home
   and offers no control to change it.
-- Add movies with the header +. On a bowl page it uses that bowl; elsewhere it
-  uses your home bowl. On the first-run card, it focuses the bowl name field.
+- Add movies with "Add a movie" under the bowl, or the header + away from a
+  bowl's page, which uses the bowl on screen or else your home bowl. On the first-run card, it focuses the bowl name field.
 - Manage who is allowed to draw, per bowl (everyone, or a selected allow-list).
 - Create public add links so people without accounts can add a fixed number of
   titles.

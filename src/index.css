@@ -205,6 +205,16 @@
     @apply -translate-y-px border-slate-600 bg-slate-700 text-white;
   }
 
+  /* The same size as its neighbour, with less ink: the bowl's Add a movie
+     sits beside Draw as an equal, but only one of them is filled. */
+  .btn-outline {
+    @apply border border-slate-600/80 bg-transparent text-slate-200;
+  }
+
+  .btn-outline:hover:not(:disabled) {
+    @apply -translate-y-px border-slate-500 bg-slate-800/60 text-white;
+  }
+
   .btn-ghost {
     @apply text-slate-300;
   }
@@ -240,6 +250,17 @@
 
   .icon-btn:hover:not(:disabled) {
     @apply -translate-y-px border-slate-600 bg-slate-800 text-white;
+  }
+
+  /* The header's own controls: no box until hovered, the way the help ? has
+     always been. A row of boxed icons beside the bowl's name read as a
+     toolbar to fill in rather than a place to draw from. */
+  .icon-btn-quiet {
+    @apply border-transparent bg-transparent text-slate-400 shadow-none;
+  }
+
+  .icon-btn-quiet:hover:not(:disabled) {
+    @apply translate-y-0 border-transparent bg-slate-800/60 text-slate-100;
   }
 
   .input-field {

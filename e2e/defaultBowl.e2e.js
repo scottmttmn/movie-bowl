@@ -30,7 +30,7 @@ test("stars persist while global and contextual adds use their intended destinat
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Go to your home bowl" }).click();
   await expect(page).toHaveURL(/\/bowl\/default-bowl-1$/);
-  // Away from a bowl the header + adds to home; on a bowl, to that bowl.
+  // Away from a bowl the header + adds to home; a bowl's page has only its own.
   await page.goto("/watch-list");
   await page.getByRole("button", { name: "Add a movie", exact: true }).click();
   await expect(chooseButton(page)).toHaveText(/Family Movies/);
@@ -40,9 +40,6 @@ test("stars persist while global and contextual adds use their intended destinat
   await expect(page.getByRole("button", { name: "Dismiss add result" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add a movie", exact: true })).toBeFocused();
   await page.goto("/bowl/default-bowl-0");
-  await page.getByRole("button", { name: "Add a movie", exact: true }).click();
-  await expect(chooseButton(page)).toHaveText(/Friday Night/);
-  await page.getByRole("button", { name: "Close add movie" }).click();
   await page.getByRole("button", { name: "Add a movie to this bowl" }).click();
   await expect(chooseButton(page)).toHaveText(/Friday Night/);
   await addCustom(page, "Context Feature");
@@ -195,7 +192,7 @@ test("long duplicate bowl names stay distinguishable without clipping search", a
 test("session additions scroll, retain their bowls, and support comments and confirmed removal", async ({ page, backend }, testInfo) => {
   seed(backend); await backend.authenticate(page); await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/bowl/default-bowl-0");
-  await page.getByRole("button", { name: "Add a movie", exact: true }).click();
+  await page.getByRole("button", { name: "Add a movie to this bowl" }).click();
   await addCustom(page, "The first feature with a very long title that wraps");
   await chooseButton(page).click();
   await page.getByRole("button", { name: "Family Movies", exact: true }).click();
@@ -229,8 +226,8 @@ test("session additions scroll, retain their bowls, and support comments and con
   await expect(page.getByRole("list", { name: "Movies added this session" }).getByRole("listitem")).toHaveCount(5);
   expect(backend.state.bowl_movies.some((movie) => movie.title === "Sixth feature")).toBe(false);
   await page.getByRole("button", { name: "Close add movie" }).click();
-  await expect(page.getByRole("button", { name: "Add a movie", exact: true })).toBeFocused();
-  await page.getByRole("button", { name: "Add a movie", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Add a movie to this bowl" })).toBeFocused();
+  await page.getByRole("button", { name: "Add a movie to this bowl" }).click();
   await expect(page.getByRole("list", { name: "Movies added this session" })).toHaveCount(0);
   expect(backend.state.bowl_movies).toHaveLength(5);
 });
@@ -332,7 +329,7 @@ test("typing into the add sheet key by key keeps it open", async ({ page, backen
   seed(backend); await backend.authenticate(page);
   await page.goto("/bowl/default-bowl-0");
   await expect(page.getByRole("button", { name: "Switch bowl. Current bowl: Friday Night" })).toBeVisible();
-  await page.getByRole("button", { name: "Add a movie", exact: true }).click();
+  await page.getByRole("button", { name: "Add a movie to this bowl" }).click();
   const field = page.getByPlaceholder("Movie, actor or director");
   // A tap, then one key at a time, the way a phone keyboard or an iPad's
   // hardware keyboard types: fill() sets the value in one step and would not
