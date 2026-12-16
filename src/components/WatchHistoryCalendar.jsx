@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import useModalFocus from "../hooks/useModalFocus";
 import { RatingMark } from "./MovieThumbs";
 import {
@@ -70,7 +70,9 @@ function CellPoster({ movie }) {
 function MonthPickerSheet({ bounds, current, counts, onPick, onClose }) {
   const dialog = useRef(null);
   const [opener] = useState(() => (typeof document === "undefined" ? null : document.activeElement));
-  useModalFocus(dialog, { getInvoker: () => opener, onEscape: onClose });
+  // Stable, or the focus trap would release and retake the page on every render.
+  const getInvoker = useCallback(() => opener, [opener]);
+  useModalFocus(dialog, { getInvoker, onEscape: onClose });
 
   return (
     <div className="modal-overlay z-50" role="presentation" onClick={onClose}>
@@ -285,7 +287,7 @@ export default function WatchHistoryCalendar({
                     </span>
                   );
                   return (
-                    <div key={cellIndex} role="gridcell">
+                    <div key={cellIndex} role="gridcell" aria-label={onLogDay && !cell.isFuture ? undefined : dayLabel(cell.dateKey)}>
                       {onLogDay && !cell.isFuture ? (
                         <button
                           type="button"
@@ -296,7 +298,7 @@ export default function WatchHistoryCalendar({
                           {number}
                         </button>
                       ) : (
-                        <span className={emptyShape} aria-label={dayLabel(cell.dateKey)}>{number}</span>
+                        <span className={emptyShape}>{number}</span>
                       )}
                     </div>
                   );
