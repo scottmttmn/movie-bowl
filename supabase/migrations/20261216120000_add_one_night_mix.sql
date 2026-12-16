@@ -511,6 +511,8 @@ begin
   from public.bowl_mix_guests guest
   where guest.bowl_id = v_event.bowl_id
     and guest.expires_at > v_event.drawn_at
+    -- Only friends already here when it was drawn, never one who came after.
+    and guest.joined_at <= v_event.drawn_at
     and not (guest.user_id = any (v_away));
 
   select w.watched_on into v_watched_on

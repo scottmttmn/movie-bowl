@@ -651,14 +651,6 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
       if (!bowlId || !movieId) {
         return addResult(false, "invalid_movie", "Choose a movie to re-add.");
       }
-      if ((bowl.remaining || []).length >= MAX_UNDRAWN_MOVIES_PER_BOWL) {
-        return addResult(
-          false,
-          "limit_reached",
-          `Bowl is at the undrawn movie limit (${MAX_UNDRAWN_MOVIES_PER_BOWL}).`
-        );
-      }
-
       const targetMovie = (bowl.watched || []).find((movie) =>
         [movie?.drawEventId, movie?.id, movie?.bowlMovieId].some(
           (candidateId) => String(candidateId || "") === String(movieId)
@@ -670,7 +662,34 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
         console.error("[useBowl] Invalid re-add draw event id", { movieId });
         return addResult(false, "invalid_movie", "Could not re-add this movie.");
       }
-      const targetTmdbId = getPositiveTmdbId(targetMovie);
+
+      // A friend's movie from a one-night mix never comes back into this
+      // bowl, so a full bowl or a copy already here does not stand in the way
+      // of putting it back. The database enforces both for everything else.
+      let isVisitingMovie = false;
+      const sourceMovieId = targetMovie.bowlMovieId || targetMovie.source_bowl_movie_id;
+      if (sourceMovieId) {
+        try {
+          const { data: sourceRows } = await supabase
+            .from("bowl_movies")
+            .select("id, mix_guest_id")
+            .eq("id", sourceMovieId)
+            .limit(1);
+          isVisitingMovie = Array.isArray(sourceRows) && Boolean(sourceRows[0]?.mix_guest_id);
+        } catch (lookupError) {
+          // Unknown is treated as an ordinary slip: the checks below still hold.
+          console.error("[useBowl] Failed to read the drawn slip", lookupError);
+        }
+      }
+
+      if (!isVisitingMovie && (bowl.remaining || []).length >= MAX_UNDRAWN_MOVIES_PER_BOWL) {
+        return addResult(
+          false,
+          "limit_reached",
+          `Bowl is at the undrawn movie limit (${MAX_UNDRAWN_MOVIES_PER_BOWL}).`
+        );
+      }
+      const targetTmdbId = isVisitingMovie ? null : getPositiveTmdbId(targetMovie);
       const activeDuplicate = targetTmdbId == null
         ? null
         : (bowl.remaining || []).find(
