@@ -61,6 +61,7 @@ function lazyScreen(importScreen) {
 
 const MyBowlsScreen = lazyScreen(() => import("./screens/MyBowlsScreen"));
 const BowlDashboard = lazyScreen(() => import("./screens/BowlDashboard"));
+const MixJoinScreen = lazyScreen(() => import("./screens/MixJoinScreen"));
 const LoginPage = lazyScreen(() => import("./screens/LoginPage"));
 const UserSettings = lazyScreen(() => import("./screens/UserSettings"));
 const BowlSettings = lazyScreen(() => import("./screens/BowlSettings"));
@@ -340,6 +341,10 @@ function App() {
               } />
               {/* Solo draw became the who's-here sheet's "Draw for myself";
                   an old link lands on the home bowl, where it lives now. */}
+              <Route path="/mix/:token" element={
+                <RequireAuth><MixJoinScreen />
+                </RequireAuth>
+              } />
               <Route path="/solo-draw" element={<Navigate to="/" replace />} />
               <Route path="/invites" element={
                 <RequireAuth>

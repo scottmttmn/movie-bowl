@@ -7,6 +7,7 @@ import { subscribeBowlChanges, notifyBowlChange } from "../lib/bowlChanges";
 import { MAX_UNDRAWN_MOVIES_PER_BOWL } from "../utils/appLimits";
 import { getDrawSelection, getResolvedDrawPool } from "../utils/drawSelection";
 import { filterPresentMovies } from "../utils/whoIsHere";
+import { filterActiveMixMovies } from "../utils/bowlMix";
 import { getDrawReveal } from "../utils/drawReveal";
 import { DEFAULT_DRAW_METHOD, getDrawMethod } from "../utils/drawMethods";
 import { isStarterPackMovie } from "../utils/drawBuckets";
@@ -156,7 +157,7 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
       const remainingRequest = supabase
         .from("bowl_movies")
         .select(
-          "id, bowl_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, is_pinned, added_by, added_by_name, starter_pack, claimed_from_starter_pack, claimed_from_starter_pack_name, added_at, drawn_at, drawn_by, snapshot_at, cuisine, link"
+          "id, bowl_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, is_pinned, added_by, added_by_name, starter_pack, claimed_from_starter_pack, claimed_from_starter_pack_name, added_at, drawn_at, drawn_by, snapshot_at, cuisine, link, mix_guest_id"
         )
         .eq("bowl_id", bowlId)
         .is("drawn_at", null)
@@ -314,9 +315,12 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
     if (loadedBowlId !== bowlId) return null;
     // `awayKeys` are the members not in the room tonight: their slips sit
     // this draw out, before any filter runs.
-    const drawableRemaining = filterPresentMovies(bowl.remaining, options.awayKeys).filter(
-      (movie) => movie?.local_status !== "syncing"
-    );
+    // `mixGuestIds` are tonight's friends: copies of anyone who has gone home
+    // are left out, which the server would refuse anyway.
+    const drawableRemaining = filterActiveMixMovies(
+      filterPresentMovies(bowl.remaining, options.awayKeys),
+      options.mixGuestIds ?? null
+    ).filter((movie) => movie?.local_status !== "syncing");
     if (drawableRemaining.length === 0) return null;
 
     // A draw is server-authoritative, so a confirmed-offline device cannot
@@ -469,6 +473,21 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
         if (error) console.error("[useBowl] Failed to leave away members out of the draw", error);
       } catch (error) {
         console.error("[useBowl] Failed to leave away members out of the draw", error);
+      }
+    }
+
+    // Friends visiting tonight get the draw too, and their own bowl does when
+    // two of its people were here (`settle_bowl_mix_draw`). Like the line
+    // above, a failure leaves an ordinary draw, so it is logged, not shown.
+    if (options.mixGuestIds?.length > 0 || drawn.mix_guest_id) {
+      try {
+        const { error } = await supabase.rpc("settle_bowl_mix_draw", {
+          p_bowl_movie_id: drawn.id,
+          p_away_user_ids: awayUserIds,
+        });
+        if (error) console.error("[useBowl] Failed to settle the friends' part of the draw", error);
+      } catch (error) {
+        console.error("[useBowl] Failed to settle the friends' part of the draw", error);
       }
     }
 

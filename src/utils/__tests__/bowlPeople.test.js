@@ -68,3 +68,19 @@ describe("buildBowlPeopleRows", () => {
     expect(row.name).toMatch(/^Member/);
   });
 });
+
+describe("buildBowlPeopleRows with friends visiting tonight", () => {
+  it("lists a friend after the members, with the copies they brought, and never twice", () => {
+    const movies = [...MOVIES, { id: "m8", added_by: "u7", mix_guest_id: "u7" }];
+    const rows = buildBowlPeopleRows({
+      members: MEMBERS,
+      movies,
+      ownerId: "u1",
+      mixGuests: [{ userId: "u7", name: "Riley" }, { userId: "u3", name: "Ana" }],
+    });
+
+    expect(rows.map((row) => row.name)).toEqual(["Alex", "Ana", "Sam", "Riley", "Robin"]);
+    expect(rows[3]).toMatchObject({ key: "user:u7", isMixGuest: true, count: 1 });
+    expect(rows.filter((row) => row.isMixGuest)).toHaveLength(1);
+  });
+});

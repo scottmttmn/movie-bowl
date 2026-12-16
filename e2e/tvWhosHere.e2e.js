@@ -59,7 +59,12 @@ test("the TV asks who's here with the remote, and the draw leaves out whoever is
   await expect(casey).toHaveAttribute("aria-pressed", "false");
   if (testInfo.config.metadata?.captureShots) await page.screenshot({ path: "test-results/tv-whos-here-2.png" });
 
+  // Down lands on whichever answer sits under Casey; the "+ Friends" face at
+  // the end of the row can put "Don't ask again" there, with Draw beside it.
   await page.keyboard.press("ArrowDown");
+  if (!(await panelDraw.evaluate((node) => node === document.activeElement))) {
+    await page.keyboard.press("ArrowRight");
+  }
   await expect(panelDraw).toBeFocused();
   await page.keyboard.press("Enter");
 

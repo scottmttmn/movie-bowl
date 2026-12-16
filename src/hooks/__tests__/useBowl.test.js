@@ -410,6 +410,41 @@ describe("useBowl handleDraw integration", () => {
     });
   });
 
+  it("gives friends visiting tonight the draw, and leaves out the slip of one who went home", async () => {
+    const own = { id: "m1", tmdb_id: 11, title: "Heat", added_by: "u1" };
+    const gone = { id: "m2", tmdb_id: 12, title: "Ronin", added_by: "jo", mix_guest_id: "jo" };
+    mocks.remainingQueue.push([own, gone], []);
+    mocks.watchedQueue.push([], [{ ...own, drawn_at: "2026-12-16T23:30:00.000Z" }]);
+    mocks.fetchStreamingProviders.mockResolvedValue({ providers: [], region: "US", fetchedAt: "x" });
+
+    const { result } = renderHook(() => useBowl("bowl-1"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () => {
+      await result.current.handleDraw({ awayKeys: ["user:sam"], mixGuestIds: ["sam"] });
+    });
+
+    expectDrawRpc("m1");
+    expect(mocks.rpcCalls).toContainEqual({
+      name: "settle_bowl_mix_draw",
+      params: { p_bowl_movie_id: "m1", p_away_user_ids: ["sam"] },
+    });
+  });
+
+  it("does not settle a mix when no friend is visiting", async () => {
+    const movie = { id: "m1", tmdb_id: 11, title: "Heat", added_by: "u1" };
+    mocks.remainingQueue.push([movie], []);
+    mocks.watchedQueue.push([], [{ ...movie, drawn_at: "2026-12-16T23:30:00.000Z" }]);
+    mocks.fetchStreamingProviders.mockResolvedValue({ providers: [], region: "US", fetchedAt: "x" });
+
+    const { result } = renderHook(() => useBowl("bowl-1"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () => {
+      await result.current.handleDraw({ awayKeys: [], mixGuestIds: [] });
+    });
+
+    expect(mocks.rpcCalls.map(({ name }) => name)).not.toContain("settle_bowl_mix_draw");
+  });
+
   it("leaves everyone's history alone when nobody is away", async () => {
     const movie = { id: "m1", tmdb_id: 11, title: "Heat", added_by: "u1" };
     mocks.remainingQueue.push([movie], []);

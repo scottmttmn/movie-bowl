@@ -171,4 +171,44 @@ describe("BowlPeopleSheet", () => {
       expect(screen.getByRole("button", { name: "Draw" })).toBeDisabled();
     });
   });
+
+  describe("friends visiting tonight", () => {
+    const ROOM = [
+      { key: "user:u1", name: "Alex", initial: "A", count: 2, isOwner: true, isYou: true, isMember: true },
+      { key: "user:sam", name: "Sam", initial: "S", count: 4, isOwner: false, isYou: false, isMixGuest: true },
+    ];
+
+    it("marks a friend with the little bowl, counts them, and lets them sit a draw out", () => {
+      const onToggleHere = vi.fn();
+      renderSheet({ rows: ROOM, memberCount: 1, onToggleHere, awayKeys: [] });
+
+      expect(screen.getByRole("dialog")).toHaveTextContent(/^2/);
+      const sam = screen.getByRole("listitem", { name: /^Sam, visiting tonight/ });
+      expect(within(sam).getByTestId("friend-badge")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Sam is here" }));
+      expect(onToggleHere).toHaveBeenCalledWith("user:sam");
+    });
+
+    it("shows the code in place of the list's footer, and Back returns to it", async () => {
+      const getLink = vi.fn().mockResolvedValue({ token: "tok" });
+      const setWatching = vi.fn();
+      renderSheet({ rows: ROOM, memberCount: 1, isOwner: true, mix: { getLink, setWatching } });
+
+      fireEvent.click(screen.getByRole("button", { name: "Friends" }));
+      expect(await screen.findByText("Scan to bring your movies")).toBeInTheDocument();
+      expect(getLink).toHaveBeenCalled();
+      expect(setWatching).toHaveBeenCalledWith(true);
+      expect(screen.queryByRole("button", { name: "Invite people" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Share link" })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(screen.getByRole("button", { name: "Invite people" })).toBeInTheDocument();
+      expect(setWatching).toHaveBeenLastCalledWith(false);
+    });
+
+    it("offers no code where the sheet has no mix to show", () => {
+      renderSheet({ rows: ROOM, memberCount: 1 });
+      expect(screen.queryByRole("button", { name: "Friends" })).toBeNull();
+    });
+  });
 });

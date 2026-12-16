@@ -60,6 +60,8 @@ import useTvSpatialNavigation from "../hooks/useTvSpatialNavigation";
 import TvWhosHerePanel from "../components/TvWhosHerePanel";
 import useWhoIsHere from "../../hooks/useWhoIsHere";
 import useBowlPeople from "../../hooks/useBowlPeople";
+import useBowlMix from "../../hooks/useBowlMix";
+import { filterActiveMixMovies, mixGuestKey } from "../../utils/bowlMix";
 import { buildBowlPeopleRows } from "../../utils/bowlPeople";
 import { filterPresentMovies, isOnlyMeHere } from "../../utils/whoIsHere";
 import useDrawForMyself from "../../hooks/useDrawForMyself";
@@ -635,7 +637,15 @@ export default function TvTonightScreen({ userId }) {
     skipAsk,
     setSkipAsk,
   } = useWhoIsHere({ bowlId: bowlId ? `tv:${bowlId}` : null, userId });
-  const hasRoomToAsk = Boolean(bowlMeta.canDraw) && Number(bowlMeta.memberCount) > 1;
+  // Friends visiting tonight (the one-night mix) sit in the room like members:
+  // a face with a little bowl on it, checked in or out the same way. Their
+  // code goes up on the big screen from the panel's "+ Friends" face.
+  const bowlMix = useBowlMix(bowlId, {
+    enabled: Boolean(userId && bowlId),
+    onGuestsChanged: reloadBowl,
+  });
+  const mixGuestKeys = useMemo(() => bowlMix.guests.map((guest) => mixGuestKey(guest.userId)), [bowlMix.guests]);
+  const hasRoomToAsk = Boolean(bowlMeta.canDraw) && Number(bowlMeta.memberCount) + mixGuestKeys.length > 1;
   const asksWhoIsHere = hasRoomToAsk && !skipAsk;
   const bowlPeople = useBowlPeople(bowlId, {
     enabled: showWhosHere || asksWhoIsHere || (hasRoomToAsk && storedAwayKeys.length > 0),
@@ -649,9 +659,10 @@ export default function TvTonightScreen({ userId }) {
         ownerName: bowlPeople.names[bowlMeta.ownerId] || null,
         names: bowlPeople.names,
         currentUserId: userId,
-      }).filter((row) => row.isMember)
+        mixGuests: bowlMix.guests,
+      }).filter((row) => row.isMember || row.isMixGuest)
       : []),
-    [bowlPeople, bowlMeta.ownerId, userId]
+    [bowlPeople, bowlMeta.ownerId, userId, bowlMix.guests]
   );
   // Someone marked away who has since left has no seat to be missing from,
   // so their slips stay in like any former member's.
@@ -666,8 +677,8 @@ export default function TvTonightScreen({ userId }) {
     return kept.length ? kept : NO_AWAY_KEYS;
   }, [hasRoomToAsk, storedAwayKeys, bowlPeople.status, memberRows]);
   const presentRemaining = useMemo(
-    () => filterPresentMovies(bowl.remaining, awayKeys),
-    [bowl.remaining, awayKeys]
+    () => filterActiveMixMovies(filterPresentMovies(bowl.remaining, awayKeys), bowlMix.guestIds),
+    [bowl.remaining, awayKeys, bowlMix.guestIds]
   );
   const hasPresentSlips = getDrawablePoolMovies(presentRemaining).length > 0;
   // A draw that leaves anyone out waits for a roster that has answered for
@@ -702,8 +713,9 @@ export default function TvTonightScreen({ userId }) {
       ? `${drawForMyself.errorMessage} Draw again to finish it.`
       : drawForMyself.errorMessage);
   }, [drawForMyself.errorMessage, drawForMyself.canRetrySave]);
-  const hereCount = awayKeys.length && bowlMeta.memberCount
-    ? Math.max(0, Number(bowlMeta.memberCount) - awayKeys.length)
+  const roomPeopleCount = bowlMeta.memberCount ? Number(bowlMeta.memberCount) + mixGuestKeys.length : bowlMeta.memberCount;
+  const hereCount = awayKeys.length && roomPeopleCount
+    ? Math.max(0, roomPeopleCount - awayKeys.length)
     : null;
   const openWhosHere = () => {
     setWhosHereOpenings((count) => count + 1);
@@ -1169,6 +1181,7 @@ export default function TvTonightScreen({ userId }) {
       const drawPromise = handleDraw({
         ...drawOptions,
         awayKeys: awayKeys.filter((key) => liveAwayKeys.includes(key)),
+        mixGuestIds: bowlMix.guestIds,
         onPoolResolved: (pool) => updateRun({
           preview: getDrawRevealPreview({ drawMethod: run.methodId, pool }),
           previewAt: Date.now() - startedAt,
@@ -1514,7 +1527,7 @@ export default function TvTonightScreen({ userId }) {
                   readout={shownDrawReadout.readout}
                   isApproximate={shownDrawReadout.isApproximate}
                   contributorReach={shownDrawReadout.reach}
-                  memberCount={bowlMeta.memberCount}
+                  memberCount={roomPeopleCount}
                   hereCount={hereCount}
                   drawMethod={bowlMeta.drawMethod}
                   excludedContributorCount={
@@ -1677,6 +1690,11 @@ export default function TvTonightScreen({ userId }) {
           isLoading={bowlPeople.status !== "ready" && bowlPeople.status !== "error"}
           loadFailed={bowlPeople.status === "error"}
           onDraw={performDraw}
+          mix={bowlMeta.canDraw ? {
+            getLink: bowlMix.getLink,
+            setWatching: bowlMix.setWatching,
+            guestCount: bowlMix.guests.length,
+          } : null}
         />
       )}
 

@@ -251,7 +251,7 @@ this repository's logs are public.
 
 `/` (HomeRedirect), `/quick-add`, `/bowls`, `/bowl/:bowlId`,
 `/bowl/:bowlId/settings`, `/settings`, `/watch-list`, `/invites`,
-`/about`, `/login`, `/accept-invite/:token`, `/add-to-bowl/:token`, `/w/:token`, `/tv/*`.
+`/about`, `/login`, `/accept-invite/:token`, `/add-to-bowl/:token`, `/w/:token`, `/mix/:token`, `/tv/*`.
 `/solo-draw` only redirects to `/`: solo draw lives in the who's-here sheet now.
 
 Everything except `/login`, `/about`, `/accept-invite/:token`,
@@ -327,7 +327,8 @@ Tables the app touches: `profiles`, `bowls`, `bowl_members`, `bowl_movies`,
 `title_departures`, `title_departure_usage` (the last two are server-only),
 `watch_history_share_links` (sealed; its functions only), `user_movie_ratings`
 (read your own; written through `set_my_movie_rating`), `user_owned_movies`
-(read your own; written through `set_my_movie_owned`). `bowl_movie_queue` is legacy: sealed, never written to, and nothing promotes from it.
+(read your own; written through `set_my_movie_owned`), `bowl_mix_links` and
+`bowl_mix_guests` (sealed; the one-night mix's functions only). `bowl_movie_queue` is legacy: sealed, never written to, and nothing promotes from it.
 
 The interface says **home bowl**; the database says **default**, and likewise
 a **favorite** is a pin underneath. That drift is
@@ -415,7 +416,8 @@ because they are the atomic/permission-checked path:
 `delete_user_watch_event`, `get_my_watch_history_share_link`,
 `save_my_watch_history_share_link`, `delete_my_watch_history_share_link`,
 `get_shared_watch_history`, `set_my_movie_rating`, `get_bowl_watched_ratings`,
-`set_my_movie_owned`.
+`set_my_movie_owned`, `get_bowl_mix`, `get_bowl_mix_link`, `get_bowl_mix_invite`,
+`join_bowl_mix`, `leave_bowl_mix`, `settle_bowl_mix_draw`.
 
 Invitations live at `/invites`, the one surface that sends, accepts, declines,
 and revokes them. Bowl Settings keeps the member roster and links into the hub
@@ -680,6 +682,21 @@ The television asks too: its Draw opens `TvWhosHerePanel` in place of the
 that TV, scoped `tv:<bowl>`, never the phone's room) or on a one-person bowl.
 The TV panel offers the same tiles and "Draw for myself" for the account it is
 signed in as. See `output/designs/whos-here.md`.
+
+**One-night mix.** Friends who are not in the bowl bring their own movies
+to tonight's draw: "+ Friends" in the who's-here sheet (a face on the TV
+panel) shows a code to `/mix/:token`, where the friend picks which of their
+movie bowls come. `join_bowl_mix` copies only the slips they added, no notes,
+one per title, into this bowl as rows marked `mix_guest_id`, so everything
+that reads a bowl works on them unchanged (`useBowlMix`,
+`utils/bowlMix.js`). A friend is a who's-here row with a sky bowl badge, kept
+`user:<id>` like a member. They lapse 30 minutes after joining or the last
+draw: `get_bowl_mix` clears them when read and the draw refuses a lapsed copy.
+After a draw the phone calls `settle_bowl_mix_draw`, which gives present
+friends the draw in their Watch History and, where two or more people from the
+drawn slip's own bowl were here, records it in that bowl too
+(`bowl_draw_events.mix_parent_event_id`); returning undoes both. See
+`output/designs/one-night-mix.md`.
 
 ## Serverless routes (`api/`)
 

@@ -11,6 +11,9 @@ import { getDisplayInitial, getProfileDisplayName } from "./profileIdentity";
  * Older bowls can have an owner with no `bowl_members` row, which the member
  * count already includes, so the owner is added from `ownerId` when missing.
  *
+ * Tonight's friends (`mixGuests`, the one-night mix) follow the members,
+ * marked `isMixGuest`, even when none of their movies made it in.
+ *
  * `eligibleMovieIds` is the resolved pool after filters, or null when there is
  * none to compare against; then every movie counts and nobody is left out.
  */
@@ -22,6 +25,7 @@ export function buildBowlPeopleRows({
   ownerName = null,
   names = {},
   currentUserId = null,
+  mixGuests = [],
 }) {
   const eligible = eligibleMovieIds ? new Set(eligibleMovieIds.map(String)) : null;
   const totals = new Map();
@@ -71,11 +75,22 @@ export function buildBowlPeopleRows({
     )
     .sort((a, b) => Number(b.isOwner) - Number(a.isOwner) || a.name.localeCompare(b.name));
 
+  const rosterKeys = new Set(memberRows.map((row) => row.key));
+  const guestByKey = new Map(
+    (mixGuests || [])
+      .filter((guest) => guest?.userId && !rosterKeys.has(`user:${guest.userId}`))
+      .map((guest) => [`user:${guest.userId}`, guest])
+  );
+  const friendRows = [...guestByKey.entries()]
+    .map(([key, guest]) => describe(key, guest.name || getProfileDisplayName({ display_name: null }, guest.userId), {
+      isMixGuest: true,
+      isYou: guest.userId === currentUserId,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   // Someone who left keeps their undrawn movies in the bowl, and the draw still
   // reaches them, so they are listed after the members like a link guest.
-  const rosterKeys = new Set(memberRows.map((row) => row.key));
   const formerRows = [...totals.keys()]
-    .filter((key) => key.startsWith("user:") && !rosterKeys.has(key))
+    .filter((key) => key.startsWith("user:") && !rosterKeys.has(key) && !guestByKey.has(key))
     .map((key) => {
       const userId = key.slice("user:".length);
       return describe(key, getProfileDisplayName({ display_name: names[userId] || null }, userId), {
@@ -88,5 +103,5 @@ export function buildBowlPeopleRows({
     .concat(formerRows)
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  return [...memberRows, ...guestRows];
+  return [...memberRows, ...friendRows, ...guestRows];
 }

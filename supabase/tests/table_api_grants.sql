@@ -30,6 +30,8 @@ select is(
     order by 1
   ),
   array[
+    'bowl_mix_guests',
+    'bowl_mix_links',
     'feedback_reports',
     'service_usage_counters',
     'tv_pairing_rate_limits',
