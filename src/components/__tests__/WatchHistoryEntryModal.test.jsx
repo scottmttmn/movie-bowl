@@ -40,6 +40,20 @@ describe("WatchHistoryEntryModal comments", () => {
     });
   });
 
+  it("starts on the day tapped on the calendar and saves the movie there", async () => {
+    const onSave = vi.fn(async () => {});
+    render(<WatchHistoryEntryModal defaultWatchedOn="2025-07-08" onClose={vi.fn()} onSave={onSave} />);
+
+    expect(screen.getByTestId("log-day")).toHaveTextContent("Tuesday, July 8, 2025");
+    fireEvent.click(screen.getByRole("button", { name: /choose arrival/i }));
+    expect(screen.getByLabelText("Watched on")).toHaveValue("2025-07-08");
+    fireEvent.click(screen.getByRole("button", { name: /add to history/i }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: "Arrival", watched_on: "2025-07-08" }));
+    });
+  });
+
   it("allows a manual entry comment to be edited", async () => {
     const onSave = vi.fn(async () => {});
     render(

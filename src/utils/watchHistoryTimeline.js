@@ -1,5 +1,5 @@
-// The month-and-day calendar Watch History is drawn as. Shared by your own
-// page and the page a share link opens, so the two read the same way.
+// Months, then days: how Watch History lays out a search, which spans every
+// month and year rather than paging one at a time like the calendar.
 
 export function getWatchedDate(value) {
   if (!value) return null;
@@ -20,12 +20,6 @@ function getLocalDateKey(date) {
     String(date.getMonth() + 1).padStart(2, "0"),
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
-}
-
-export function getWatchedYears(rows) {
-  return [...new Set((rows || []).map((movie) => movie.watchedDate?.getFullYear()).filter(Number.isInteger))].sort(
-    (firstYear, secondYear) => secondYear - firstYear
-  );
 }
 
 /**

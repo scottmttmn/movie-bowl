@@ -1,4 +1,5 @@
 import { expect, test } from "./support/fakeBackend";
+import { showWatchedMonth, watchedList } from "./support/watchHistory";
 
 // After watching, the movie's Wikipedia article is one tap from the sheet,
 // wherever the watched movie is opened: Watch History or a bowl's Watched.
@@ -75,13 +76,14 @@ test("a watched movie's sheet links its Wikipedia article on Watch History and i
   await backend.authenticate(page);
 
   await page.goto("/watch-list");
-  await page.getByRole("button", { name: /Paris, Texas/ }).first().click();
+  await showWatchedMonth(page, backend.state.user_watch_events[0].watched_on);
+  await watchedList(page).getByRole("button", { name: "Paris, Texas" }).click();
   const historySheet = page.getByRole("dialog", { name: "Paris, Texas" });
   await expect(historySheet.getByRole("link", { name: /Wikipedia/ })).toHaveAttribute("href", ARTICLE);
   await historySheet.getByRole("button", { name: "Close" }).click();
 
   // A hand-added title is often a wish rather than a film: nothing to read.
-  await page.getByRole("button", { name: /Something with Adam Sandler/ }).first().click();
+  await watchedList(page).getByRole("button", { name: "Something with Adam Sandler" }).click();
   const wishSheet = page.getByRole("dialog", { name: "Something with Adam Sandler" });
   await expect(wishSheet).toBeVisible();
   await expect(wishSheet.getByRole("link", { name: /Wikipedia/ })).toHaveCount(0);

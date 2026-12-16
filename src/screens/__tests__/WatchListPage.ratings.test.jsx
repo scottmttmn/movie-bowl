@@ -74,9 +74,12 @@ function renderPage() {
 
 describe("WatchListPage thumbs", () => {
   beforeEach(() => {
+    // The calendar opens on this month. Only the clock is fake.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 20, 12));
     mocks.state.watchedRows = [
       { id: "entry-1", source_kind: "manual", tmdb_id: 655, title: "Paris, Texas", release_date: "1984-05-19", watched_on: "2026-11-08", created_at: "2026-11-08T22:00:00Z" },
-      { id: "entry-2", source_kind: "manual", tmdb_id: 655, title: "Paris, Texas", release_date: "1984-05-19", watched_on: "2026-10-01", created_at: "2026-10-01T22:00:00Z" },
+      { id: "entry-2", source_kind: "manual", tmdb_id: 655, title: "Paris, Texas", release_date: "1984-05-19", watched_on: "2026-11-03", created_at: "2026-11-03T22:00:00Z" },
       { id: "entry-3", source_kind: "manual", tmdb_id: -4, title: "Something with Adam Sandler", watched_on: "2026-11-01", created_at: "2026-11-01T22:00:00Z" },
     ];
     mocks.state.ratingRows = [{ tmdb_id: 655, watch_event_id: null, rating: 1 }];
@@ -86,7 +89,10 @@ describe("WatchListPage thumbs", () => {
     mocks.state.rpcCalls = [];
   });
 
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it("shows the one rating on every viewing of a movie", async () => {
     renderPage();
@@ -161,7 +167,7 @@ describe("WatchListPage thumbs", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     renderPage();
 
-    expect(await screen.findAllByText("Paris, Texas")).not.toHaveLength(0);
+    expect(await screen.findAllByRole("button", { name: "Paris, Texas" })).toHaveLength(2);
     expect(screen.queryByRole("group", { name: /Your rating for/ })).not.toBeInTheDocument();
   });
 });
