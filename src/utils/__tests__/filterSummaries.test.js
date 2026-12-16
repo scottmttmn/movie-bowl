@@ -16,19 +16,24 @@ describe("filterSummaries", () => {
     expect(describeRuntime(RUNTIME_FILTER_MIN_MINUTES, RUNTIME_FILTER_MAX_MINUTES)).toBe("Any length");
   });
 
-  it("names narrowed ratings in rating order, with unrated when it is kept", () => {
-    expect(describeRatings(["PG-13", "G", "PG"], true)).toBe("G, PG, PG-13 or unrated");
-    expect(describeRatings(["R"], false)).toBe("R");
+  it("reads ratings as a floor and a ceiling, with unrated when it is kept", () => {
+    expect(describeRatings(["G", "PG", "PG-13"], true)).toBe("Up to PG-13 or unrated");
+    expect(describeRatings(["PG", "PG-13", "R", "NC-17"], false)).toBe("PG and up");
+    expect(describeRatings(["PG", "PG-13"], false)).toBe("PG to PG-13");
+    expect(describeRatings(["PG"], false)).toBe("Only PG");
     expect(describeRatings(MPAA_RATING_OPTIONS, false)).toBe("Rated only");
-    expect(describeRatings([], true)).toBe("Unrated only");
-    expect(describeRatings([], false)).toBe("None");
+    // A selection saved with a hole in it reads as the span it covers.
+    expect(describeRatings(["G", "R"], false)).toBe("Rated only");
   });
 
-  it("lists up to three genres in the sheet's order and counts beyond that", () => {
+  it("names skipped genres and only-genres in the sheet's order, counting beyond two", () => {
     const available = ["Action", "Comedy", "Drama", "Horror"];
-    expect(describeGenres(["Drama", "Action"], available, false)).toBe("Action, Drama");
-    expect(describeGenres(["Drama", "Action", "Comedy", "Horror"], available, false)).toBe("4 genres");
-    expect(describeGenres(["Drama"], available, true)).toBe("Drama or uncategorized");
+    expect(describeGenres(null, available, true, ["Horror"])).toBe("No Horror");
+    expect(describeGenres(null, available, true, ["Horror", "Action"])).toBe("No Action, Horror");
+    expect(describeGenres(null, available, true, ["Horror", "Action", "Drama"])).toBe("No 3 genres");
+    expect(describeGenres(["Drama", "Action"], available, false)).toBe("Only Action or Drama");
+    expect(describeGenres(["Drama", "Action", "Comedy"], available, false)).toBe("Only 3 genres");
+    expect(describeGenres(["Drama"], available, true)).toBe("Only Drama or uncategorized");
     expect(describeGenres([], available, false)).toBe("None");
   });
 

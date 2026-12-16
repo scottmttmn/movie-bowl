@@ -249,7 +249,8 @@ describe("useUserStreamingServices", () => {
     const nextSettings = {
       ...DEFAULT_DRAW_SETTINGS,
       prioritizeStreaming: true,
-      selectedRatings: ["PG-13", "R"],
+      // The ladder writes a range, so R carries NC-17 with it.
+      selectedRatings: ["PG-13", "R", "NC-17"],
       runtimeMaxMinutes: 180,
     };
 

@@ -1,4 +1,4 @@
-import { MPAA_RATING_OPTIONS } from "./movieRatings";
+import { MPAA_RATING_OPTIONS, getRatingRange, getRatingsInRange } from "./movieRatings";
 import { RENT_FROM_ANY, normalizeRentFrom } from "./rentalStores";
 
 export const RUNTIME_FILTER_MIN_MINUTES = 0;
@@ -45,6 +45,7 @@ export const DEFAULT_DRAW_SETTINGS = {
   selectedRatings: MPAA_RATING_OPTIONS,
   includeUnknownRatings: true,
   selectedGenres: null,
+  skippedGenres: [],
   includeUnknownGenres: true,
   runtimeMinMinutes: RUNTIME_FILTER_MIN_MINUTES,
   runtimeMaxMinutes: RUNTIME_FILTER_MAX_MINUTES,
@@ -74,10 +75,12 @@ export function clampTheaterTrailerCount(value) {
   return Math.min(max, Math.max(min, rounded));
 }
 
+// Ratings are a range on the ladder, so whatever was saved is read as the span
+// it covers. The draw, the TV and the sheet then all agree on what it means.
 function normalizeSelectedRatings(value) {
   if (!Array.isArray(value)) return DEFAULT_DRAW_SETTINGS.selectedRatings;
-  const normalized = value.filter((rating) => MPAA_RATING_OPTIONS.includes(rating));
-  return [...new Set(normalized)];
+  const { low, high } = getRatingRange(value);
+  return getRatingsInRange(low, high);
 }
 
 function normalizeSelectedGenres(value) {
@@ -87,6 +90,13 @@ function normalizeSelectedGenres(value) {
     .map((genre) => String(genre || "").trim())
     .filter(Boolean);
   return normalized.length > 0 ? [...new Set(normalized)] : [];
+}
+
+// Genres a draw leaves out. "Only" and "skip" are two ways to narrow and never
+// both at once: an "only" list wins, so a skip list beside it is dropped.
+function normalizeSkippedGenres(value, selectedGenres) {
+  if (Array.isArray(selectedGenres) || !Array.isArray(value)) return [];
+  return [...new Set(value.map((genre) => String(genre || "").trim()).filter(Boolean))];
 }
 
 export function normalizeDefaultDrawSettings(value) {
@@ -123,6 +133,7 @@ export function normalizeDefaultDrawSettings(value) {
         ? DEFAULT_DRAW_SETTINGS.includeUnknownRatings
         : Boolean(source.includeUnknownRatings),
     selectedGenres: normalizeSelectedGenres(source.selectedGenres),
+    skippedGenres: normalizeSkippedGenres(source.skippedGenres, normalizeSelectedGenres(source.selectedGenres)),
     includeUnknownGenres:
       source.includeUnknownGenres === undefined
         ? DEFAULT_DRAW_SETTINGS.includeUnknownGenres
@@ -165,6 +176,7 @@ export function buildDrawFiltersFromSettings(
     },
     genreFilter: {
       allowedGenres,
+      excludedGenres: normalized.skippedGenres,
       includeUnknown: normalized.includeUnknownGenres,
     },
     runtimeFilter: {

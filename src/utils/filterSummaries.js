@@ -1,4 +1,4 @@
-import { MPAA_RATING_OPTIONS } from "./movieRatings";
+import { RATING_LADDER, getRatingRange } from "./movieRatings";
 import { RUNTIME_FILTER_MAX_MINUTES, RUNTIME_FILTER_MIN_MINUTES } from "./drawSettings";
 
 // What each filter row reads back, in the words someone would use out loud:
@@ -13,22 +13,37 @@ export function formatMinutes(minutes) {
   return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
 }
 
-export function describeRatings(selected = MPAA_RATING_OPTIONS, includeUnknown = true) {
-  const all = selected.length === MPAA_RATING_OPTIONS.length;
-  if (all && includeUnknown) return "Any rating";
-  if (selected.length === 0) return includeUnknown ? "Unrated only" : "None";
-  const list = all ? "Rated only" : MPAA_RATING_OPTIONS.filter((rating) => selected.includes(rating)).join(", ");
-  return includeUnknown && !all ? `${list} or unrated` : list;
+export function describeRatings(selected, includeUnknown = true) {
+  const { low, high } = getRatingRange(selected);
+  const top = RATING_LADDER.length - 1;
+  if (low === 0 && high === top) return includeUnknown ? "Any rating" : "Rated only";
+  let range = `${RATING_LADDER[low]} to ${RATING_LADDER[high]}`;
+  if (low === high) range = `Only ${RATING_LADDER[low]}`;
+  else if (low === 0) range = `Up to ${RATING_LADDER[high]}`;
+  else if (high === top) range = `${RATING_LADDER[low]} and up`;
+  return includeUnknown ? `${range} or unrated` : range;
 }
 
-export function describeGenres(selected, available = [], includeUnknown = true) {
-  if (!Array.isArray(selected)) return includeUnknown ? "Any genre" : "Listed genres only";
-  if (selected.length === 0) return includeUnknown ? "Uncategorized only" : "None";
+function listGenres(names, joiner) {
+  if (names.length <= 2) return names.join(joiner);
+  return `${names.length} genres`;
+}
+
+// `selected` is the "only" list (null when nothing is singled out) and
+// `skipped` the genres left out; the sheet never holds both at once.
+export function describeGenres(selected, available = [], includeUnknown = true, skipped = []) {
   // In the sheet's own order where it knows the genres, so the summary does
   // not reshuffle as chips are tapped.
-  const ordered = available.filter((genre) => selected.includes(genre));
-  const names = ordered.length ? ordered : selected;
-  const list = names.length <= 3 ? names.join(", ") : `${names.length} genres`;
+  const inOrder = (names) => {
+    const ordered = available.filter((genre) => names.includes(genre));
+    return ordered.length === names.length ? ordered : names;
+  };
+  if (!Array.isArray(selected)) {
+    if (skipped.length > 0) return `No ${listGenres(inOrder(skipped), ", ")}`;
+    return includeUnknown ? "Any genre" : "Listed genres only";
+  }
+  if (selected.length === 0) return includeUnknown ? "Uncategorized only" : "None";
+  const list = `Only ${listGenres(inOrder(selected), " or ")}`;
   return includeUnknown ? `${list} or uncategorized` : list;
 }
 

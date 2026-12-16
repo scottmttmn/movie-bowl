@@ -34,6 +34,7 @@ export function buildTvDrawOptions(settings, streamingServices, availableGenres)
     },
     genreFilter: {
       allowedGenres: selectedGenres,
+      excludedGenres: Array.isArray(drawSettings.selectedGenres) ? [] : drawSettings.skippedGenres || [],
       includeUnknown: Boolean(drawSettings.includeUnknownGenres),
     },
     runtimeFilter: {
