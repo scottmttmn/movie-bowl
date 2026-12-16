@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import FeedbackSheet from "./FeedbackSheet";
 import NavBowlSwitcher from "./NavBowlSwitcher";
+import NavMenu from "./NavMenu";
 import bowlImage from "../assets/movie-bowl.webp";
 
 // Loaded on the first tap of ?, so the guide is not in every page's bundle.
@@ -160,86 +161,17 @@ export default function TopNav({
           </button>
 
           {isMenuOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-700/80 bg-slate-900/95 p-2 shadow-2xl shadow-black/50 backdrop-blur-xl"
-            >
-              <Link
-                to="/about"
-                role="menuitem"
-                onClick={() => setIsMenuOpen(false)}
-                className="flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-sm text-slate-200 transition hover:bg-slate-800 hover:text-white"
-              >
-                About
-              </Link>
-              {isAuthenticated ? (
-                <>
-                  <Link
-                    to="/invites"
-                    role="menuitem"
-                    onClick={() => setIsMenuOpen(false)}
-                    className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-slate-200 transition hover:bg-slate-800 hover:text-white ${
-                      isInvitesRoute ? "pointer-events-none bg-slate-800 text-slate-400" : ""
-                    }`}
-                  >
-                    <span>Invitations</span>
-                    {hasPendingInvites && (
-                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold leading-none text-white">
-                        {badgeCount}
-                      </span>
-                    )}
-                  </Link>
-                  <Link
-                    to="/watch-list"
-                    role="menuitem"
-                    onClick={() => setIsMenuOpen(false)}
-                    className={`flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-sm text-slate-200 transition hover:bg-slate-800 hover:text-white ${
-                      isWatchListRoute ? "pointer-events-none bg-slate-800 text-slate-400" : ""
-                    }`}
-                  >
-                    Watch History
-                  </Link>
-                  <Link
-                    to="/settings"
-                    role="menuitem"
-                    onClick={() => setIsMenuOpen(false)}
-                    className={`flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-sm text-slate-200 transition hover:bg-slate-800 hover:text-white ${
-                      isSettingsRoute ? "pointer-events-none bg-slate-800 text-slate-400" : ""
-                    }`}
-                  >
-                    Settings
-                  </Link>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsMenuOpen(false); setFeedbackSource("app"); }}
-                    className="flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-sm text-slate-200 transition hover:bg-slate-800 hover:text-white"
-                  >
-                    Send feedback
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      onSignOut?.();
-                    }}
-                    className="mt-1 flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-sm text-rose-300 transition hover:bg-rose-950/60 hover:text-rose-200"
-                  >
-                    Log out
-                  </button>
-                </>
-              ) : (
-                <Link
-                  to="/login"
-                  role="menuitem"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="mt-1 flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-sm text-rose-300 transition hover:bg-rose-950/60 hover:text-rose-200"
-                >
-                  Log in
-                </Link>
-              )}
-            </div>
+            <NavMenu
+              isAuthenticated={isAuthenticated}
+              isSettingsRoute={isSettingsRoute}
+              isWatchListRoute={isWatchListRoute}
+              isInvitesRoute={isInvitesRoute}
+              pendingInviteCount={hasPendingInvites ? pendingInviteCount : 0}
+              badgeCount={badgeCount}
+              onClose={() => setIsMenuOpen(false)}
+              onFeedback={() => { setIsMenuOpen(false); setFeedbackSource("app"); }}
+              onSignOut={() => { setIsMenuOpen(false); onSignOut?.(); }}
+            />
           )}
         </div>
         </div>
