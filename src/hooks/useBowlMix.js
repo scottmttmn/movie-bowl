@@ -7,6 +7,9 @@ import { supabase } from "../lib/supabase";
 // is heard.
 const WATCH_INTERVAL_MS = 3000;
 const GUEST_INTERVAL_MS = 60 * 1000;
+// A shared link can bring a friend in after the code is closed, so while it
+// is still good the bowl keeps listening, a little less eagerly.
+const LINK_INTERVAL_MS = 15 * 1000;
 
 function signature(guests) {
   // When they joined is in it because bringing movies again replaces every
@@ -25,6 +28,7 @@ function signature(guests) {
 export default function useBowlMix(bowlId, { enabled = false, onGuestsChanged } = {}) {
   const [state, setState] = useState({ bowlId: null, status: "idle", guests: [] });
   const [isWatching, setWatching] = useState(false);
+  const [linkOpenUntil, setLinkOpenUntil] = useState(null);
   const lastSignature = useRef(null);
   const onChangedRef = useRef(onGuestsChanged);
   useEffect(() => {
@@ -83,11 +87,23 @@ export default function useBowlMix(bowlId, { enabled = false, onGuestsChanged } 
   const guests = state.bowlId === bowlId ? state.guests : [];
   const hasGuests = guests.length > 0;
 
+  const isLinkOpen = Boolean(linkOpenUntil);
   useEffect(() => {
-    if (!enabled || !bowlId || (!isWatching && !hasGuests)) return undefined;
-    const timer = window.setInterval(() => { void refresh(); }, isWatching ? WATCH_INTERVAL_MS : GUEST_INTERVAL_MS);
+    if (!enabled || !bowlId || (!isWatching && !hasGuests && !isLinkOpen)) return undefined;
+    const interval = isWatching ? WATCH_INTERVAL_MS : isLinkOpen ? LINK_INTERVAL_MS : GUEST_INTERVAL_MS;
+    const timer = window.setInterval(() => { void refresh(); }, interval);
     return () => window.clearInterval(timer);
-  }, [bowlId, enabled, hasGuests, isWatching, refresh]);
+  }, [bowlId, enabled, hasGuests, isLinkOpen, isWatching, refresh]);
+
+  // The link stops listening when it stops working.
+  useEffect(() => {
+    if (!linkOpenUntil) return undefined;
+    const timer = window.setTimeout(
+      () => setLinkOpenUntil(null),
+      Math.min(Math.max(0, linkOpenUntil - Date.now()), 2 ** 31 - 1)
+    );
+    return () => window.clearTimeout(timer);
+  }, [linkOpenUntil]);
 
   // Read again the moment the first friend's evening ends, so their movies
   // leave the bowl when they do rather than at the next minute's read.
@@ -108,6 +124,8 @@ export default function useBowlMix(bowlId, { enabled = false, onGuestsChanged } 
       return { token: null, error };
     }
     const row = Array.isArray(data) ? data[0] : data;
+    const expiresAt = row?.expires_at ? Date.parse(row.expires_at) : NaN;
+    if (row?.token && Number.isFinite(expiresAt)) setLinkOpenUntil(expiresAt);
     return { token: row?.token || null, error: row?.token ? null : new Error("No code") };
   }, [bowlId]);
 
