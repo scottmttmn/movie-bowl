@@ -7,7 +7,7 @@ test("feedback sent from the menu reaches the server with the page and no query"
   await page.goto("/bowls?from=somewhere");
 
   await page.getByRole("button", { name: "Navigation menu", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Send feedback" }).click();
+  await page.getByRole("menuitem", { name: "Feedback" }).click();
   const sheet = page.getByRole("dialog", { name: "Feedback" });
   await sheet.getByRole("textbox").fill("The draw button needed two taps");
   await sheet.getByRole("button", { name: "Send", exact: true }).click();

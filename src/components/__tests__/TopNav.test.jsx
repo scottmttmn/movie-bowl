@@ -78,7 +78,7 @@ describe("TopNav", () => {
     expect(screen.queryByText("user@example.com")).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: /about/i })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /my bowls/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /watch history/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Watched" })).toBeInTheDocument();
     // The Google TV app loads /tv by URL, and a laptop is better served by the
     // dashboard, so the route stays without a way to it from here.
     expect(screen.queryByRole("menuitem", { name: /tv mode/i })).not.toBeInTheDocument();
@@ -128,7 +128,7 @@ describe("TopNav", () => {
     expect(screen.getByRole("link", { name: "Go to your home bowl" })).toHaveAttribute("href", "/bowl/bowl-7");
   });
 
-  it("keeps Invitations in the menu with no pending invitations and no badge", () => {
+  it("keeps Invites in the menu with no pending invitations and no badge", () => {
     render(
       <MemoryRouter>
         <TopNav isSettingsRoute={false} onSignOut={vi.fn()} userEmail="user@example.com" pendingInviteCount={0} />
@@ -136,7 +136,7 @@ describe("TopNav", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /navigation menu/i }));
-    const item = screen.getByRole("menuitem", { name: /invitations/i });
+    const item = screen.getByRole("menuitem", { name: /^invites/i });
     expect(item).toHaveAttribute("href", "/invites");
     expect(item).not.toHaveTextContent(/\d/);
   });
@@ -157,7 +157,7 @@ describe("TopNav", () => {
     expect(menuButton).toHaveTextContent("2");
 
     fireEvent.click(menuButton);
-    const inviteItem = screen.getByRole("menuitem", { name: /invitations/i });
+    const inviteItem = screen.getByRole("menuitem", { name: /^invites/i });
     expect(inviteItem).toHaveAttribute("href", "/invites");
     expect(inviteItem).toHaveTextContent("2");
   });
@@ -179,17 +179,35 @@ describe("TopNav", () => {
     ).toHaveTextContent("9+");
   });
 
-  it("hides the invite badge and menu entry when nothing is pending", () => {
+  it("hides the invite badge when nothing is pending", () => {
     render(
       <MemoryRouter>
         <TopNav isSettingsRoute={false} onSignOut={vi.fn()} userEmail="user@example.com" />
       </MemoryRouter>
     );
 
-    expect(screen.getByRole("button", { name: /^navigation menu$/i })).toBeInTheDocument();
+    const menuButton = screen.getByRole("button", { name: /^navigation menu$/i });
+    expect(menuButton).not.toHaveTextContent(/\d/);
 
-    fireEvent.click(screen.getByRole("button", { name: /navigation menu/i }));
-    expect(screen.queryByRole("menuitem", { name: /invites/i })).not.toBeInTheDocument();
+    fireEvent.click(menuButton);
+    expect(screen.getByRole("menuitem", { name: "Invites" })).not.toHaveTextContent(/\d/);
+  });
+
+  // Watched, Invites and Settings are the tiles; the rest is one quiet line.
+  it("marks the tile for the page you are on and keeps the rest of the menu below", () => {
+    render(
+      <MemoryRouter initialEntries={["/watch-list"]}>
+        <TopNav isWatchListRoute onSignOut={vi.fn()} />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Navigation menu" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(
+      ["Watched", "Invites", "Settings", "About", "Feedback", "Log out"]
+    );
+    expect(screen.getByRole("menuitem", { name: "Watched" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("menuitem", { name: "Settings" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveAttribute("href", "/settings");
   });
 
   it("does not surface invites to logged out visitors", () => {
@@ -221,7 +239,7 @@ describe("TopNav", () => {
 
     expect(screen.getByRole("menuitem", { name: /about/i })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: /log in/i })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: /watch history/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /watched/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /tv mode/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /settings/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /log out/i })).not.toBeInTheDocument();
@@ -233,7 +251,7 @@ describe("TopNav", () => {
     const { container } = render(<MemoryRouter><TopNav onAddMovie={vi.fn()} /></MemoryRouter>);
 
     fireEvent.click(screen.getByRole("button", { name: "Navigation menu" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Send feedback" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Feedback" }));
 
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     const dialog = screen.getByRole("dialog", { name: "Feedback" });
@@ -275,7 +293,7 @@ describe("TopNav", () => {
       </MemoryRouter>
     );
     fireEvent.click(screen.getByRole("button", { name: "Navigation menu" }));
-    expect(screen.queryByRole("menuitem", { name: "Send feedback" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Feedback" })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
