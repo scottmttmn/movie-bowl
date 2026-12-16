@@ -25,6 +25,35 @@ comment on column public.bowl_movies.mix_guest_id is
 comment on column public.bowl_movies.mix_source_movie_ids is
   'One-night mix: the friend''s own slips of this title, in the bowls they brought.';
 
+-- Only join_bowl_mix says a slip is a friend's copy. Through the table API a
+-- member could otherwise name a visiting friend and their slips, and a draw
+-- of that forged copy would settle into the friend's own bowl.
+create function public._guard_bowl_movie_mix_columns()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if current_user in ('anon', 'authenticated') and (
+    (tg_op = 'INSERT' and (new.mix_guest_id is not null or new.mix_source_movie_ids is not null))
+    or (tg_op = 'UPDATE' and (
+      new.mix_guest_id is distinct from old.mix_guest_id
+      or new.mix_source_movie_ids is distinct from old.mix_source_movie_ids
+    ))
+  ) then
+    raise exception 'Only a friend bringing their movies can mark a visiting slip.'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger bowl_movies_guard_mix_columns
+  before insert or update of mix_guest_id, mix_source_movie_ids on public.bowl_movies
+  for each row execute function public._guard_bowl_movie_mix_columns();
+
+revoke all on function public._guard_bowl_movie_mix_columns() from public, anon, authenticated;
+
 create index bowl_movies_mix_guest_idx
   on public.bowl_movies (bowl_id, mix_guest_id)
   where mix_guest_id is not null;
@@ -518,6 +547,13 @@ begin
     where m.id = any (v_movie.mix_source_movie_ids)
       and m.drawn_at is null
       and m.added_by = v_movie.mix_guest_id
+      -- Only from the bowls the friend chose to bring.
+      and m.bowl_id = any (coalesce((
+        select guest.source_bowl_ids
+        from public.bowl_mix_guests guest
+        where guest.bowl_id = v_event.bowl_id
+          and guest.user_id = v_movie.mix_guest_id
+      ), '{}'))
     for update
   loop
     -- Two or more of that bowl's people here: their movie night too.
@@ -891,6 +927,9 @@ begin
       and child.removed_at is null
     for update
   loop
+    -- A friend's bowl deleted since has nowhere to take it back; the undo
+    -- still goes through everywhere else.
+    if v_child.bowl_id is not null then
     begin
       insert into public.bowl_movies (
         bowl_id, added_by, tmdb_id, title, poster_path, release_date, runtime,
@@ -906,6 +945,7 @@ begin
       -- Someone there added it again since: it is already back.
       when unique_violation then null;
     end;
+    end if;
 
     update public.bowl_draw_events
     set returned_at = v_returned_at,

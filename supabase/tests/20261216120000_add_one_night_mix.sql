@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(39);
+select plan(41);
 
 -- Scott owns Friday Night, with Jordan. Sam shares a bowl with Riley and keeps
 -- one of their own; Casey belongs to none of it.
@@ -297,6 +297,43 @@ select is(
   (select count(*) from public.bowl_movies where bowl_id = '10000000-0000-0000-0000-000000001601' and mix_guest_id is not null and drawn_at is null),
   0::bigint, 'leaving the drawn ones as history'
 );
+
+-- Only join_bowl_mix marks a friend's copy: Scott cannot forge one through
+-- the table to reach into Sam's bowls.
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000001601');
+select throws_ok(
+  $$ insert into public.bowl_movies (bowl_id, tmdb_id, title, added_by, mix_guest_id, mix_source_movie_ids)
+     values ('10000000-0000-0000-0000-000000001601', 1609, 'Forged', '00000000-0000-0000-0000-000000001601',
+             '00000000-0000-0000-0000-000000001603', array['20000000-0000-0000-0000-000000001606']::uuid[]) $$,
+  '42501', 'Only a friend bringing their movies can mark a visiting slip.',
+  'nobody marks a slip as a friend''s through the table'
+);
+reset role;
+
+-- A friend's bowl deleted after the draw: putting it back still undoes the
+-- rest. Sam and Riley bring their movies again and Dune is drawn with both.
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000001603');
+select public.join_bowl_mix((select token from mix_code), array['10000000-0000-0000-0000-000000001602']::uuid[]);
+select pg_temp.act_as('00000000-0000-0000-0000-000000001604');
+select public.join_bowl_mix((select token from mix_code), array['10000000-0000-0000-0000-000000001602']::uuid[]);
+select pg_temp.act_as('00000000-0000-0000-0000-000000001601');
+create temporary table drawn_cozy on commit drop as
+select pg_temp.copy_of('Something cozy') as id;
+grant select on drawn_cozy to authenticated;
+select public.draw_bowl_movie((select id from drawn_cozy), 'UTC');
+select public.settle_bowl_mix_draw((select id from drawn_cozy), '{}');
+reset role;
+update public.bowl_draw_events set bowl_id = null
+where mix_parent_event_id = (select id from public.bowl_draw_events where source_bowl_movie_id = (select id from drawn_cozy));
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000001601');
+select lives_ok(
+  format('select public.return_bowl_draw_to_bowl(%L)', (select id from public.bowl_draw_events where source_bowl_movie_id = (select id from drawn_cozy))),
+  'a deleted friend''s bowl does not stop the put back'
+);
+reset role;
 
 -- A bowl nearly full: the draw takes at most 500 candidates, so a friend
 -- brings only what fits.

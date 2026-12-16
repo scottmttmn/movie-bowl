@@ -298,6 +298,8 @@ drop function public.join_bowl_mix(text, uuid[]);
 drop function public.get_bowl_mix_invite(text);
 drop function public.get_bowl_mix_link(uuid);
 drop function public._purge_bowl_mix(uuid);
+drop trigger bowl_movies_guard_mix_columns on public.bowl_movies;
+drop function public._guard_bowl_movie_mix_columns();
 
 delete from public.bowl_movies where mix_guest_id is not null and drawn_at is null;
 
