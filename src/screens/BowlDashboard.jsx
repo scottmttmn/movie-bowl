@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import HoldToDrawButton from "../components/HoldToDrawButton";
 import BowlStatLine from "../components/BowlStatLine";
 import WatchedMoviesStrip from "../components/WatchedMoviesStrip";
-import YearRecap from "../components/YearRecap";
 import StarterPackOffer from "../components/StarterPackOffer";
 import { getProfileDisplayName } from "../utils/profileIdentity";
 import { STARTER_PACK_SHELF_HASH } from "../utils/starterPacks";
@@ -2211,9 +2210,9 @@ return (
               {myMoviesErrorMessage && <p className="mt-2 text-sm text-rose-300">{myMoviesErrorMessage}</p>}
             </section>
 
-            {!isSlipBowl && !isFirstLoad && (
-              <YearRecap key={bowlId} watched={bowl.watched} name={displayBowlName} />
-            )}
+            {/* The year recap is held back while its redesign is decided
+                (output/designs/year-recap.md); YearRecap still builds and
+                tests on its own, so bringing it back is this one mount. */}
 
             <section id="watched" className="panel-muted watched-panel mt-4 w-full max-w-full min-w-0 overflow-x-auto">
                 <WatchedMoviesStrip
