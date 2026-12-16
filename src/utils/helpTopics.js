@@ -224,8 +224,8 @@ export const HELP_TOPICS = [
   },
   {
     id: "log_watched",
-    ask: "Record a movie I watched outside the app; add something to my watch history by hand.",
-    answer: "Log any movie you watched in Watch History.",
+    ask: "Record a movie I watched outside the app; add something to my watch history by hand, or on a past date.",
+    answer: "Tap the day you watched it on the Watch History calendar, or + for today.",
     to: "/watch-list",
     label: "Watch History",
   },

@@ -55,3 +55,44 @@ export default function WatchHistoryCard({ movie, rating = null, canRate = false
     </article>
   );
 }
+
+// One movie in the list beside the calendar: the day, the title and your
+// thumbs. The calendar shows the posters, so the list is there to read titles
+// and to rate, and the movie's sheet holds the rest.
+export function WatchHistoryRow({ movie, rating = null, canRate = false, onOpen, onRate }) {
+  return (
+    <li aria-label={movie.title} className="relative flex items-center gap-3 border-b border-slate-800/80 py-2">
+      <span className="w-7 shrink-0 text-center text-lg font-bold text-slate-300" aria-hidden="true">
+        {movie.watchedDate?.getDate()}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="line-clamp-2 font-semibold leading-snug text-slate-100">
+          <button
+            type="button"
+            onClick={onOpen}
+            className="text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-rose-800/60"
+          >
+            {movie.title}
+          </button>
+          {/* A draw for yourself: the one entry kind whose sheet can undo it. */}
+          {movie.source_kind === "solo_draw" && (
+            <span className="ml-2 inline-block rounded-full border border-slate-700 px-2 py-0.5 align-middle text-xs font-normal text-slate-400">
+              Solo
+            </span>
+          )}
+        </h3>
+        {canRate && (
+          <div className="relative z-10 -ml-1 mt-0.5 w-fit">
+            <MovieThumbs
+              title={movie.title}
+              value={rating}
+              onChange={(next) => onRate?.(movie, next)}
+              size="sm"
+              quiet
+            />
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}

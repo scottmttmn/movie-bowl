@@ -17,6 +17,8 @@ function normalizeDateInput(value) {
 
 export default function WatchHistoryEntryModal({
   entry = null,
+  // A new entry's date when it was started from a day on the calendar.
+  defaultWatchedOn = null,
   onClose,
   onSave,
   onDelete,
@@ -31,7 +33,7 @@ export default function WatchHistoryEntryModal({
 }) {
   const [selectedMovie, setSelectedMovie] = useState(entry);
   const [title, setTitle] = useState(entry?.title || "");
-  const [watchedOn, setWatchedOn] = useState(normalizeDateInput(entry?.watched_on) || getToday());
+  const [watchedOn, setWatchedOn] = useState(normalizeDateInput(entry?.watched_on) || normalizeDateInput(defaultWatchedOn) || getToday());
   const [releaseDate, setReleaseDate] = useState(normalizeDateInput(entry?.release_date));
   const [note, setNote] = useState(entry?.personal_note || "");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -40,6 +42,15 @@ export default function WatchHistoryEntryModal({
   const [ratingDraft, setRatingDraft] = useState(() => (canRate && entry ? ratingFor(entry) ?? null : null));
 
   const isEditing = Boolean(entry?.id);
+  const startDay = isEditing ? "" : normalizeDateInput(defaultWatchedOn);
+  const startDayLabel = startDay
+    ? new Date(...startDay.split("-").map((part, index) => Number(part) - (index === 1 ? 1 : 0))).toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "";
   const canUndoSolo = isWithinSoloUndoWindow(entry);
   // Only the entries whose draw actually took copies away have something to put
   // back, so the confirmation promises a restore only when one is coming.
@@ -96,9 +107,15 @@ export default function WatchHistoryEntryModal({
 
         {!selectedMovie ? (
           <>
-            <p className="mt-2 text-sm text-slate-400">
-              Search for a movie, or add a custom title you watched.
-            </p>
+            {/* Started from a day on the calendar: that day, so the search
+                below reads as filling it. */}
+            {startDayLabel ? (
+              <p className="mt-2 text-sm font-semibold text-rose-300" data-testid="log-day">{startDayLabel}</p>
+            ) : (
+              <p className="mt-2 text-sm text-slate-400">
+                Search for a movie, or add a custom title you watched.
+              </p>
+            )}
             <MovieSearch onAddMovie={chooseMovie} includeComment={false} />
           </>
         ) : (

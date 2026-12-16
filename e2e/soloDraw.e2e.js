@@ -1,4 +1,5 @@
 import { expect, test } from "./support/fakeBackend";
+import { watchedList } from "./support/watchHistory";
 
 function seedTwoBowls(backend) {
   backend.state.bowls.push(
@@ -73,7 +74,7 @@ test("drawing for yourself commits to history and leaves the bowl untouched", as
   expect(backend.state.bowl_draw_events).toHaveLength(0);
 
   await page.goto("/watch-list");
-  const entry = page.getByRole("article", { name: "Solo One Pick" });
+  const entry = watchedList(page).getByRole("listitem", { name: "Solo One Pick" });
   await expect(entry).toBeVisible();
   await expect(entry.getByText("Solo", { exact: true })).toBeVisible();
 });
@@ -92,7 +93,7 @@ test("watch history can remove the bowl copies of a draw for yourself", async ({
   await reveal.getByRole("button", { name: "Close" }).click();
 
   await page.goto("/watch-list");
-  await page.getByRole("button").filter({ hasText: drawnTitle }).click();
+  await watchedList(page).getByRole("button", { name: drawnTitle }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Edit history" }).click();
   await page.getByRole("button", { name: "Remove from my bowls…" }).click();
 
@@ -145,7 +146,7 @@ test("automatic removal empties the bowls at reveal and undo puts them back", as
   await page.keyboard.press("Escape");
 
   await page.goto("/watch-list");
-  await page.getByRole("button").filter({ hasText: "Solo One Pick" }).click();
+  await watchedList(page).getByRole("button", { name: "Solo One Pick" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Edit history" }).click();
   await page.getByRole("button", { name: "Undo draw" }).click();
   await expect(

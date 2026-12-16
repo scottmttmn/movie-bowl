@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
@@ -81,12 +81,16 @@ async function openEditor() {
       <WatchListPage />
     </MemoryRouter>
   );
-  await waitFor(() => expect(screen.getByText("Solo Pick")).toBeInTheDocument());
-  fireEvent.click(screen.getByRole("button", { name: /Solo Pick/ }));
+  // The list beside the calendar, not the day the movie sits on.
+  const list = await screen.findByRole("list", { name: "Watched this month" });
+  fireEvent.click(within(list).getByRole("button", { name: "Solo Pick" }));
   fireEvent.click(await screen.findByRole("button", { name: "Edit history" }));
 }
 
 beforeEach(() => {
+  // The calendar opens on this month: the entry's. Only the clock is fake.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 8, 15, 20));
   mocks.state.watchedRows = [soloEntry()];
   mocks.state.removedCopies = [
     { id: "copy-1", bowlId: "bowl-1", bowlName: "First Bowl", title: "Solo Pick" },
@@ -98,7 +102,10 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("WatchListPage solo undo", () => {
   // Inside the window the two actions are no longer the same act: only undo

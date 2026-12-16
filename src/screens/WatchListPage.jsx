@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AddMovieModal from "../components/AddMovieModal";
 import RemoveFromBowlsModal from "../components/RemoveFromBowlsModal";
 import WatchHistoryEntryModal from "../components/WatchHistoryEntryModal";
-import WatchHistoryCard from "../components/WatchHistoryCard";
+import WatchHistoryCard, { WatchHistoryRow } from "../components/WatchHistoryCard";
+import WatchHistoryCalendar from "../components/WatchHistoryCalendar";
 import WatchHistoryTimeline from "../components/WatchHistoryTimeline";
-import WatchedYearLine from "../components/WatchedYearLine";
 import { ListSearchField, SearchGlyph, StripNoMatch as StripNoMatchGlyph } from "../components/ListSearch";
 import { LIST_SEARCH_THRESHOLD, filterByListQuery } from "../utils/listSearch";
 import WatchHistoryShareSheet, { LinkGlyph } from "../components/WatchHistoryShareSheet";
@@ -24,11 +24,8 @@ import { getMovieNoteValidationError, normalizeMovieNote } from "../utils/movieN
 import { updateOwnWatchComment } from "../lib/watchComments";
 import { fetchMyMovieRatings, saveMyMovieRating } from "../lib/thumbRatings";
 import { getEntryRating, indexRatings, ratingKeyFor, withEntryRating } from "../utils/thumbRatings";
-import {
-  getWatchedDate,
-  getWatchedYears,
-  groupWatchHistoryByMonth,
-} from "../utils/watchHistoryTimeline";
+import { getWatchedDate, groupWatchHistoryByMonth } from "../utils/watchHistoryTimeline";
+import { getMonthBounds, getMonthRows, monthOf, resolveMonth } from "../utils/watchHistoryCalendar";
 import { fetchMyWatchHistoryShareLink } from "../lib/watchHistoryShare";
 import {
   buildLetterboxdWatchedCsv,
@@ -45,11 +42,16 @@ export default function WatchListPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState(null);
   const [selectedDetailMovie, setSelectedDetailMovie] = useState(null);
-  const [selectedYear, setSelectedYear] = useState(null);
+  // Null follows this month. Read once: a page left open past midnight keeps
+  // the day it opened on rather than moving under someone's finger.
+  const [selectedMonth, setSelectedMonth] = useState(null);
+  const [today] = useState(() => new Date());
   const [isSearching, setIsSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [isEntryEditorOpen, setIsEntryEditorOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
+  // The day tapped on the calendar, which a new entry starts on.
+  const [logDate, setLogDate] = useState(null);
   const [entryEditorError, setEntryEditorError] = useState("");
   const [isSavingEntry, setIsSavingEntry] = useState(false);
   const [bowlRemoval, setBowlRemoval] = useState(null);
@@ -175,7 +177,6 @@ export default function WatchListPage() {
             watchedDate,
             watchedDateLabel: formatWatchedDate(movie?.watched_on ?? movie?.drawn_at),
             createdAt: getWatchedDate(movie?.created_at),
-            watchedYear: watchedDate?.getFullYear() ?? null,
             releaseYear: movie?.release_date ? String(movie.release_date).split("-")[0] : "—",
             posterUrl: getPosterUrl(movie, "w200"),
           };
@@ -187,26 +188,18 @@ export default function WatchListPage() {
         ),
     [movies]
   );
-  const availableYears = useMemo(() => getWatchedYears(rows), [rows]);
-  const activeYear =
-    selectedYear !== null && availableYears.includes(selectedYear)
-      ? selectedYear
-      : availableYears[0] ?? null;
-  // A search spans every year: you are looking for a film, not a year.
+  const monthBounds = useMemo(() => getMonthBounds(rows, today), [rows, today]);
+  const activeMonth = resolveMonth(selectedMonth, monthBounds);
+  const monthRows = useMemo(() => getMonthRows(rows, activeMonth), [rows, activeMonth]);
+  // A search spans every month and year: you are looking for a film, not a
+  // date. Its results are a list, dated, rather than a calendar to page.
   const hasQuery = isSearching && query.trim() !== "";
-  const filteredRows = useMemo(
-    () => (hasQuery ? filterByListQuery(rows, query) : rows.filter((movie) => movie.watchedYear === activeYear)),
-    [activeYear, hasQuery, query, rows]
-  );
-  const monthGroups = useMemo(
-    () => groupWatchHistoryByMonth(filteredRows, { withYear: hasQuery }),
-    [filteredRows, hasQuery]
-  );
+  const searchRows = useMemo(() => (hasQuery ? filterByListQuery(rows, query) : []), [hasQuery, query, rows]);
+  const searchGroups = useMemo(() => groupWatchHistoryByMonth(searchRows, { withYear: true }), [searchRows]);
   const canSearch = rows.length > LIST_SEARCH_THRESHOLD;
   const letterboxdExport = useMemo(() => buildLetterboxdWatchedCsv(rows), [rows]);
   const canExportLetterboxd =
     !isLoading && !errorMessage && letterboxdExport.exportedCount > 0;
-  const emptyCountLabel = rows.length === 1 ? "1 watched movie" : `${rows.length} watched movies`;
 
   const handleExportLetterboxd = () => {
     if (!canExportLetterboxd) return;
@@ -315,6 +308,10 @@ export default function WatchListPage() {
 
       setIsEntryEditorOpen(false);
       setEditingEntry(null);
+      setLogDate(null);
+      // Land on the month the movie went into, so the save is seen happening.
+      const savedOn = getWatchedDate(entry.watched_on);
+      if (savedOn) setSelectedMonth(monthOf(savedOn));
       await loadWatchList();
       setRatingNotice(ratingFailed ? "Saved, but your rating did not. Tap the thumbs to try again." : "");
 
@@ -508,30 +505,27 @@ export default function WatchListPage() {
               />
             )}
             {!isSearching && !isLoading && !errorMessage && rows.length > 0 && (
-              activeYear === null ? (
-                <p className="col-span-2 row-start-2 mt-3 text-sm font-medium text-slate-400">{emptyCountLabel}</p>
-              ) : (
-                <WatchedYearLine
-                  className="col-span-2 row-start-2 mt-3"
-                  count={filteredRows.length}
-                  years={availableYears}
-                  activeYear={activeYear}
-                  onYearChange={setSelectedYear}
-                  allTimeCount={rows.length}
-                >
-                  {canSearch && (
-                    <button
-                      type="button"
-                      className="-my-1 ml-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-100"
-                      aria-label="Search watch history"
-                      title="Search watch history"
-                      onClick={() => setIsSearching(true)}
-                    >
-                      <SearchGlyph className="h-[18px] w-[18px]" />
-                    </button>
-                  )}
-                </WatchedYearLine>
-              )
+              // The calendar pages through months and its picker holds the
+              // years, so the line under the title is the whole history.
+              <p
+                data-testid="watched-count-line"
+                className="col-span-2 row-start-2 mt-3 flex items-center gap-x-1.5 text-sm font-medium text-slate-400"
+              >
+                <span>
+                  <span className="font-semibold text-slate-100">{rows.length}</span> watched
+                </span>
+                {canSearch && (
+                  <button
+                    type="button"
+                    className="-my-1 ml-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-100"
+                    aria-label="Search watch history"
+                    title="Search watch history"
+                    onClick={() => setIsSearching(true)}
+                  >
+                    <SearchGlyph className="h-[18px] w-[18px]" />
+                  </button>
+                )}
+              </p>
             )}
           </div>
           <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-2">
@@ -555,6 +549,7 @@ export default function WatchListPage() {
               onClick={() => {
                 setEntryEditorError("");
                 setEditingEntry(null);
+                setLogDate(null);
                 setIsEntryEditorOpen(true);
               }}
             >
@@ -621,14 +616,49 @@ export default function WatchListPage() {
               Add a movie yourself, or draw one from a bowl to record it automatically.
             </p>
           </div>
-        ) : hasQuery && filteredRows.length === 0 ? (
+        ) : hasQuery && searchRows.length === 0 ? (
           <div className="flex justify-center py-10">
             <StripNoMatchGlyph />
           </div>
+        ) : !hasQuery ? (
+          <WatchHistoryCalendar
+            rows={rows}
+            month={activeMonth}
+            bounds={monthBounds}
+            today={today}
+            onMonthChange={setSelectedMonth}
+            ratingFor={ratings ? (movie) => getEntryRating(ratings, movie) : null}
+            onOpenMovie={async (movie) => {
+              setSelectedDetailMovie(await buildDetailMovie(movie));
+            }}
+            onLogDay={(dateKey) => {
+              setEntryEditorError("");
+              setEditingEntry(null);
+              setLogDate(dateKey);
+              setIsEntryEditorOpen(true);
+            }}
+          >
+            {monthRows.length > 0 && (
+              <ol aria-label="Watched this month">
+                {monthRows.map((movie) => (
+                  <WatchHistoryRow
+                    key={movie.id}
+                    movie={movie}
+                    canRate={Boolean(ratings)}
+                    rating={getEntryRating(ratings, movie)}
+                    onRate={handleRate}
+                    onOpen={async () => {
+                      setSelectedDetailMovie(await buildDetailMovie(movie));
+                    }}
+                  />
+                ))}
+              </ol>
+            )}
+          </WatchHistoryCalendar>
         ) : (
           <div className="space-y-8">
             <WatchHistoryTimeline
-              monthGroups={monthGroups}
+              monthGroups={searchGroups}
               renderMovie={(movie) => (
                 <WatchHistoryCard
                   key={movie.id}
@@ -688,12 +718,14 @@ export default function WatchListPage() {
       {isEntryEditorOpen && (
         <WatchHistoryEntryModal
           entry={editingEntry}
+          defaultWatchedOn={logDate}
           ratingFor={ratings ? ratingForMovie : undefined}
           onClose={() => {
             if (isSavingEntry) return;
             setEntryEditorError("");
             setIsEntryEditorOpen(false);
             setEditingEntry(null);
+            setLogDate(null);
           }}
           onSave={handleSaveEntry}
           onDelete={handleDeleteEntry}

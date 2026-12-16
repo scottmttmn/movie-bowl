@@ -1,4 +1,5 @@
 import { expect, test } from "./support/fakeBackend";
+import { showWatchedMonth } from "./support/watchHistory";
 
 // A Watch History link: one private, read-only page. The viewer gets the same
 // calendar without the bowl it came from or anyone else's reason for a slip,
@@ -40,6 +41,7 @@ test("a shared Watch History shows the calendar, hides bowls, and stops when tur
   await backend.authenticate(page);
 
   await page.goto("/watch-list");
+  await showWatchedMonth(page, "2026-11-08");
   await expect(page.getByRole("heading", { name: "Paris, Texas" })).toBeVisible();
   await page.getByRole("button", { name: "Share watch history", exact: true }).click();
 

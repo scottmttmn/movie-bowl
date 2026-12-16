@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getWatchedDate, getWatchedYears, groupWatchHistoryByMonth } from "../watchHistoryTimeline";
+import { getWatchedDate, groupWatchHistoryByMonth } from "../watchHistoryTimeline";
 
 const row = (id, watchedOn) => ({ id, watchedDate: getWatchedDate(watchedOn) });
 
@@ -9,12 +9,6 @@ describe("watchHistoryTimeline", () => {
     expect([date.getFullYear(), date.getMonth(), date.getDate()]).toEqual([2026, 10, 8]);
     expect(getWatchedDate(null)).toBeNull();
     expect(getWatchedDate("not a date")).toBeNull();
-  });
-
-  it("lists the years watched, newest first", () => {
-    expect(getWatchedYears([row(1, "2025-01-02"), row(2, "2026-03-04"), row(3, "2026-05-06"), { id: 4 }])).toEqual([
-      2026, 2025,
-    ]);
   });
 
   it("groups by month and then by day, keeping the order given", () => {

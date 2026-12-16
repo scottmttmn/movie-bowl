@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import WatchedYearLine from "../components/WatchedYearLine";
-import WatchHistoryTimeline from "../components/WatchHistoryTimeline";
+import WatchHistoryCalendar from "../components/WatchHistoryCalendar";
 import { RatingMark } from "../components/MovieThumbs";
 import { normalizeRating } from "../utils/thumbRatings";
 import { fetchSharedWatchHistory } from "../lib/watchHistoryShare";
 import { getPosterUrl } from "../utils/getPosterUrl";
-import {
-  getWatchedDate,
-  getWatchedYears,
-  groupWatchHistoryByMonth,
-} from "../utils/watchHistoryTimeline";
+import { getWatchedDate } from "../utils/watchHistoryTimeline";
+import { getLatestWatchedMonth, getMonthBounds, getMonthRows, resolveMonth } from "../utils/watchHistoryCalendar";
 
-// What a Watch History link opens: the owner's calendar, read-only. It shows
+// What a Watch History link opens: the owner's calendar, read-only, opening
+// on the last month they watched something. It shows
 // the title, year and day; never which bowl a movie came from or anyone else's
 // reason for adding it, and the owner's own comments and thumbs only when
 // they chose to.
@@ -20,7 +17,8 @@ import {
 export default function SharedWatchHistoryPage() {
   const { token } = useParams();
   const [history, setHistory] = useState({ status: "loading" });
-  const [selectedYear, setSelectedYear] = useState(null);
+  const [selectedMonth, setSelectedMonth] = useState(null);
+  const [today] = useState(() => new Date());
 
   useEffect(() => {
     let active = true;
@@ -43,13 +41,10 @@ export default function SharedWatchHistoryPage() {
       })),
     [history.entries]
   );
-  const years = useMemo(() => getWatchedYears(rows), [rows]);
-  const activeYear = selectedYear !== null && years.includes(selectedYear) ? selectedYear : years[0] ?? null;
-  const yearRows = useMemo(
-    () => rows.filter((movie) => movie.watchedDate?.getFullYear() === activeYear),
-    [rows, activeYear]
-  );
-  const monthGroups = useMemo(() => groupWatchHistoryByMonth(yearRows), [yearRows]);
+  const bounds = useMemo(() => getMonthBounds(rows, today), [rows, today]);
+  const activeMonth = resolveMonth(selectedMonth || getLatestWatchedMonth(rows, today), bounds);
+  const monthRows = useMemo(() => getMonthRows(rows, activeMonth), [rows, activeMonth]);
+  const whose = history.displayName || "They";
 
   const heading = history.displayName ? `${history.displayName}’s movies` : "Watch History";
 
@@ -69,55 +64,52 @@ export default function SharedWatchHistoryPage() {
         ) : (
           <>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">{heading}</h1>
-            {years.length > 0 ? (
-              <WatchedYearLine
-                className="mt-3 mb-7"
-                count={yearRows.length}
-                years={years}
-                activeYear={activeYear}
-                onYearChange={setSelectedYear}
-              />
+            {rows.length > 0 ? (
+              <>
+                <p className="mt-3 mb-7 text-sm font-medium text-slate-400">
+                  <span className="font-semibold text-slate-100">{rows.length}</span> watched
+                </p>
+                <WatchHistoryCalendar
+                  rows={rows}
+                  month={activeMonth}
+                  bounds={bounds}
+                  today={today}
+                  onMonthChange={setSelectedMonth}
+                  ratingFor={history.includeComments ? (movie) => normalizeRating(movie.rating) : null}
+                  ratingWhose={whose}
+                >
+                  {monthRows.length > 0 && (
+                    <ol aria-label="Watched this month">
+                      {monthRows.map((movie) => (
+                        <li key={movie.key} aria-label={movie.title} className="flex items-start gap-3 border-b border-slate-800/80 py-2.5">
+                          <span className="w-7 shrink-0 text-center text-lg font-bold text-slate-300" aria-hidden="true">
+                            {movie.watchedDate?.getDate()}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-baseline gap-x-2">
+                              <h3 className="font-semibold leading-snug text-slate-100">{movie.title}</h3>
+                              {movie.releaseYear !== "—" && <span className="text-sm text-slate-400">{movie.releaseYear}</span>}
+                            </div>
+                            {/* The owner's thumbs and comments, only under the
+                                switch they chose. */}
+                            {history.includeComments && movie.personal_note && (
+                              <p className="mt-1.5 border-l-2 border-rose-800/70 pl-2.5 text-sm italic leading-6 text-slate-300">
+                                {movie.personal_note}
+                              </p>
+                            )}
+                          </div>
+                          {history.includeComments && (
+                            <RatingMark value={normalizeRating(movie.rating)} whose={whose} className="mt-0.5 shrink-0" />
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </WatchHistoryCalendar>
+              </>
             ) : (
               <p className="mt-4 text-sm text-slate-400">Nothing watched yet.</p>
             )}
-
-            <WatchHistoryTimeline
-              monthGroups={monthGroups}
-              renderMovie={(movie) => (
-                <div
-                  key={movie.key}
-                  className="flex w-full items-center gap-4 rounded-2xl border border-slate-700/80 bg-slate-950/45 p-3"
-                >
-                  {/* The owner's thumb rides on the poster, and only under the
-                      same switch as their comments. */}
-                  <div className="relative flex-shrink-0">
-                    <img
-                      src={movie.posterUrl}
-                      alt=""
-                      className="h-24 w-16 rounded-xl object-cover shadow-md shadow-black/30"
-                    />
-                    {history.includeComments && (
-                      <RatingMark
-                        value={normalizeRating(movie.rating)}
-                        whose={history.displayName || "They"}
-                        className="absolute bottom-1 left-1"
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <h3 className="text-lg font-semibold text-slate-100">{movie.title}</h3>
-                      <span className="text-sm text-slate-400">({movie.releaseYear})</span>
-                    </div>
-                    {history.includeComments && movie.personal_note && (
-                      <p className="mt-2 border-l-2 border-rose-800/70 pl-2.5 text-sm italic leading-6 text-slate-300">
-                        {movie.personal_note}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-            />
           </>
         )}
       </main>

@@ -1,4 +1,5 @@
 import { expect, test } from "./support/fakeBackend";
+import { showWatchedMonth, watchedList } from "./support/watchHistory";
 
 // One rating per person per movie, on four thumbs. Watch History and a bowl's
 // watched movies edit the same rating; in a bowl the others' thumbs stay face
@@ -86,6 +87,7 @@ test("a thumb tapped on Watch History is the one the bowl shows, and it turns th
 
   // The same rating, from the other side.
   await page.goto("/watch-list");
+  await showWatchedMonth(page, backend.state.user_watch_events[0].watched_on);
   const thumbs = page.getByRole("group", { name: "Your rating for Paris, Texas" });
   await expect(thumbs.getByRole("button", { name: "Like", exact: true })).toHaveAttribute("aria-pressed", "true");
 
@@ -110,5 +112,7 @@ test("the shared history link shows the owner's thumbs only with comments on", a
 
   backend.state.watchShareLinks["user-smoke"].include_comments = true;
   await page.reload();
-  await expect(page.getByRole("img", { name: "Scott rated it: Love" })).toBeVisible();
+  // On the day in the calendar, and beside the title in the list.
+  await expect(page.getByRole("img", { name: "Scott rated it: Love" })).toHaveCount(2);
+  await expect(watchedList(page).getByRole("img", { name: "Scott rated it: Love" })).toBeVisible();
 });
