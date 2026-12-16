@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(41);
+select plan(43);
 
 -- Scott owns Friday Night, with Jordan. Sam shares a bowl with Riley and keeps
 -- one of their own; Casey belongs to none of it.
@@ -268,6 +268,23 @@ select is(
   1::bigint, 'it goes back into Sam & Riley''s bowl'
 );
 select is(pg_temp.history('00000000-0000-0000-0000-000000001604', 'Notting Hill'), 0::bigint, 'and off Riley''s history');
+
+-- The code lapses while Sam is still visiting: Sam's page still opens, to
+-- take the movies back, but nobody can join through it.
+update public.bowl_mix_links set expires_at = now() - interval '1 minute';
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000001603');
+select is(
+  (select bowl_name from public.get_bowl_mix_invite((select token from mix_code))),
+  'Friday Night', 'a friend still visiting can open the page after the code lapses'
+);
+select pg_temp.act_as('00000000-0000-0000-0000-000000001605');
+select throws_ok(
+  format('select * from public.get_bowl_mix_invite(%L)', (select token from mix_code)),
+  'P0001', 'This code has expired. Ask for a new one.', 'nobody else can'
+);
+reset role;
+update public.bowl_mix_links set expires_at = now() + interval '30 minutes';
 
 -- Sam marked away for Alien gets nothing.
 set local role authenticated;

@@ -81,6 +81,8 @@ create table public.bowl_mix_guests (
   bowl_id uuid not null references public.bowls(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
   source_bowl_ids uuid[] not null,
+  -- The code they came through, so their page still opens after it lapses.
+  joined_token text,
   joined_at timestamptz not null default now(),
   expires_at timestamptz not null,
   primary key (bowl_id, user_id)
@@ -190,19 +192,32 @@ security definer
 set search_path = public
 as $$
 declare
-  v_link public.bowl_mix_links%rowtype;
+  v_bowl_id uuid;
+  v_host_id uuid;
 begin
   if auth.uid() is null then
     raise exception 'You must be signed in to bring your movies.'
       using errcode = '42501';
   end if;
 
-  select * into v_link
+  select link.bowl_id, link.created_by into v_bowl_id, v_host_id
   from public.bowl_mix_links link
   where link.token = p_token
     and link.expires_at > now();
 
-  if not found then
+  -- A friend still visiting can open the page they came through after its
+  -- code lapses, to see their movies are in and take them back. Joining
+  -- through it is still refused.
+  if v_bowl_id is null then
+    select guest.bowl_id, b.owner_id into v_bowl_id, v_host_id
+    from public.bowl_mix_guests guest
+    join public.bowls b on b.id = guest.bowl_id
+    where guest.joined_token = p_token
+      and guest.user_id = auth.uid()
+      and guest.expires_at > now();
+  end if;
+
+  if v_bowl_id is null then
     raise exception 'This code has expired. Ask for a new one.'
       using errcode = 'P0001';
   end if;
@@ -224,8 +239,8 @@ begin
         and guest.expires_at > now()
     )
   from public.bowls b
-  left join public.profiles host on host.id = v_link.created_by
-  where b.id = v_link.bowl_id;
+  left join public.profiles host on host.id = v_host_id
+  where b.id = v_bowl_id;
 end;
 $$;
 
@@ -359,10 +374,11 @@ begin
   limit v_room;
   get diagnostics v_count = row_count;
 
-  insert into public.bowl_mix_guests (bowl_id, user_id, source_bowl_ids, expires_at)
-  values (v_bowl_id, auth.uid(), p_source_bowl_ids, now() + interval '30 minutes')
+  insert into public.bowl_mix_guests (bowl_id, user_id, source_bowl_ids, joined_token, expires_at)
+  values (v_bowl_id, auth.uid(), p_source_bowl_ids, p_token, now() + interval '30 minutes')
   on conflict (bowl_id, user_id) do update
     set source_bowl_ids = excluded.source_bowl_ids,
+        joined_token = excluded.joined_token,
         joined_at = now(),
         expires_at = greatest(public.bowl_mix_guests.expires_at, excluded.expires_at);
 
@@ -927,9 +943,18 @@ begin
       and child.removed_at is null
     for update
   loop
-    -- A friend's bowl deleted since has nowhere to take it back; the undo
-    -- still goes through everywhere else.
-    if v_child.bowl_id is not null then
+    -- Locked as an ordinary return locks its bowl, so the count holds.
+    perform 1 from public.bowls b where b.id = v_child.bowl_id for update;
+
+    -- A friend's bowl deleted since, or filled to the draw's 500 since, has
+    -- no room to take it back; the undo still goes through everywhere else.
+    if v_child.bowl_id is not null
+      and (
+        select count(*)
+        from public.bowl_movies here
+        where here.bowl_id = v_child.bowl_id
+          and here.drawn_at is null
+      ) < 500 then
     begin
       insert into public.bowl_movies (
         bowl_id, added_by, tmdb_id, title, poster_path, release_date, runtime,
