@@ -13,7 +13,10 @@ import SectionChevron from "../components/SectionChevron";
 import { readSectionOpen, writeSectionOpen } from "../utils/sectionVisibility";
 import MovieStripSkeleton from "../components/MovieStripSkeleton";
 import AddMovieButton from "../components/AddMovieButton";
-import FilterChipSelect from "../components/FilterChipSelect";
+import RatingRangeLadder from "../components/RatingRangeLadder";
+import GenreFilterChips from "../components/GenreFilterChips";
+import { GENRE_MODES } from "../utils/genreModes";
+import useRatingStacks from "../hooks/useRatingStacks";
 import BowlIllustration from "../components/BowlIllustration";
 import DrawMethodInfoModal from "../components/DrawMethodInfoModal";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -171,6 +174,10 @@ export default function BowlDashboard() {
     const [selectedRatings, setSelectedRatings] = useState(MPAA_RATING_OPTIONS);
     const [includeUnknownRatings, setIncludeUnknownRatings] = useState(true);
     const [selectedGenres, setSelectedGenres] = useState(null);
+    const [skippedGenres, setSkippedGenres] = useState([]);
+    // Which way a genre tap narrows. Saved settings carry it only implicitly
+    // (an "only" list or a skip list), so it is set from them on load.
+    const [genreMode, setGenreMode] = useState(GENRE_MODES.skip);
     const [includeUnknownGenres, setIncludeUnknownGenres] = useState(true);
     const [runtimeMinMinutes, setRuntimeMinMinutes] = useState(RUNTIME_FILTER_MIN_MINUTES);
     const [runtimeMaxMinutes, setRuntimeMaxMinutes] = useState(RUNTIME_FILTER_MAX_MINUTES);
@@ -296,12 +303,13 @@ export default function BowlDashboard() {
       selectedRatings,
       includeUnknownRatings,
       selectedGenres,
+      skippedGenres,
       includeUnknownGenres,
       runtimeMinMinutes,
       runtimeMaxMinutes,
       includeUnknownRuntime,
     }), [prioritizeStreaming, useStreamingRank, selectedRatings, includeUnknownRatings,
-      selectedGenres, includeUnknownGenres, runtimeMinMinutes, runtimeMaxMinutes, includeUnknownRuntime]);
+      selectedGenres, skippedGenres, includeUnknownGenres, runtimeMinMinutes, runtimeMaxMinutes, includeUnknownRuntime]);
     const { status: filterSaveStatus, retry: retryFilterSave } = useAutosave({
       value: rememberedFilters,
       save: saveDefaultDrawSettings,
@@ -503,15 +511,34 @@ export default function BowlDashboard() {
       const available = new Set(availableDrawGenres);
       return selectedGenres.filter((genre) => available.has(genre));
     }, [selectedGenres, availableDrawGenres]);
+    // A genre picked earlier stays on offer after its last movie is drawn, so
+    // it can still be untapped.
     const drawGenreOptions = useMemo(
-      () => [...new Set([...availableDrawGenres, ...(selectedGenres || [])])].sort((a, b) => a.localeCompare(b)),
-      [availableDrawGenres, selectedGenres]
+      () => [...new Set([...availableDrawGenres, ...(selectedGenres || []), ...skippedGenres])]
+        .sort((a, b) => a.localeCompare(b)),
+      [availableDrawGenres, selectedGenres, skippedGenres]
     );
-    const activeRatingSelections = useMemo(
-      () =>
-        selectedRatings.filter((rating) => MPAA_RATING_OPTIONS.includes(rating)),
-      [selectedRatings]
-    );
+    const changeGenreMode = (mode) => {
+      if (mode === genreMode) return;
+      setGenreMode(mode);
+      setSelectedGenres(null);
+      setSkippedGenres([]);
+    };
+    const toggleGenre = (genre) => {
+      if (genreMode === GENRE_MODES.only) {
+        setSelectedGenres((prev) => {
+          const base = Array.isArray(prev) ? prev : [];
+          const next = base.includes(genre) ? base.filter((value) => value !== genre) : [...base, genre];
+          // Nothing singled out is every genre, not none.
+          return next.length > 0 ? next : null;
+        });
+        return;
+      }
+      setSkippedGenres((prev) =>
+        prev.includes(genre) ? prev.filter((value) => value !== genre) : [...prev, genre]
+      );
+    };
+    const ratingStacks = useRatingStacks(bowl.remaining, filterMetadataFetchers, showDrawFilters && showRatingFilters);
     const tagStorageKey = `${currentUserId || ""}:${bowlId || ""}`;
     const storedExcludedTags = useMemo(
       () => readExcludedTags(currentUserId, bowlId),
@@ -529,7 +556,7 @@ export default function BowlDashboard() {
       [isSlipBowl, bowl.remaining]
     );
     const ratingSummary = describeRatings(selectedRatings, includeUnknownRatings);
-    const genreSummary = describeGenres(selectedGenres, availableDrawGenres, includeUnknownGenres);
+    const genreSummary = describeGenres(selectedGenres, drawGenreOptions, includeUnknownGenres, skippedGenres);
     const runtimeSummary = describeRuntime(tonightRuntime.minMinutes, tonightRuntime.maxMinutes, includeUnknownRuntime);
     // One filter object for both the pool count and the draw itself, so the
     // number on screen cannot drift from what the draw actually applies.
@@ -547,6 +574,7 @@ export default function BowlDashboard() {
         },
         genreFilter: {
           allowedGenres: selectedDrawGenres,
+          excludedGenres: skippedGenres,
           includeUnknown: includeUnknownGenres,
         },
         runtimeFilter: {
@@ -564,6 +592,7 @@ export default function BowlDashboard() {
         selectedRatings,
         includeUnknownRatings,
         selectedDrawGenres,
+        skippedGenres,
         includeUnknownGenres,
         tonightRuntime.minMinutes,
         tonightRuntime.maxMinutes,
@@ -754,6 +783,7 @@ export default function BowlDashboard() {
         selectedRatings.length < MPAA_RATING_OPTIONS.length ||
         !includeUnknownRatings ||
         Array.isArray(selectedGenres) ||
+        skippedGenres.length > 0 ||
         !includeUnknownGenres ||
         tonightRuntime.minMinutes > RUNTIME_FILTER_MIN_MINUTES ||
         tonightRuntime.maxMinutes < RUNTIME_FILTER_MAX_MINUTES ||
@@ -765,6 +795,7 @@ export default function BowlDashboard() {
         selectedRatings,
         includeUnknownRatings,
         selectedGenres,
+        skippedGenres,
         includeUnknownGenres,
         tonightRuntime.minMinutes,
         tonightRuntime.maxMinutes,
@@ -775,6 +806,8 @@ export default function BowlDashboard() {
       setSelectedRatings(MPAA_RATING_OPTIONS);
       setIncludeUnknownRatings(true);
       setSelectedGenres(null);
+      setSkippedGenres([]);
+      setGenreMode(GENRE_MODES.skip);
       setIncludeUnknownGenres(true);
       setRuntimeMinMinutes(RUNTIME_FILTER_MIN_MINUTES);
       setRuntimeMaxMinutes(RUNTIME_FILTER_MAX_MINUTES);
@@ -1006,6 +1039,8 @@ export default function BowlDashboard() {
       setSelectedRatings(defaults.selectedRatings || MPAA_RATING_OPTIONS);
       setIncludeUnknownRatings(Boolean(defaults.includeUnknownRatings));
       setSelectedGenres(defaults.selectedGenres ?? null);
+      setSkippedGenres(Array.isArray(defaults.selectedGenres) ? [] : defaults.skippedGenres || []);
+      setGenreMode(Array.isArray(defaults.selectedGenres) ? GENRE_MODES.only : GENRE_MODES.skip);
       setIncludeUnknownGenres(Boolean(defaults.includeUnknownGenres));
       setRuntimeMinMinutes(defaults.runtimeMinMinutes ?? DEFAULT_DRAW_SETTINGS.runtimeMinMinutes);
       setRuntimeMaxMinutes(defaults.runtimeMaxMinutes ?? DEFAULT_DRAW_SETTINGS.runtimeMaxMinutes);
@@ -1984,25 +2019,13 @@ return (
                           controls="draw-rating-filter-panel"
                         />
                         {showRatingFilters && (
-                          <div id="draw-rating-filter-panel" className="mt-2">
-                            <FilterChipSelect
-                              ariaLabel="Draw rating controls"
-                              options={MPAA_RATING_OPTIONS}
-                              selectedValues={activeRatingSelections}
-                              optionAriaLabelPrefix="Draw rating"
-                              onToggle={(rating) =>
-                                setSelectedRatings((prev) =>
-                                  prev.includes(rating)
-                                    ? prev.filter((value) => value !== rating)
-                                    : [...prev, rating]
-                                )
-                              }
-                              onOnly={(rating) => setSelectedRatings([rating])}
-                              onSelectAll={() => setSelectedRatings(MPAA_RATING_OPTIONS)}
-                              onClear={() => setSelectedRatings([])}
-                              unknownEnabled={includeUnknownRatings}
-                              unknownLabel="Unrated/Unknown"
+                          <div id="draw-rating-filter-panel" className="mt-2 pb-3">
+                            <RatingRangeLadder
+                              selectedRatings={selectedRatings}
+                              includeUnknown={includeUnknownRatings}
+                              onChange={setSelectedRatings}
                               onToggleUnknown={setIncludeUnknownRatings}
+                              counts={ratingStacks}
                             />
                           </div>
                         )}
@@ -2016,26 +2039,15 @@ return (
                           controls="draw-genre-filter-panel"
                         />
                         {showGenreFilters && (
-                          <div id="draw-genre-filter-panel" className="mt-2">
+                          <div id="draw-genre-filter-panel" className="mt-2 pb-3">
                             {drawGenreOptions.length > 0 ? (
-                              <FilterChipSelect
-                                ariaLabel="Draw genre controls"
-                                options={drawGenreOptions}
-                                selectedValues={selectedGenres ?? availableDrawGenres}
-                                optionAriaLabelPrefix="Draw genre"
-                                onToggle={(genre) =>
-                                  setSelectedGenres((prev) => {
-                                    const base = Array.isArray(prev) ? prev : availableDrawGenres;
-                                    return base.includes(genre)
-                                      ? base.filter((value) => value !== genre)
-                                      : [...base, genre];
-                                  })
-                                }
-                                onOnly={(genre) => setSelectedGenres([genre])}
-                                onSelectAll={() => setSelectedGenres(null)}
-                                onClear={() => setSelectedGenres([])}
-                                unknownEnabled={includeUnknownGenres}
-                                unknownLabel="Uncategorized/Unknown"
+                              <GenreFilterChips
+                                genres={drawGenreOptions}
+                                mode={genreMode}
+                                picked={genreMode === GENRE_MODES.only ? selectedGenres || [] : skippedGenres}
+                                includeUnknown={includeUnknownGenres}
+                                onModeChange={changeGenreMode}
+                                onToggle={toggleGenre}
                                 onToggleUnknown={setIncludeUnknownGenres}
                               />
                             ) : (

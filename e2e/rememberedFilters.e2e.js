@@ -26,7 +26,8 @@ test("filters survive reload and settings edits, and reset leaves playback intac
   await filters.getByRole("slider", { name: "Longest length" }).fill("120");
   await expect(filters.getByText("2 of 3 titles eligible", { exact: true })).toBeVisible();
   await filters.getByRole("button", { name: /^Genre\b/ }).click();
-  await filters.getByRole("button", { name: "Only Comedy", exact: true }).click();
+  await filters.getByRole("radio", { name: /Only/ }).click();
+  await filters.getByRole("button", { name: "Comedy", exact: true }).click();
   await filters.locator('label[for="prioritize-streaming-draw"]').click();
   await filters.locator('label[for="use-streaming-rank-draw"]').click();
   await expect(filters.getByRole("status").filter({ hasText: "All changes saved" })).toBeVisible();

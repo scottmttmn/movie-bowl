@@ -246,6 +246,7 @@ describe("BowlDashboard draw preferences", () => {
           },
           genreFilter: {
             allowedGenres: ["Action"],
+            excludedGenres: [],
             includeUnknown: true,
           },
           runtimeFilter: {
@@ -339,7 +340,7 @@ describe("BowlDashboard draw preferences", () => {
     expect(screen.getByRole("checkbox", { name: /top service first/i })).toBeChecked();
   });
 
-  it("includes selected genres in the draw payload", async () => {
+  it("leaves a skipped genre out of the draw payload", async () => {
     mocks.state.bowlData = {
       remaining: [
         { id: "m1", added_by: "u1", tmdb_id: 101, title: "Movie A", genres: ["Action"] },
@@ -353,7 +354,10 @@ describe("BowlDashboard draw preferences", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
     fireEvent.click(screen.getByRole("button", { name: /^Genre\b/ }));
-    fireEvent.click(screen.getByRole("button", { name: /draw genre Comedy/i }));
+    // Skip is where the switch starts: one tap leaves Comedy out.
+    expect(screen.getByRole("radio", { name: /skip/i })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Comedy", exact: true }));
+    expect(screen.getByRole("button", { name: /^Genre\b/ })).toHaveTextContent("No Comedy");
 
     vi.useFakeTimers();
     confirmDraw();
@@ -366,7 +370,8 @@ describe("BowlDashboard draw preferences", () => {
       expect(mocks.state.handleDraw).toHaveBeenCalledWith(
         expect.objectContaining({
           genreFilter: {
-            allowedGenres: ["Action"],
+            allowedGenres: ["Action", "Comedy"],
+            excludedGenres: ["Comedy"],
             includeUnknown: true,
           },
         })
@@ -399,12 +404,15 @@ describe("BowlDashboard draw preferences", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Length\b/ }));
     expect(screen.getByRole("slider", { name: "Longest length" })).toHaveValue("180");
     expect(screen.getByRole("slider", { name: "Shortest length" })).toHaveValue("0");
-    const ratingControls = screen.getByRole("region", { name: /draw rating controls/i });
-    expect(within(ratingControls).getByRole("button", { name: /only PG-13/i })).toBeInTheDocument();
-    expect(within(ratingControls).queryByRole("button", { name: /only G/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Lowest rating" })).toHaveValue("2");
+    expect(screen.getByRole("slider", { name: "Highest rating" })).toHaveValue("3");
+    expect(screen.getByRole("button", { name: "Unrated" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: /^Genre\b/ }));
+    expect(screen.getByRole("radio", { name: /only/i })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Action", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("supports one-tap only action for genre chips", async () => {
+  it("keeps only the genres tapped in Only mode", async () => {
     mocks.state.bowlData = {
       remaining: [
         { id: "m1", added_by: "u1", tmdb_id: 101, title: "Movie A", genres: ["Action"] },
@@ -418,7 +426,8 @@ describe("BowlDashboard draw preferences", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
     fireEvent.click(screen.getByRole("button", { name: /^Genre\b/ }));
-    fireEvent.click(screen.getByRole("button", { name: /only Comedy/i }));
+    fireEvent.click(screen.getByRole("radio", { name: /only/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Comedy", exact: true }));
 
     vi.useFakeTimers();
     confirmDraw();
@@ -432,11 +441,38 @@ describe("BowlDashboard draw preferences", () => {
         expect.objectContaining({
           genreFilter: {
             allowedGenres: ["Comedy"],
+            excludedGenres: [],
             includeUnknown: true,
           },
         })
       );
     });
+  });
+
+  it("starts the genre picks over when the switch changes, so a skip never becomes an only", async () => {
+    mocks.state.bowlData = {
+      remaining: [
+        { id: "m1", added_by: "u1", tmdb_id: 101, title: "Movie A", genres: ["Action"] },
+        { id: "m2", added_by: "u1", tmdb_id: 102, title: "Movie B", genres: ["Horror", "Comedy"] },
+      ],
+      watched: [],
+    };
+
+    renderDashboard();
+    await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Genre\b/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Horror", exact: true }));
+    expect(screen.getByRole("button", { name: /^Genre\b/ })).toHaveTextContent("No Horror");
+    fireEvent.click(screen.getByRole("radio", { name: /only/i }));
+    expect(screen.getByRole("button", { name: /^Genre\b/ })).toHaveTextContent("Any genre");
+    expect(screen.getByRole("button", { name: "Horror", exact: true })).toHaveAttribute("aria-pressed", "false");
+    // Untapping the last "only" genre is every genre again, not none.
+    fireEvent.click(screen.getByRole("button", { name: "Action", exact: true }));
+    expect(screen.getByRole("button", { name: /^Genre\b/ })).toHaveTextContent("Only Action");
+    fireEvent.click(screen.getByRole("button", { name: "Action", exact: true }));
+    expect(screen.getByRole("button", { name: /^Genre\b/ })).toHaveTextContent("Any genre");
   });
 
   it("links to streaming service ranking from draw filters", async () => {
@@ -466,7 +502,8 @@ describe("BowlDashboard draw preferences", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Length\b/ }));
     expect(screen.getByRole("slider", { name: "Longest length" })).toHaveValue("0");
     fireEvent.click(screen.getByRole("button", { name: /^Genre\b/ }));
-    expect(screen.getByRole("button", { name: "Only Comedy", exact: true })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /only/i })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Comedy", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("remembers filter edits after leaving the bowl and persists reset without playback keys", async () => {

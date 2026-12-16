@@ -101,11 +101,19 @@ function filterCandidatesByGenre(movies, genreFilter) {
       .map((genre) => String(genre).trim().toLowerCase())
       .filter(Boolean)
   );
+  const normalizedExcludedGenres = new Set(
+    (genreFilter.excludedGenres || [])
+      .map((genre) => String(genre).trim().toLowerCase())
+      .filter(Boolean)
+  );
   const includeUnknownGenres = genreFilter.includeUnknown !== false;
 
   return movies.filter((movie) => {
     const genres = normalizeGenresFromMovie(movie);
     if (genres.length === 0) return includeUnknownGenres;
+    // A skipped genre takes the movie out whatever else it is: "no horror"
+    // means no horror-comedy either.
+    if (genres.some((genre) => normalizedExcludedGenres.has(genre))) return false;
     if (normalizedAllowedGenres.size === 0) return false;
     return genres.some((genre) => normalizedAllowedGenres.has(genre));
   });

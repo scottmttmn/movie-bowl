@@ -2195,6 +2195,145 @@
   }
 }
 
+@layer components {
+  /* The Rating filter's ladder: four steps on one track, a thumb at each end
+     of the range. The thumbs sit at the steps' centres, so the inputs are
+     inset by half a step less half a thumb. */
+  .rating-ladder-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .rating-ladder-stacks {
+    height: 3.625rem;
+    align-items: end;
+    margin-bottom: 0.375rem;
+  }
+
+  .rating-ladder-stack {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
+  .rating-ladder-step {
+    display: block;
+    height: 2rem;
+    background: rgb(30 41 59);
+    transition: background-color 150ms;
+  }
+
+  .rating-ladder-step:first-child { border-radius: 9999px 0 0 9999px; }
+  .rating-ladder-step:last-child { border-radius: 0 9999px 9999px 0; }
+  .rating-ladder-step.is-in { background: rgb(136 19 55 / 0.55); }
+
+  .rating-ladder-inputs {
+    position: absolute;
+    inset: 0 calc(12.5% - 0.75rem);
+  }
+
+  .rating-ladder-labels {
+    margin-top: 0.375rem;
+    height: 1.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
+    color: rgb(100 116 139);
+  }
+
+  .rating-ladder-labels > .is-in { color: rgb(254 205 211); }
+  .rating-ladder-labels > .is-end { color: rgb(241 245 249); }
+
+  .rating-ladder-labels-spacer {
+    display: block;
+    height: 1.625rem;
+  }
+
+  /* The Genre filter: Skip or Only, then the chips. */
+  .genre-mode-switch {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 9999px;
+    border: 1px solid rgb(51 65 85);
+    background: rgb(15 23 42);
+  }
+
+  .genre-mode-option {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0 0.875rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: rgb(148 163 184);
+    transition: background-color 150ms, color 150ms;
+  }
+
+  .genre-mode-option.is-on {
+    background: rgb(136 19 55 / 0.7);
+    color: rgb(255 228 230);
+  }
+
+  .genre-mode-mark { font-size: 0.75rem; }
+
+  .genre-chip {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0 0.875rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(51 65 85);
+    background: rgb(15 23 42);
+    font-size: 0.875rem;
+    color: rgb(148 163 184);
+    transition: border-color 150ms, background-color 150ms, color 150ms;
+  }
+
+  .genre-chip.is-in {
+    border-color: rgb(159 18 57 / 0.6);
+    background: rgb(76 5 25 / 0.45);
+    color: rgb(254 205 211);
+  }
+
+  .genre-chip.is-only {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: #fff;
+  }
+
+  .genre-chip.is-out { color: rgb(100 116 139); }
+
+  .genre-chip.is-skipped {
+    border-style: dashed;
+    color: rgb(100 116 139);
+  }
+
+  .genre-chip.is-skipped .genre-chip-label {
+    text-decoration: line-through;
+    text-decoration-color: rgb(244 63 94);
+    text-decoration-thickness: 2px;
+  }
+
+  .genre-chip-x {
+    font-size: 0.75rem;
+    color: rgb(244 63 94);
+  }
+
+  .genre-chip-unknown { font-weight: 700; }
+
+  .genre-chip-unknown.is-on {
+    border-color: rgb(180 83 9);
+    background: rgba(69, 26, 3, 0.45);
+    color: rgb(252 211 77);
+  }
+}
+
 /* Outside the layer, so the green edge wins over the row's own border utility. */
 .search-row-added {
   border-color: rgb(16 185 129 / 55%);

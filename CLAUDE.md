@@ -507,6 +507,14 @@ pool in the client and persist through `draw_bowl_movie`. Rotation passes the
 resolved ids to `draw_bowl_movie_by_rotation`, which selects and persists in one
 serialized transaction. Every path reloads the bowl afterward.
 
+Rating is a range on a four-step ladder, G to R+ (NC-17 rides with R): a
+floor and a ceiling, saved as the contiguous `selectedRatings` it covers, so a
+selection with a hole in it is read as its span everywhere. Genre narrows one
+of two ways, never both: `selectedGenres` keeps only those, and
+`skippedGenres` (`excludedGenres` in the filter) takes out any movie carrying
+one, so "no horror" drops a horror-comedy too. See
+`output/designs/rating-and-genre-filters.md`.
+
 The final pick is the bowl's **draw method**, an owner-controlled setting on
 `bowls.draw_method` saved through `save_bowl_draw_method`. The methods live in
 `utils/drawMethods.js` — a registry keyed by id, each owning its selection mode

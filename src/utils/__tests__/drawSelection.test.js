@@ -34,6 +34,25 @@ describe("getDrawSelection", () => {
     expect(fetchProviders).toHaveBeenCalledWith(201);
   });
 
+  it("leaves out every movie carrying a skipped genre, mixed genres included", async () => {
+    const { candidates } = await getResolvedDrawPool({
+      remainingMovies: [
+        { id: "horror-comedy", tmdb_id: 101, added_by: "user-1", genres: ["Horror", "Comedy"] },
+        { id: "comedy", tmdb_id: 102, added_by: "user-1", genres: ["Comedy"] },
+        { id: "custom", tmdb_id: -1, added_by: "user-2", genres: [] },
+      ],
+      genreFilter: {
+        allowedGenres: ["Comedy", "Horror"],
+        excludedGenres: ["horror"],
+        includeUnknown: true,
+      },
+      fetchProviders: vi.fn(),
+      fetchMovieDetails: vi.fn(),
+    });
+
+    expect(candidates.map((movie) => movie.id)).toEqual(["comedy", "custom"]);
+  });
+
   it("draws a slip only from the tags left in, and says so when none are", async () => {
     const remainingMovies = [
       { id: "pizza", tmdb_id: null, title: "Mabe's", cuisine: "Pizza", added_by: "user-1" },
