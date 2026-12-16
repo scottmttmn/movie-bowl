@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(36);
+select plan(39);
 
 -- Scott owns Friday Night, with Jordan. Sam shares a bowl with Riley and keeps
 -- one of their own; Casey belongs to none of it.
@@ -237,6 +237,20 @@ select is(
 );
 select is(pg_temp.history('00000000-0000-0000-0000-000000001604', 'Notting Hill'), 1::bigint, 'with one history row for Riley, not two');
 
+-- Riley's bowl holds its half of the draw, but it goes back from Friday
+-- Night: everyone's history hangs off that one.
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000001604');
+select throws_ok(
+  format('select public.return_bowl_draw_to_bowl(%L)', (
+    select id from public.bowl_draw_events
+    where bowl_id = '10000000-0000-0000-0000-000000001602' and mix_parent_event_id is not null
+  )),
+  'P0001', 'Put this one back from the bowl it was drawn in.',
+  'the friend''s bowl cannot put back only its half'
+);
+reset role;
+
 -- Putting it back undoes it everywhere, without landing it in Friday Night.
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-000000001601');
@@ -282,6 +296,32 @@ reset role;
 select is(
   (select count(*) from public.bowl_movies where bowl_id = '10000000-0000-0000-0000-000000001601' and mix_guest_id is not null and drawn_at is null),
   0::bigint, 'leaving the drawn ones as history'
+);
+
+-- A bowl nearly full: the draw takes at most 500 candidates, so a friend
+-- brings only what fits.
+insert into public.bowls (id, name, owner_id, kind)
+values ('10000000-0000-0000-0000-000000001604', 'Big Night', '00000000-0000-0000-0000-000000001602', 'movies');
+insert into public.bowl_members (bowl_id, user_id, role)
+values ('10000000-0000-0000-0000-000000001604', '00000000-0000-0000-0000-000000001602', 'Owner');
+insert into public.bowl_movies (bowl_id, tmdb_id, title, added_by)
+select '10000000-0000-0000-0000-000000001604', 900000 + n, 'Filler ' || n, '00000000-0000-0000-0000-000000001602'
+from generate_series(1, 499) as n;
+
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000001602');
+create temporary table big_code on commit drop as
+select token from public.get_bowl_mix_link('10000000-0000-0000-0000-000000001604');
+grant select on big_code to authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000001603');
+select is(
+  public.join_bowl_mix((select token from big_code), array['10000000-0000-0000-0000-000000001603']::uuid[]),
+  1, 'a friend brings only what keeps the bowl within the draw''s 500'
+);
+reset role;
+select is(
+  (select count(*) from public.bowl_movies where bowl_id = '10000000-0000-0000-0000-000000001604' and drawn_at is null),
+  500::bigint, 'leaving the bowl at 500'
 );
 
 select * from finish();

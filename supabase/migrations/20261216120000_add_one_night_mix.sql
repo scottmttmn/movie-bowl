@@ -214,6 +214,7 @@ declare
   v_bowl_id uuid;
   v_name text;
   v_count integer;
+  v_room integer;
 begin
   if auth.uid() is null then
     raise exception 'You must be signed in to bring your movies.'
@@ -276,6 +277,15 @@ begin
   from public.profiles p
   where p.id = auth.uid();
 
+  -- The draw functions take at most 500 candidates, so the night's bowl must
+  -- stay within that with everyone's movies in it: a friend brings up to 300,
+  -- and fewer when the bowl is already nearly full.
+  select greatest(0, least(300, 500 - count(*)))::integer
+  into v_room
+  from public.bowl_movies here
+  where here.bowl_id = v_bowl_id
+    and here.drawn_at is null;
+
   insert into public.bowl_movies (
     bowl_id, added_by, added_by_name, tmdb_id, title, poster_path, release_date,
     runtime, genres, overview, snapshot_at, mix_guest_id, mix_source_movie_ids
@@ -317,7 +327,7 @@ begin
       )
   )
   order by title.added_at
-  limit 300;
+  limit v_room;
   get diagnostics v_count = row_count;
 
   insert into public.bowl_mix_guests (bowl_id, user_id, source_bowl_ids, expires_at)
@@ -367,7 +377,8 @@ returns table (
   user_id uuid,
   display_name text,
   expires_at timestamptz,
-  movie_count integer
+  movie_count integer,
+  joined_at timestamptz
 )
 language plpgsql
 security definer
@@ -393,7 +404,10 @@ begin
       where copy.bowl_id = p_bowl_id
         and copy.mix_guest_id = guest.user_id
         and copy.drawn_at is null
-    )
+    ),
+    -- Moves whenever the friend brings movies again, so a host can tell new
+    -- copies from old ones even when the count is the same.
+    guest.joined_at
   from public.bowl_mix_guests guest
   left join public.profiles p on p.id = guest.user_id
   where guest.bowl_id = p_bowl_id
@@ -764,6 +778,14 @@ begin
     or v_draw_event.returned_at is not null
     or v_draw_event.removed_at is not null then
     raise exception 'This draw is no longer available to move to the bowl.'
+      using errcode = 'P0001';
+  end if;
+
+  -- A friend's bowl shares a mix draw made in another bowl. Everyone's
+  -- history hangs off that draw, so it is put back there, which undoes this
+  -- one too; putting back only this half would leave the rest standing.
+  if v_draw_event.mix_parent_event_id is not null then
+    raise exception 'Put this one back from the bowl it was drawn in.'
       using errcode = 'P0001';
   end if;
 

@@ -706,6 +706,7 @@ export class FakeBackend {
         expires_at: g.expires_at,
         movie_count: this.state.bowl_movies.filter((row) => row.bowl_id === args.p_bowl_id
           && row.mix_guest_id === g.user_id && !row.drawn_at).length,
+        joined_at: g.joined_at || null,
       })));
       return true;
     }
@@ -808,6 +809,7 @@ export class FakeBackend {
       bowl_id: bowlId,
       user_id: userId,
       source_bowl_ids: sourceBowlIds,
+      joined_at: new Date().toISOString(),
       expires_at: new Date(Date.now() + minutes * 60 * 1000).toISOString(),
     });
   }

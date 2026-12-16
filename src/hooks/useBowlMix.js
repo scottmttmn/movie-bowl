@@ -9,7 +9,9 @@ const WATCH_INTERVAL_MS = 3000;
 const GUEST_INTERVAL_MS = 60 * 1000;
 
 function signature(guests) {
-  return guests.map((guest) => `${guest.userId}:${guest.movieCount}`).join(",");
+  // When they joined is in it because bringing movies again replaces every
+  // copy, often with the same count.
+  return guests.map((guest) => `${guest.userId}:${guest.movieCount}:${guest.joinedAt}`).join(",");
 }
 
 /**
@@ -55,6 +57,7 @@ export default function useBowlMix(bowlId, { enabled = false, onGuestsChanged } 
         name: String(row.display_name || "").trim() || "Friend",
         expiresAt: row.expires_at ? Date.parse(row.expires_at) : null,
         movieCount: Number(row.movie_count) || 0,
+        joinedAt: row.joined_at || null,
       }));
     const next = signature(guests);
     const changed = lastSignature.current !== null && lastSignature.current !== next;
