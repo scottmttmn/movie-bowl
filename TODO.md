@@ -139,6 +139,11 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   menu link and the TV picker's "Draw from my movies" are gone. Known gap: a
   bowl of one never asks, so someone whose bowls all have just them in it has
   no all-bowls draw.
+- One-night mix: **built December 16, 2026 on web and TV**
+  (`output/designs/one-night-mix.md`). A friend scans a code in the who's-here
+  sheet and brings their own movies to tonight's draw; the draw is the host
+  bowl's and goes in the friends' Watch History, and counts in the friend's
+  bowl too when two of its people were here.
 - Bigger swings, unscheduled: attendance-aware movie nights, shareable ticket
   stubs and bowl recaps, a composable
   house-rules layer over the draw method registry, and curation for bowls that

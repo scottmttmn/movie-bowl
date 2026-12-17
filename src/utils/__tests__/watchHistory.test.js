@@ -18,6 +18,12 @@ describe("return undo window", () => {
     ).toBe(true);
   });
 
+  it("leaves a friend's bowl's share of a one-night mix draw to the bowl it was drawn in", () => {
+    expect(
+      canReturnDrawToBowl({ drawn_at: drawnAt.toISOString(), mix_parent_event_id: "event-1" }, at(60_000))
+    ).toBe(false);
+  });
+
   it("refuses a return once the window has passed", () => {
     expect(
       canReturnDrawToBowl({ drawn_at: drawnAt.toISOString() }, at(RETURN_UNDO_WINDOW_MS + 1))

@@ -678,9 +678,146 @@ export class FakeBackend {
     return false;
   }
 
+  // The one-night mix: friends' copies are bowl_movies rows marked with
+  // `mix_guest_id`, and `mixGuests` says who is visiting until when.
+  purgeMix(bowlId) {
+    const now = Date.now();
+    this.state.mixGuests ||= [];
+    const live = (guest) => Date.parse(guest.expires_at) > now;
+    const here = new Set(this.state.mixGuests.filter((g) => g.bowl_id === bowlId && live(g)).map((g) => g.user_id));
+    this.state.bowl_movies = this.state.bowl_movies.filter((row) =>
+      !(row.bowl_id === bowlId && row.mix_guest_id && !row.drawn_at && !here.has(row.mix_guest_id)));
+    this.state.mixGuests = this.state.mixGuests.filter((g) => g.bowl_id !== bowlId || live(g));
+  }
+
+  async handleMixRpc(route, rpcName, args) {
+    this.state.mixGuests ||= [];
+    this.state.mixLinks ||= {};
+    const userId = this.state.currentUser?.id;
+    const later = () => new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    const bowlForToken = (token) => this.state.bowls.find((bowl) => this.state.mixLinks[bowl.id] === token);
+    const profileName = (id) => this.state.profiles.find((p) => p.id === id)?.display_name || null;
+
+    if (rpcName === "get_bowl_mix") {
+      this.purgeMix(args.p_bowl_id);
+      await fulfillJson(route, this.state.mixGuests.filter((g) => g.bowl_id === args.p_bowl_id).map((g) => ({
+        user_id: g.user_id,
+        display_name: profileName(g.user_id),
+        expires_at: g.expires_at,
+        movie_count: this.state.bowl_movies.filter((row) => row.bowl_id === args.p_bowl_id
+          && row.mix_guest_id === g.user_id && !row.drawn_at).length,
+        joined_at: g.joined_at || null,
+      })));
+      return true;
+    }
+    if (rpcName === "get_bowl_mix_link") {
+      this.state.mixLinks[args.p_bowl_id] ||= `mix-${args.p_bowl_id}`;
+      await fulfillJson(route, [{ token: this.state.mixLinks[args.p_bowl_id], expires_at: later() }]);
+      return true;
+    }
+    if (rpcName === "get_bowl_mix_invite") {
+      const bowl = bowlForToken(args.p_token);
+      if (!bowl) {
+        await fulfillJson(route, { code: "P0001", message: "This code has expired. Ask for a new one." }, 400);
+        return true;
+      }
+      const isMember = bowl.owner_id === userId
+        || this.state.bowl_members.some((m) => m.bowl_id === bowl.id && m.user_id === userId);
+      const guest = this.state.mixGuests.find((g) => g.bowl_id === bowl.id && g.user_id === userId);
+      await fulfillJson(route, [{
+        bowl_id: bowl.id,
+        bowl_name: bowl.name,
+        bowl_emoji: bowl.emoji || null,
+        host_name: profileName(bowl.owner_id),
+        is_member: isMember,
+        joined_bowl_ids: guest ? guest.source_bowl_ids : null,
+      }]);
+      return true;
+    }
+    if (rpcName === "join_bowl_mix") {
+      const bowl = bowlForToken(args.p_token);
+      if (!bowl) {
+        await fulfillJson(route, { code: "P0001", message: "This code has expired. Ask for a new one." }, 400);
+        return true;
+      }
+      this.joinMix(bowl.id, userId, args.p_source_bowl_ids || []);
+      await fulfillJson(route, this.state.bowl_movies.filter((row) => row.bowl_id === bowl.id
+        && row.mix_guest_id === userId && !row.drawn_at).length);
+      return true;
+    }
+    if (rpcName === "leave_bowl_mix") {
+      this.state.bowl_movies = this.state.bowl_movies.filter((row) =>
+        !(row.bowl_id === args.p_bowl_id && row.mix_guest_id === userId && !row.drawn_at));
+      this.state.mixGuests = this.state.mixGuests.filter((g) => !(g.bowl_id === args.p_bowl_id && g.user_id === userId));
+      await fulfillJson(route, 0);
+      return true;
+    }
+    if (rpcName === "settle_bowl_mix_draw") {
+      const drawEvent = this.state.bowl_draw_events.find(
+        (row) => row.source_bowl_movie_id === args.p_bowl_movie_id && !row.returned_at
+      );
+      const away = new Set(args.p_away_user_ids || []);
+      let added = 0;
+      if (drawEvent) {
+        const drawerRow = this.state.user_watch_events.find((row) => row.source_draw_event_id === drawEvent.id);
+        this.state.mixGuests
+          .filter((g) => g.bowl_id === drawEvent.bowl_id && !away.has(g.user_id))
+          .forEach((g) => {
+            if (this.state.user_watch_events.some((row) => row.source_draw_event_id === drawEvent.id && row.user_id === g.user_id)) return;
+            this.state.user_watch_events.push({
+              ...(drawerRow || {}),
+              id: nextId(this.state, "watch", "user_watch_events"),
+              user_id: g.user_id,
+              source_draw_event_id: drawEvent.id,
+            });
+            added += 1;
+          });
+      }
+      this.state.mixSettled = [...(this.state.mixSettled || []), { bowlMovieId: args.p_bowl_movie_id, away: [...away] }];
+      await fulfillJson(route, added);
+      return true;
+    }
+    return false;
+  }
+
+  // What join_bowl_mix does: the friend's own undrawn slips from the bowls
+  // they chose, one per title, leaving out titles the bowl already holds.
+  joinMix(bowlId, userId, sourceBowlIds, { minutes = 30 } = {}) {
+    this.state.mixGuests ||= [];
+    this.state.bowl_movies = this.state.bowl_movies.filter((row) =>
+      !(row.bowl_id === bowlId && row.mix_guest_id === userId && !row.drawn_at));
+    const inBowl = new Set(this.state.bowl_movies.filter((row) => row.bowl_id === bowlId && !row.drawn_at).map((row) => row.tmdb_id));
+    const name = this.state.profiles.find((p) => p.id === userId)?.display_name || null;
+    this.state.bowl_movies
+      .filter((row) => sourceBowlIds.includes(row.bowl_id) && row.added_by === userId && !row.drawn_at && !row.mix_guest_id)
+      .forEach((row) => {
+        if (inBowl.has(row.tmdb_id)) return;
+        inBowl.add(row.tmdb_id);
+        this.state.bowl_movies.push({
+          ...row,
+          id: `mix-${bowlId}-${row.id}`,
+          bowl_id: bowlId,
+          note: null,
+          is_pinned: false,
+          added_by_name: name,
+          mix_guest_id: userId,
+          added_at: new Date().toISOString(),
+        });
+      });
+    this.state.mixGuests = this.state.mixGuests.filter((g) => !(g.bowl_id === bowlId && g.user_id === userId));
+    this.state.mixGuests.push({
+      bowl_id: bowlId,
+      user_id: userId,
+      source_bowl_ids: sourceBowlIds,
+      joined_at: new Date().toISOString(),
+      expires_at: new Date(Date.now() + minutes * 60 * 1000).toISOString(),
+    });
+  }
+
   async handleRpc(route, rpcName, args) {
     if (await this.handleWatchShareRpc(route, rpcName, args)) return;
     if (await this.handleRatingRpc(route, rpcName, args)) return;
+    if (await this.handleMixRpc(route, rpcName, args)) return;
 
     if (rpcName === "get_my_bowl_context" || rpcName === "set_my_default_bowl") {
       if (rpcName === "set_my_default_bowl") {

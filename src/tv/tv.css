@@ -1166,6 +1166,76 @@ html.tv-root {
   opacity: 0.9;
 }
 
+/* Tonight's friends (the one-night mix): a little sky bowl on the corner of
+   a friend's face, and a dashed sky face at the end of the row that puts the
+   code up. */
+.tv-whos-here-friend {
+  position: absolute;
+  left: -6px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 36%;
+  height: 36%;
+  border: 3px solid #0b1120;
+  border-radius: 999px;
+  background: #0284c7;
+  color: white;
+}
+
+.tv-whos-here-friend svg {
+  width: 62%;
+  height: 62%;
+}
+
+.tv-whos-here-add .tv-whos-here-initial {
+  border-style: dashed;
+  border-color: #0284c7;
+  background: transparent;
+  color: #7dd3fc;
+  font-weight: 400;
+}
+
+.tv-whos-here-add .tv-whos-here-name {
+  color: #7dd3fc;
+}
+
+.tv-whos-here-add:focus {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(2, 132, 199, 0.14);
+}
+
+/* The code needs the bowl's room on a 720p screen. */
+.tv-dialog.tv-whos-here:has(.tv-mix-code) .tv-dialog-bowl {
+  display: none;
+}
+
+.tv-mix-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.tv-mix-code-frame {
+  padding: 10px;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.tv-mix-code-frame img,
+.tv-mix-code-blank {
+  display: block;
+  width: clamp(150px, 12vw, 220px);
+  height: clamp(150px, 12vw, 220px);
+}
+
+.tv-mix-code p {
+  margin-top: 0.6rem;
+  color: #cbd5e1;
+  font-size: 1.15rem;
+}
+
 .tv-whos-here-box {
   display: grid;
   place-items: center;

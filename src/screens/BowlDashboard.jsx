@@ -35,6 +35,8 @@ import useCreateBowl from "../hooks/useCreateBowl";
 import useUserBowls from "../hooks/useUserBowls";
 import useBowl from "../hooks/useBowl";
 import useBowlPeople from "../hooks/useBowlPeople";
+import useBowlMix from "../hooks/useBowlMix";
+import { filterActiveMixMovies, mixGuestKey } from "../utils/bowlMix";
 import useRotationQueue from "../hooks/useRotationQueue";
 import { getRotationTurns } from "../utils/rotationTurns";
 import { getDrawablePoolMovies } from "../utils/drawPool";
@@ -617,7 +619,19 @@ export default function BowlDashboard() {
     // like a one-person bowl and quietly drop tonight's absences.
     const roomMemberCount = currentBowlMemberCount
       ?? (memberIds.length ? new Set([...memberIds, bowlOwnerId].filter(Boolean)).size : null);
-    const hasRoomToAsk = canCurrentUserDraw && roomMemberCount > 1;
+    // Tonight's friends (the one-night mix): their movies join the draw while
+    // they are here, and they make a room of the bowl's one person.
+    const bowlMix = useBowlMix(bowlId, {
+      enabled: Boolean(currentUserId) && !isSlipBowl,
+      onGuestsChanged: reloadBowl,
+    });
+    const mixGuestKeys = useMemo(() => bowlMix.guests.map((guest) => mixGuestKey(guest.userId)), [bowlMix.guests]);
+    const hasRoomToAsk = canCurrentUserDraw && (roomMemberCount || 0) + mixGuestKeys.length > 1;
+    // Friends count in the room's head count while they are here, the way
+    // the people sheet lists them.
+    const roomPeopleCount = typeof currentBowlMemberCount === "number"
+      ? currentBowlMemberCount + mixGuestKeys.length
+      : currentBowlMemberCount;
     const asksWhoIsHere = hasRoomToAsk && !skipAsk;
     // Read ahead while the draw asks who's here, so the sheet opens on names
     // rather than placeholders the moment Draw is tapped -- and whenever
@@ -635,12 +649,13 @@ export default function BowlDashboard() {
       if (bowlPeople.status !== "ready") return storedAwayKeys;
       const roster = new Set(bowlPeople.members.map((member) => `user:${member.userId}`));
       if (bowlOwnerId) roster.add(`user:${bowlOwnerId}`);
+      mixGuestKeys.forEach((key) => roster.add(key));
       const kept = storedAwayKeys.filter((key) => roster.has(key));
       return kept.length ? kept : NO_AWAY_KEYS;
-    }, [hasRoomToAsk, storedAwayKeys, bowlPeople, bowlOwnerId]);
+    }, [hasRoomToAsk, storedAwayKeys, bowlPeople, bowlOwnerId, mixGuestKeys]);
     const presentRemaining = useMemo(
-      () => filterPresentMovies(bowl.remaining, awayKeys),
-      [awayKeys, bowl.remaining]
+      () => filterActiveMixMovies(filterPresentMovies(bowl.remaining, awayKeys), bowlMix.guestIds),
+      [awayKeys, bowl.remaining, bowlMix.guestIds]
     );
     const {
       status: drawPoolStatus,
@@ -867,13 +882,14 @@ export default function BowlDashboard() {
           ownerName: bowlPeople.names[bowlOwnerId] || null,
           names: bowlPeople.names,
           currentUserId,
+          mixGuests: bowlMix.guests,
         })
         : []),
-      [bowlPeople, bowl.remaining, drawPoolStatus, drawPoolEligibleMovieIds, bowlOwnerId, currentUserId]
+      [bowlPeople, bowl.remaining, drawPoolStatus, drawPoolEligibleMovieIds, bowlOwnerId, currentUserId, bowlMix.guests]
     );
 
     const memberRowKeys = useMemo(
-      () => bowlPeopleRows.filter((row) => row.isMember).map((row) => row.key),
+      () => bowlPeopleRows.filter((row) => row.isMember || row.isMixGuest).map((row) => row.key),
       [bowlPeopleRows]
     );
     const awayMemberCount = memberRowKeys.length
@@ -1506,6 +1522,7 @@ export default function BowlDashboard() {
         const liveAwayKeys = getLiveAwayKeys();
         const drawPromise = handleDraw({
           awayKeys: awayKeys.filter((key) => liveAwayKeys.includes(key)),
+          mixGuestIds: bowlMix.guestIds,
           prioritizeByServices: prioritizeStreaming,
           prioritizeByServiceRank: useStreamingRank,
           userStreamingServices,
@@ -1799,9 +1816,9 @@ return (
                   onOpenFilters={() => setShowDrawFilters(true)}
                   onOpenMethodInfo={() => setShowMethodInfo(true)}
                   onOpenPeople={() => openPeople("list")}
-                  memberCount={currentBowlMemberCount}
-                  here={awayMemberCount && currentBowlMemberCount
-                    ? { hereCount: currentBowlMemberCount - awayMemberCount, totalCount: currentBowlMemberCount }
+                  memberCount={roomPeopleCount}
+                  here={awayMemberCount && roomPeopleCount
+                    ? { hereCount: roomPeopleCount - awayMemberCount, totalCount: roomPeopleCount }
                     : null}
                   drawMethod={drawMethod}
                   previewCount={showsTheaterToggle && !isSlipBowl && isTheaterModeEnabled ? theaterTrailerCount : 0}
@@ -2263,6 +2280,10 @@ return (
                 skipAsk={skipAsk}
                 onSkipAskChange={hasRoomToAsk ? setSkipAsk : null}
                 drawsForMyself={drawsForMyself}
+                mix={canCurrentUserDraw && !isSlipBowl ? {
+                  getLink: bowlMix.getLink,
+                  setWatching: bowlMix.setWatching,
+                } : null}
                 finishBy={!isSlipBowl && !drawsForMyself ? {
                   now: finishBy.now,
                   endsAt: limitEndsAt,

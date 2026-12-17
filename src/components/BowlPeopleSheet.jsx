@@ -1,4 +1,5 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
+import BowlMixCode from "./BowlMixCode";
 import useModalFocus from "../hooks/useModalFocus";
 import BowlCountGlyph from "./BowlCountGlyph";
 import PeopleGlyph from "./PeopleGlyph";
@@ -18,6 +19,22 @@ function OwnerBadge() {
     >
       <svg viewBox="0 0 24 24" className="h-[0.7rem] w-[0.7rem]" fill="currentColor">
         <path d="M3 18h18l-1.5-9-4.5 4-3-7-3 7-4.5-4z" />
+      </svg>
+    </span>
+  );
+}
+
+// A friend visiting tonight: a little bowl on the corner of their initial,
+// because they brought their own.
+function FriendBadge() {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="friend-badge"
+      className="absolute -bottom-1 -right-1 grid h-[1.05rem] w-[1.05rem] place-items-center rounded-full bg-sky-600 text-white ring-2 ring-slate-900"
+    >
+      <svg viewBox="0 0 24 24" className="h-[0.7rem] w-[0.7rem]" fill="currentColor">
+        <path d="M3 9h18a9 9 0 0 1-18 0z" />
       </svg>
     </span>
   );
@@ -105,6 +122,7 @@ function Initial({ children, dashed = false, tone = "idle", badge = null }) {
   const tones = {
     idle: "border-slate-700 bg-slate-950/70 text-slate-300",
     invite: "border-rose-800 bg-transparent text-rose-300",
+    friend: "border-sky-700 bg-transparent text-sky-300",
   };
   return (
     <span
@@ -138,7 +156,7 @@ function HereCheck({ here }) {
 
 function describeRow(row, showLeftOut, showCounts, isNext, kind, isAway = false) {
   if (isAway) return `${row.name}${row.isYou ? " (you)" : ""}: not here tonight`;
-  const role = row.isOwner ? ", owner" : "";
+  const role = row.isOwner ? ", owner" : row.isMixGuest ? ", visiting tonight" : "";
   const you = row.isYou ? " (you)" : "";
   const next = isNext ? ", up next" : "";
   if (!showCounts) return `${row.name}${you}${role}${next}`;
@@ -190,18 +208,23 @@ export default function BowlPeopleSheet({
   drawsForMyself = false,
   forMyself = null,
   finishBy = null,
+  mix = null,
 }) {
   const kind = useBowlKind();
-  const awayCount = rows.filter((row) => row.isMember && awayKeys.includes(row.key)).length;
+  const awayCount = rows.filter((row) => (row.isMember || row.isMixGuest) && awayKeys.includes(row.key)).length;
   const leftOutCount = reach ? reach.totalCount - reach.reachedCount : 0;
   const showReach = showLeftOut && leftOutCount > 0;
-  const shownCount = memberCount ?? rows.filter((row) => row.key.startsWith("user:")).length;
+  // Tonight's friends count as people in the room, on top of the bowl's own.
+  const friendCount = rows.filter((row) => row.isMixGuest).length;
+  const shownCount = (memberCount ?? rows.filter((row) => row.key.startsWith("user:") && !row.isMixGuest).length) + friendCount;
   const dialog = useRef(null);
   const invoker = useRef(document.activeElement);
   const getInvoker = useCallback(() => invoker.current, []);
   useModalFocus(dialog, { onEscape: onClose, getInvoker });
   const isLoading = status === "loading" || (status === "ready" && isOrderPending);
   const shownRows = isLoading ? [] : sortRowsByTurn(rows, turns);
+  const [showMixCode, setShowMixCode] = useState(false);
+  const closeMixCode = () => setShowMixCode(false);
 
   return (
     <div className="modal-overlay z-[70]" role="presentation" onClick={onClose}>
@@ -234,7 +257,14 @@ export default function BowlPeopleSheet({
           )}
         </h3>
 
-        {status === "error" ? (
+        {showMixCode && mix ? (
+          <BowlMixCode
+            getLink={mix.getLink}
+            setWatching={mix.setWatching}
+            guestCount={friendCount}
+            onDone={closeMixCode}
+          />
+        ) : status === "error" ? (
           <p className="mt-4 text-sm text-slate-400">Couldn&apos;t load who is in this bowl. Try again in a moment.</p>
         ) : (
           <ul className="mt-3 divide-y divide-slate-800/80" aria-busy={isLoading || undefined}>
@@ -248,9 +278,10 @@ export default function BowlPeopleSheet({
               const isAway = awayKeys.includes(row.key);
               const isLeftOut = !isAway && showLeftOut && row.isLeftOut;
               const isNext = !isAway && turns?.get(row.key) === 0;
-              // Only members can be away: a link guest or someone who left has
-              // no seat to be missing from, so their slips always stay in.
-              const canToggle = Boolean(onToggleHere) && row.isMember;
+              // Only members and tonight's friends can be away: a link guest or
+              // someone who left has no seat to be missing from, so their slips
+              // always stay in.
+              const canToggle = Boolean(onToggleHere) && (row.isMember || row.isMixGuest);
               const Row = canToggle ? "button" : "div";
               return (
                 <li
@@ -270,7 +301,7 @@ export default function BowlPeopleSheet({
                     className={`flex w-full items-center gap-3 py-2.5 text-left ${canToggle ? "rounded-xl transition hover:bg-slate-800/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-800/60" : ""}`}
                   >
                     <span className={isLeftOut ? "opacity-50" : isAway ? "opacity-70" : undefined}>
-                      <Initial badge={row.isOwner ? <OwnerBadge /> : null}>{row.initial}</Initial>
+                      <Initial badge={row.isOwner ? <OwnerBadge /> : row.isMixGuest ? <FriendBadge /> : null}>{row.initial}</Initial>
                     </span>
                     <span className={`min-w-0 flex-1 truncate font-medium ${isAway ? "text-slate-400" : isLeftOut ? "text-slate-500" : "text-slate-100"}`} aria-hidden="true">
                       {row.name}
@@ -305,7 +336,19 @@ export default function BowlPeopleSheet({
           </ul>
         )}
 
-        {isOwner && mode !== "draw" && (
+        {mix && !isLoading && !showMixCode && status !== "error" && (
+          <button
+            type="button"
+            onClick={() => setShowMixCode(true)}
+            className="mt-1 flex w-full items-center gap-3 rounded-xl py-2.5 font-semibold text-sky-300 transition hover:text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800/60"
+          >
+            <Initial dashed tone="friend">
+              <span className="text-xl font-normal leading-none">+</span>
+            </Initial>
+            Friends
+          </button>
+        )}
+        {isOwner && mode !== "draw" && !showMixCode && (
           <button
             type="button"
             onClick={onInvite}
@@ -319,13 +362,13 @@ export default function BowlPeopleSheet({
         )}
 
         {/* The other question a draw answers: how late the movie may run. */}
-        {mode === "draw" && finishBy && <FinishByPicker className="mt-3" {...finishBy} />}
+        {mode === "draw" && finishBy && !showMixCode && <FinishByPicker className="mt-3" {...finishBy} />}
 
-        {mode === "draw" && drawsForMyself && forMyself && (
+        {mode === "draw" && drawsForMyself && forMyself && !showMixCode && (
           <ForMyselfScope {...forMyself} />
         )}
 
-        <div className="mt-4 flex items-center justify-between gap-3">
+        {!showMixCode && <div className="mt-4 flex items-center justify-between gap-3">
           {onSkipAskChange ? (
             <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-slate-400">
               <input
@@ -356,7 +399,7 @@ export default function BowlPeopleSheet({
               Close
             </button>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   );

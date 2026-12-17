@@ -1,5 +1,79 @@
+import { useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
 import BowlIllustration from "../../components/BowlIllustration";
 import FilmStripGlyph from "../../components/FilmStripGlyph";
+import { getMixJoinUrl } from "../../utils/bowlMix";
+
+// The one-night mix's code, big enough to scan from the couch. The panel
+// listens for arrivals while it is up, and the first friend in puts it away.
+function TvMixCode({ getLink, setWatching, guestCount, onDone }) {
+  const [image, setImage] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const arrivedFrom = useRef(guestCount);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { token } = await getLink();
+      if (cancelled) return;
+      if (!token) {
+        setFailed(true);
+        return;
+      }
+      try {
+        const url = await QRCode.toDataURL(getMixJoinUrl(token), { margin: 1, width: 480, color: { dark: "#0f172a", light: "#ffffff" } });
+        if (!cancelled) setImage(url);
+      } catch (error) {
+        console.error("[TvWhosHerePanel] Failed to draw the code", error);
+        if (!cancelled) setFailed(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [getLink]);
+
+  useEffect(() => {
+    setWatching?.(true);
+    return () => setWatching?.(false);
+  }, [setWatching]);
+
+  useEffect(() => {
+    if (guestCount > arrivedFrom.current) onDone();
+  }, [guestCount, onDone]);
+
+  return (
+    <div className="tv-mix-code">
+      <div className="tv-mix-code-frame">
+        {image
+          ? <img src={image} alt="Code to bring your movies" data-testid="tv-mix-code" />
+          : <span aria-hidden="true" className="tv-mix-code-blank" />}
+      </div>
+      <p role={failed ? "alert" : undefined}>
+        {failed ? "Couldn't make a code. Try again in a moment." : "Scan to bring your movies"}
+      </p>
+    </div>
+  );
+}
+
+// "+ Friends": a dashed sky-blue face at the end of the row.
+function TvFriendsFace({ open, onOpen }) {
+  return (
+    <button
+      type="button"
+      className="tv-whos-here-face tv-whos-here-add"
+      data-open={open ? "true" : "false"}
+      data-tv-focusable
+      data-tv-nav-group="whos-here-faces"
+      aria-label="Friends"
+      aria-expanded={open}
+      onClick={onOpen}
+    >
+      <span className="tv-whos-here-initial" aria-hidden="true">+</span>
+      <span className="tv-whos-here-name" aria-hidden="true">Friends</span>
+    </button>
+  );
+}
 
 // Here or not, the way the phone's sheet shows it: a filled rose face for
 // someone on the couch, a gray one for someone who isn't. Nothing to read.
@@ -17,6 +91,11 @@ function TvHereFace({ row, here, onToggle }) {
     >
       <span className="tv-whos-here-initial" aria-hidden="true">
         {row.initial}
+        {row.isMixGuest && (
+          <span className="tv-whos-here-friend" data-testid="tv-friend-badge">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9h18a9 9 0 0 1-18 0z" /></svg>
+          </span>
+        )}
         <span className="tv-whos-here-check">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -130,8 +209,10 @@ export default function TvWhosHerePanel({
   loadFailed = false,
   drawsForMyself = false,
   forMyself = null,
+  mix = null,
 }) {
   const away = new Set(awayKeys || []);
+  const [showCode, setShowCode] = useState(false);
   return (
     <div className="tv-dialog-backdrop" role="presentation">
       <section
@@ -151,9 +232,13 @@ export default function TvWhosHerePanel({
             {rows.map((row) => (
               <TvHereFace key={row.key} row={row} here={!away.has(row.key)} onToggle={onToggle} />
             ))}
+            {mix && !isLoading && <TvFriendsFace open={showCode} onOpen={() => setShowCode((open) => !open)} />}
           </div>
         )}
-        {drawsForMyself && forMyself && !loadFailed && <TvForMyselfScope {...forMyself} />}
+        {mix && showCode && !loadFailed && (
+          <TvMixCode {...mix} onDone={() => setShowCode(false)} />
+        )}
+        {drawsForMyself && forMyself && !loadFailed && !showCode && <TvForMyselfScope {...forMyself} />}
         <div className="tv-dialog-actions">
           <button
             type="button"

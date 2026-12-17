@@ -162,6 +162,14 @@ export const HELP_TOPICS = [
     label: "Draw",
   },
   {
+    id: "friends_movies",
+    ask: "Watching with friends who aren't in the bowl; add a friend's movies for one night; a friend's bowl joins our draw; QR code to bring movies; take my movies back from someone's bowl.",
+    answer: "Tap Draw, then + Friends. A friend scans the code to bring their own movies for tonight.",
+    to: "/bowl/:bowlId",
+    target: "bowl-draw",
+    label: "Draw",
+  },
+  {
     id: "starter_pack",
     ask: "The bowl is empty; get movie ideas; add a bunch of movies at once; starter pack.",
     answer: "A starter pack fills the bowl with a set of movies. The owner adds one in Bowl settings.",
