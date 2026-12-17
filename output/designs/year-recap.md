@@ -1,7 +1,9 @@
 # Year recap
 
-**Status: held back.** The recap (#371) is built but not mounted on the bowl
-page, so it does not ship while its redesign is decided.
+**Status: not shipping in 2026.** The recap (#371) is built but not mounted on
+the bowl page. Scott decided in December 2026 that there are not enough users
+yet for a year recap to be worth it, and dropped the redesign choice below; he
+plans to rethink it from scratch for 2027.
 
 What exists: `src/utils/yearRecap.js` builds a bowl's year from its active
 draws (December, or the year just ended through January, in local time), and
@@ -9,7 +11,7 @@ draws (December, or the year just ended through January, in local time), and
 four story slides and a saved PNG ticket (`RecapTicket.jsx`). Its tests still
 run.
 
-Under consideration instead of the slides, each one screen that doubles as the
+Options mocked in December 2026 (none chosen), each one screen that doubles as the
 saved image:
 
 - **Year wall:** every drawn poster under its month, with the year's count

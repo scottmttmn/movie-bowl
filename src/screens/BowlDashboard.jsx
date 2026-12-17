@@ -2239,7 +2239,7 @@ return (
               {myMoviesErrorMessage && <p className="mt-2 text-sm text-rose-300">{myMoviesErrorMessage}</p>}
             </section>
 
-            {/* The year recap is held back while its redesign is decided
+            {/* The year recap is not shipping this year
                 (output/designs/year-recap.md); YearRecap still builds and
                 tests on its own, so bringing it back is this one mount. */}
 
