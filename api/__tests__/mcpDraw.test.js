@@ -7,6 +7,7 @@ vi.mock("../_lib/warmFilterMetadata.js", () => ({ default: vi.fn() }));
 
 import { callMcpTool } from "../_lib/mcpTools.js";
 import { normalizeTimeZone } from "../_lib/mcpDraw.js";
+import { parseLiveDraw, verifyAnnouncedReveal } from "../../src/utils/liveDraw.js";
 
 const HOME = { id: "bowl-home", name: "Date Night", kind: "movies" };
 const CHORES = { id: "bowl-chores", name: "Chores", kind: "anything" };
@@ -24,8 +25,21 @@ const cacheRow = (tmdbId, certification, providers = []) => ({
 // answered from state; everything else is a plain read.
 function fakeClient(state) {
   const rpcCalls = [];
+  const sends = [];
+  const auth = [];
   return {
     rpcCalls,
+    sends,
+    auth,
+    realtime: { setAuth: vi.fn(async (token) => { auth.push(token); }) },
+    channel: vi.fn((topic, options) => ({
+      httpSend: vi.fn(async (event, payload) => {
+        if (state.sendError) throw state.sendError;
+        sends.push({ topic, private: options?.config?.private, event, payload });
+        return { success: true };
+      }),
+    })),
+    removeChannel: vi.fn(),
     rpc: vi.fn(async (name, args) => {
       rpcCalls.push([name, args]);
       switch (name) {
@@ -33,7 +47,9 @@ function fakeClient(state) {
         case "get_bowl_profile_directory": return { data: [{ user_id: "robin", display_name: "Robin" }], error: null };
         case "get_bowl_filter_metadata": return { data: state.cache || [], error: null };
         case "draw_bowl_movie": return state.drawError ? { data: null, error: state.drawError } : { data: null, error: null };
-        case "draw_bowl_movie_by_rotation": return { data: [{ bowl_movie_id: state.rotationPick }], error: null };
+        case "draw_bowl_movie_by_rotation": return { data: [{
+          bowl_movie_id: state.rotationPick, turn_bucket_key: state.rotationTurn || null, rotation_queue: state.rotationQueue || null,
+        }], error: null };
         default: return { data: null, error: { code: "42883" } };
       }
     }),
@@ -167,5 +183,58 @@ describe("draw_from_bowl", () => {
     expect(normalizeTimeZone("America/Chicago")).toBe("America/Chicago");
     expect(normalizeTimeZone("")).toBe("UTC");
     expect(normalizeTimeZone("Mars/Base")).toBe("UTC");
+  });
+});
+
+describe("draw_from_bowl on the bowl's other screens", () => {
+  beforeEach(() => {
+    tmdbMetadataMock.mockReset();
+    tmdbMetadataMock.mockResolvedValue({ details: null, certification: null, providers: [], availability: {} });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("announces the draw on the bowl's private live channel with the person's token, as a phone would", async () => {
+    const state = { slips: [slip("m1", "robin"), slip("m2", "me")] };
+    const { client } = await draw(state);
+    expect(client.auth).toEqual(["t"]);
+    expect(client.sends).toHaveLength(1);
+    const [{ topic, private: isPrivate, event, payload }] = client.sends;
+    expect({ topic, isPrivate, event }).toEqual({ topic: "bowl-live:bowl-home", isPrivate: true, event: "draw" });
+
+    // What a television accepts: the same parser and check it runs.
+    const announced = parseLiveDraw(payload);
+    expect(announced).toMatchObject({ bowlMovieId: "m1", title: "Movie m1", methodId: "person_first" });
+    expect(announced.preview).toMatchObject({ stage: "people", total: 2 });
+    expect(announced.preview.people.map((person) => person.label).sort()).toEqual(["Member ME", "Robin"]);
+    expect(announced.reveal.person.chosenLabel).toBe("Robin");
+    expect(verifyAnnouncedReveal(announced.reveal, slip("m1", "robin"))).toEqual(announced.reveal);
+    expect(client.removeChannel).toHaveBeenCalledTimes(1);
+  });
+
+  it("carries rotation's own line-up from the draw's result", async () => {
+    const state = {
+      drawMethod: "rotation", rotationPick: "m2", rotationTurn: "user:me",
+      rotationQueue: [{ bucket_key: "user:me", never_drawn: true }, { bucket_key: "user:robin", never_drawn: false }],
+      slips: [slip("m1", "robin"), slip("m2", "me")],
+    };
+    const { client } = await draw(state);
+    const announced = parseLiveDraw(client.sends[0].payload);
+    expect(announced.reveal.person).toMatchObject({ mode: "turn", chosenKey: "user:me" });
+    expect(announced.reveal.person.queue.map((entry) => entry.key)).toEqual(["user:me", "user:robin"]);
+  });
+
+  it("still answers with the draw when the announcement fails", async () => {
+    const state = { slips: [slip("m1", "robin")], sendError: new Error("Realtime down") };
+    const { result } = await draw(state);
+    expect(result.isError).toBeUndefined();
+    expect(result.structuredContent).toMatchObject({ drawn: true, title: "Movie m1" });
+    expect(console.error).toHaveBeenCalledWith("[api/mcp] Could not announce the draw", "Realtime down");
+  });
+
+  it("announces nothing when the draw is refused", async () => {
+    const state = { slips: [slip("m1", "robin")], drawError: { code: "42501", message: "permission denied" } };
+    const { result, client } = await draw(state);
+    expect(result.isError).toBe(true);
+    expect(client.sends).toEqual([]);
   });
 });
