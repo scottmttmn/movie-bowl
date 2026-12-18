@@ -14,9 +14,11 @@ describe("web app manifest", () => {
     }
   });
 
+  // Chrome warns on every load when enctype is left out, even for a GET, and
+  // a GET share can only be form-urlencoded.
   it("takes shares as a plain link to /quick-add, which needs no service worker", () => {
     expect(manifest.share_target).toEqual({
-      action: "/quick-add", method: "GET", params: { title: "title", text: "text", url: "url" },
+      action: "/quick-add", method: "GET", enctype: "application/x-www-form-urlencoded", params: { title: "title", text: "text", url: "url" },
     });
   });
 });

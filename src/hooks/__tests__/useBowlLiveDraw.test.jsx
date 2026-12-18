@@ -104,6 +104,26 @@ describe("useBowlLiveDraw", () => {
     expect(latest().track).not.toHaveBeenCalled();
   });
 
+  it("takes a television back on the channel when Realtime rejoins it after a sleep", () => {
+    const onDraw = vi.fn();
+    renderHook(() => useBowlLiveDraw({ bowlId: "b1", surface: "tv", onDraw }));
+    const channel = latest();
+    act(() => channel.statusCallback("SUBSCRIBED"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // Waking from sleep: the socket is gone, and the first rejoin still carries
+    // the token that expired overnight. realtime-js retries the same channel
+    // once the session refreshes, and reports SUBSCRIBED through this callback.
+    act(() => channel.statusCallback("CHANNEL_ERROR", new Error("socket closed: 1006")));
+    act(() => channel.statusCallback("CHANNEL_ERROR", new Error("InvalidJWTToken: Token has expired 27119 seconds ago")));
+    act(() => channel.statusCallback("SUBSCRIBED"));
+
+    expect(mocks.state.channels).toEqual([channel]);
+    expect(channel.tracked).toEqual([{ surface: "tv" }, { surface: "tv" }]);
+    const draw = buildLiveDraw({ bowlMovieId: "m1", title: "Heat" });
+    act(() => channel.emitDraw(draw));
+    expect(onDraw).toHaveBeenCalledTimes(1);
+  });
+
   it("has a television say it is listening only while it can pick a draw up", () => {
     const { rerender, result } = renderHook((props) => useBowlLiveDraw(props), {
       initialProps: { bowlId: "b1", surface: "tv", available: true },
