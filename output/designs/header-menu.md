@@ -8,10 +8,13 @@ About first. Scott found it flat and long, and it could not scroll.
 
 ## What it is now
 
-- **Three tiles** across the top for the places an account goes: Watched
+- **Four tiles**, two by two, for the places an account goes: Watched
   (the Watched strip's ticket, in its sky blue), Invites (an envelope, with
-  the pending-invitation badge on its corner) and Settings (a gear). The tile
-  for the page you are on is marked and inert.
+  the pending-invitation badge on its corner), Settings (a gear) and On your
+  TV (a violet television, which opens the sheet in `tv-app-request.md`
+  rather than a page). The tile for the page you are on is marked and inert.
+  The fourth tile joined in December 2026; Scott chose a 2×2 grid over a
+  wide row under three tiles, which read as clutter.
 - **One quiet line** underneath for everything else: About, Feedback, Log
   out. Log out keeps the rose it had. Signed out, the line is About and Log
   in, and there are no tiles.

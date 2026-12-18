@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("../supabase", () => ({ supabase: { auth: { getSession: mocks.getSession } } }));
 
-import { describeFeedbackContext, sendFeedback } from "../feedback";
+import { describeFeedbackContext, requestTvApp, sendFeedback } from "../feedback";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -71,6 +71,45 @@ describe("sendFeedback", () => {
       ok: false,
       code: "rate_limited",
       message: "That's a lot at once. Try again in a while.",
+    });
+  });
+});
+
+describe("requestTvApp", () => {
+  it("asks a signed-out visitor to sign in rather than posting", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: null } });
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await requestTvApp({ googleEmail: "tv@gmail.example" })).toEqual({ ok: false, message: "Sign in to ask for the app." });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // The request is about a television, not this page, so the page stays home.
+  it("posts the address as a TV request with the device and no page", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: "token-1" } } });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await requestTvApp({ googleEmail: "tv@gmail.example" })).toEqual({ ok: true });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/feedback");
+    expect(init.headers.Authorization).toBe("Bearer token-1");
+    const body = JSON.parse(init.body);
+    expect(body).toMatchObject({ kind: "tv_request", googleEmail: "tv@gmail.example" });
+    expect(body).not.toHaveProperty("page");
+    expect(body).not.toHaveProperty("message");
+  });
+
+  it("returns the server's message when it refuses", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: "token-1" } } });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: "That doesn't look like an email address." }),
+    }));
+    expect(await requestTvApp({ googleEmail: "x" })).toEqual({
+      ok: false,
+      code: null,
+      message: "That doesn't look like an email address.",
     });
   });
 });

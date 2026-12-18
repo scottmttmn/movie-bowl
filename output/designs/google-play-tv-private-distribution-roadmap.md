@@ -274,7 +274,9 @@ Owner: account owner and invited testers
    hardware before adding the rest of the group.
 2. Add the Google account each person actually uses on the television, then send
    the opt-in link and a short installation guide. The app will not be found by
-   an ordinary Play search before opt-in.
+   an ordinary Play search before opt-in. Since December 2026 people ask from the
+   web app's menu (On your TV), which mails the owner the account to add; see
+   `tv-app-request.md`.
 3. Give testers a private feedback address and ask for device model, Android TV
    version, the screen they were on, and what the remote did. Do not ask them to
    share bowl contents or authentication links.

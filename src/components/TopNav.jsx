@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import FeedbackSheet from "./FeedbackSheet";
 import NavBowlSwitcher from "./NavBowlSwitcher";
 import NavMenu from "./NavMenu";
+import TvRequestSheet from "./TvRequestSheet";
 import bowlImage from "../assets/movie-bowl.webp";
 
 // Loaded on the first tap of ?, so the guide is not in every page's bundle.
@@ -32,6 +33,7 @@ export default function TopNav({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [feedbackSource, setFeedbackSource] = useState(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isTvRequestOpen, setIsTvRequestOpen] = useState(false);
   const location = useLocation();
   // Help about a bowl means the bowl on screen, else home.
   const viewedBowlId = location.pathname.match(/^\/bowl\/([^/]+)/)?.[1] || null;
@@ -170,6 +172,7 @@ export default function TopNav({
               badgeCount={badgeCount}
               onClose={() => setIsMenuOpen(false)}
               onFeedback={() => { setIsMenuOpen(false); setFeedbackSource("app"); }}
+              onTvRequest={() => { setIsMenuOpen(false); setIsTvRequestOpen(true); }}
               onSignOut={() => { setIsMenuOpen(false); onSignOut?.(); }}
             />
           )}
@@ -186,6 +189,10 @@ export default function TopNav({
             onClose={() => setIsHelpOpen(false)}
           />
         </Suspense>,
+        document.body
+      )}
+      {isTvRequestOpen && createPortal(
+        <TvRequestSheet getInvoker={getMenuButton} onClose={() => setIsTvRequestOpen(false)} />,
         document.body
       )}
       {feedbackSource && createPortal(
