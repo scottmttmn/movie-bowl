@@ -71,6 +71,18 @@
       "destination": "/api/movie-cache?action=usage"
     },
     {
+      "source": "/api/mcp",
+      "destination": "/api/movie-cache?action=mcp"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api/movie-cache?action=mcp-resource-metadata"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/api/mcp",
+      "destination": "/api/movie-cache?action=mcp-resource-metadata"
+    },
+    {
       "source": "/voice-probe/privacy",
       "destination": "/index.html"
     },

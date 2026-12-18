@@ -139,9 +139,11 @@ output/designs/      design specs and roadmaps for shipped + planned features
 Vercel Hobby allows 12 functions per deployment, and this app uses all 12.
 `vercel.json` rewrites account deletion, provider-link lookups,
 filter-metadata warmups, starter-pack candidates, starter-pack photos, departure lookups,
-feedback, the filter-metadata health read and the weekly usage counts to
+feedback, the filter-metadata health read, the weekly usage counts, the
+assistant connector (`/api/mcp`) and its two
+`/.well-known/oauth-protected-resource` documents to
 `api/movie-cache.js`, which dispatches to their authorized handlers in `_lib/`.
-Preserve all nine public URLs when changing that shared entry point.
+Preserve all twelve public URLs when changing that shared entry point.
 
 ### Layer rules
 
@@ -251,7 +253,8 @@ this repository's logs are public.
 
 `/` (HomeRedirect), `/quick-add`, `/bowls`, `/bowl/:bowlId`,
 `/bowl/:bowlId/settings`, `/settings`, `/watch-list`, `/invites`,
-`/about`, `/login`, `/accept-invite/:token`, `/add-to-bowl/:token`, `/w/:token`, `/mix/:token`, `/tv/*`.
+`/about`, `/login`, `/accept-invite/:token`, `/add-to-bowl/:token`, `/w/:token`, `/mix/:token`,
+`/oauth/consent`, `/tv/*`.
 `/solo-draw` only redirects to `/`: solo draw lives in the who's-here sheet now.
 
 Everything except `/login`, `/about`, `/accept-invite/:token`,
@@ -780,6 +783,13 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   out, bowl draws and draws for yourself -- and never an id, a name or a
   title. A weekly workflow in
   `movie-bowl-issues` posts them as a comment on its usage issue.
+- `api/mcp` (through `movie-cache`) is the assistant connector: a stateless
+  MCP server that lets Claude list bowls, search TMDB and add to a bowl. The
+  token is a Supabase OAuth 2.1 token issued through `/oauth/consent`, and the
+  tools act with it through row-level security and the app's own RPCs, never
+  the service role. The consent page approves only the assistants whose
+  callback `ASSISTANT_CALLBACKS` lists. See
+  `output/designs/assistant-connector.md`.
 - `api/feedback` (through `movie-cache`) takes what the "Send feedback" sheet
   and the error screen's "Send report" send: signed-in only, saved through the
   service-role `record_feedback_report` (ten an hour per account) into
