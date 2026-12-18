@@ -76,7 +76,12 @@ export default function useBowlLiveDraw({ bowlId, surface = "web", available = t
           return;
         }
         // Off the channel, a draw cannot reach the television, so the phone
-        // stops saying it will. A rejoin syncs presence again.
+        // stops saying it will. A rejoin syncs presence again. realtime-js
+        // rejoins this same channel by itself, including after a device sleeps:
+        // the first attempts carry the token that expired meanwhile and are
+        // refused, then the session refresh on waking hands Realtime a new one
+        // and the next attempt lands here as SUBSCRIBED. So the errors below
+        // are worth a log line, not a resubscribe of our own.
         joinedRef.current = false;
         setTelevisionPresent(false);
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
