@@ -35,3 +35,21 @@ test("a search stays open while several movies go into the bowl", async ({ page,
   await page.getByRole("button", { name: "Added this session 1" }).click();
   await expect(page.getByRole("list", { name: "Movies added this session" })).toContainText("Alien: Romulus");
 });
+
+// Once the sheet closes, what went in drops into the bowl as a slip.
+test("a movie just added drops into the bowl when the sheet closes", async ({ page, backend }) => {
+  backend.state.bowls.push({ id: "b1", name: "Friday Night", owner_id: "user-smoke", draw_access_mode: "all_members", draw_method: "person_first" });
+  backend.state.defaults = { "user-smoke": "b1" };
+  backend.state.tmdbSearchResults = [{ id: 201, title: "Aliens", release_date: "1986-07-18" }];
+  await backend.authenticate(page);
+  await page.goto("/bowl/b1");
+  await page.getByRole("button", { name: "Add a movie to this bowl" }).click();
+  await page.getByPlaceholder("Movie, actor or director").fill("alien");
+  await page.getByRole("button", { name: "Add Aliens", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Undo adding Aliens" })).toBeVisible();
+  await expect(page.getByTestId("bowl-slip-drop")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Close add movie" }).click();
+  await expect(page.getByTestId("bowl-slip-drop")).toHaveText("Aliens");
+  await expect(page.getByTestId("bowl-slip-drop")).toHaveCount(0);
+});

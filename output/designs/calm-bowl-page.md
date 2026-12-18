@@ -19,8 +19,10 @@ or both with the two actions side by side). Scott chose the last.
 - **Draw and Add a movie side by side, the same size.** Adding is used at
   least as often as drawing, and this is the page a new person has to read
   without help (Scott, October 2026, when "Add to this bowl" became "Add a
-  movie"), so neither outranks the other. Only Draw is filled; Add a movie
-  is an outline (`btn-outline`).
+  movie"), so neither outranks the other. Both are filled: Draw in the
+  bowl's rose, Add a movie in the paper of a slip (`btn-paper`). It began as
+  an outline and read as secondary, so it was filled a week later; see
+  "Adding, as plain as drawing" below.
 - **No header + on a bowl's own page.** It returns on a bowl's settings and
   away from a bowl, where nothing else adds.
 - **No Invite icon beside the bowl's name.** The owner invites from the
@@ -36,3 +38,23 @@ or both with the two actions side by side). Scott chose the last.
   it: tucked away, the setting still has to show. Off, the line says nothing.
 
 Mockups: `/mnt/project-files/calm-home/mockup/` in the project's files.
+
+## Adding, as plain as drawing
+
+Status: built (December 2026).
+
+Scott found adding less obvious than drawing, though people do it at least as
+often. Two fixes were mocked on the real bowl: filling Add a movie in its own
+colour, or an "Add a movie…" search field under the bowl. He chose the filled
+button, because it keeps the pair even and changes least; the field could read
+as searching the bowl. Tapping the bowl to add was turned down: the bowl is
+what you draw from.
+
+With it, the bowl now shows what adding does. Each movie added to this bowl
+falls in as a paper slip with its title, and the bowl takes it with a small
+dip (`useSlipDrops`, `BowlIllustration`). It plays once the add sheet closes,
+since the sheet covers the bowl and stays open between adds, one slip after
+another in the order they were added, the last three at most. Only additions
+made while the page is up drop, and none plays under reduced motion.
+
+Mockups: `/mnt/project-files/add-obvious/mockup/`.
