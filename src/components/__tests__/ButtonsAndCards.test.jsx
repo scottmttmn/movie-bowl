@@ -17,6 +17,11 @@ describe("button and card components", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("fills the bowl page's AddMovieButton in slip paper", () => {
+    render(<AddMovieButton variant="paper" label="Add a movie" onClick={() => {}} />);
+    expect(screen.getByRole("button", { name: "Add a movie to this bowl" })).toHaveClass("btn-paper");
+  });
+
   it("fires NewBowlButton click", () => {
     const onClick = vi.fn();
     render(<NewBowlButton onClick={onClick} />);

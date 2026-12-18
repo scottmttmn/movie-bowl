@@ -83,6 +83,7 @@ import useHowWasIt from "../hooks/useHowWasIt";
 import HowWasItCard from "../components/HowWasItCard";
 import { notifyBowlChange } from "../lib/bowlChanges";
 import useBowlLiveDraw from "../hooks/useBowlLiveDraw";
+import useSlipDrops from "../hooks/useSlipDrops";
 import TelevisionGlyph from "../components/TelevisionGlyph";
 import { buildLiveDraw, findAnnouncedDraw, verifyAnnouncedReveal } from "../utils/liveDraw";
 import GearGlyph from "../components/GearGlyph";
@@ -162,6 +163,7 @@ export default function BowlDashboard() {
     } = useBowl(bowlId, { drawMethod });
 
     const bowlAdd = useBowlAdd();
+    const slipDrop = useSlipDrops(bowlAdd, bowlId);
     const [accessError, setAccessError] = useState(null);
     const [accessAttempt, setAccessAttempt] = useState(0);
     const [drawnMovie, setDrawnMovie] = useState(null);
@@ -1805,6 +1807,7 @@ return (
                   <BowlIllustration
                     className={`mx-auto h-44 w-full max-w-2xl drop-shadow-2xl sm:h-48 md:h-52 ${isDrawBusy ? "invisible" : ""}`}
                     holdState={holdState}
+                    slipDrop={slipDrop}
                   />
                 </div>
 
@@ -1824,9 +1827,9 @@ return (
                   previewCount={showsTheaterToggle && !isSlipBowl && isTheaterModeEnabled ? theaterTrailerCount : 0}
                 />
 
-                {/* Side by side and the same size: adding is as much what this page
-                    is for as drawing, so neither outranks the other. Only one
-                    is filled, which is all the emphasis Draw gets. */}
+                {/* Side by side, the same size and both filled: adding is as much
+                    what this page is for as drawing, so neither outranks the
+                    other. Draw wears the bowl's rose, Add the slips' paper. */}
                 <div className="mx-auto mt-4 grid w-full max-w-sm grid-cols-2 items-stretch gap-2.5">
                   <HoldToDrawButton
                     id="bowl-draw"
@@ -1844,7 +1847,7 @@ return (
                     ariaLabel={drawButtonLabel}
                   />
                   <AddMovieButton
-                    variant="outline"
+                    variant="paper"
                     label={kindWords.add}
                     disabled={isAddBlocked}
                     onClick={() => {

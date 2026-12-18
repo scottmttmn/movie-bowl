@@ -26,6 +26,21 @@ describe("BowlIllustration", () => {
     expect(stage).not.toHaveClass("is-holding");
   });
 
+  it("drops a just-added title in as a slip, and replays for the next one", () => {
+    expect(stageFor().querySelector(".bowl-add-drop-slip")).toBeNull();
+    cleanup();
+    const view = render(<BowlIllustration slipDrop={{ key: "m1", title: "Arrival" }} />);
+    const first = view.container.querySelector(".bowl-add-drop-slip");
+    expect(first).toHaveTextContent("Arrival");
+    expect(view.container.querySelector("img")).toHaveClass("is-receiving");
+
+    view.rerender(<BowlIllustration slipDrop={{ key: "m2", title: "Heat" }} />);
+    const second = view.container.querySelector(".bowl-add-drop-slip");
+    expect(second).toHaveTextContent("Heat");
+    // A fresh element is what restarts the CSS fall.
+    expect(second).not.toBe(first);
+  });
+
   it("is the violet bowl on an anything bowl's page and the red bowl everywhere else", () => {
     expect(stageFor().querySelector("img").getAttribute("src")).toMatch(/movie-bowl/);
     cleanup();
