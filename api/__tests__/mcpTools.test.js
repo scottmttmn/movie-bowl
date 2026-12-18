@@ -178,6 +178,18 @@ describe("connector tools", () => {
       expect(warmMock).not.toHaveBeenCalled();
     });
 
+    it("takes the same custom words from the same person as a retry, not a second slip", async () => {
+      state.slips = [{ id: "s1", bowl_id: CHORES.id, tmdb_id: null, title: "Clean the Garage", added_by: "me" }];
+      const client = fakeClient(state);
+      const result = await call("add_to_bowl", { title: "clean the garage ", bowl: "Chores" }, client);
+      expect(result.structuredContent).toMatchObject({ added: false, reason: "already_yours" });
+      expect(client.inserts).toHaveLength(0);
+
+      state.slips[0].added_by = "robin";
+      await call("add_to_bowl", { title: "Clean the garage", bowl: "Chores" }, client);
+      expect(client.inserts).toHaveLength(1);
+    });
+
     it("refuses a TMDB movie in an anything bowl", async () => {
       const result = await call("add_to_bowl", { tmdb_id: 603, bowl: "Chores" }, fakeClient(state));
       expect(result.isError).toBe(true);

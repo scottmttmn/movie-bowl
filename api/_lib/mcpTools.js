@@ -60,7 +60,7 @@ export const MCP_TOOLS = [
       },
       additionalProperties: false,
     },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
     name: "list_bowl",
@@ -228,6 +228,13 @@ async function addToBowl(args, { client, userId, accessToken }) {
     .eq("bowl_id", bowl.id).is("drawn_at", null);
   if (readError) throw readError;
   const existing = slip.tmdb_id && (remaining || []).find((row) => Number(row.tmdb_id) === slip.tmdb_id);
+  // A title with no TMDB id has nothing the database can call a duplicate,
+  // so an assistant retrying after a lost answer would add it twice. The
+  // same words from the same person, still undrawn, are taken as that retry.
+  const sameWords = (title) => String(title || "").trim().toLowerCase() === slip.title.toLowerCase();
+  if (!slip.tmdb_id && (remaining || []).some((row) => row.added_by === userId && sameWords(row.title))) {
+    return answer(`${label} is already in ${bowl.name}, and it's yours.`, { bowl: bowl.name, added: false, reason: "already_yours" });
+  }
 
   if (existing && isStarterPackMovie(existing)) {
     // Adding a pack title claims that slip, as it does in the app.
