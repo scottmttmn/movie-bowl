@@ -2,9 +2,9 @@ import PaperSlip from "./PaperSlip";
 import { RatingMark } from "./MovieThumbs";
 import { useBowlKind } from "../context/BowlKindContext";
 import { isSlipKind } from "../utils/slips";
-import { getMovieAttributionAccent, getMovieAttributionLabel, getMovieAttributionLine } from "../utils/drawBuckets";
+import { getMovieAttributionAccent, getMovieAttributionLabel } from "../utils/drawBuckets";
 
-export default function WatchedMovieCard({ movie, onClick, myRating = null }) {
+export default function WatchedMovieCard({ movie, onClick, myRating = null, verdict = null }) {
   const drawnDate = movie.drawn_at || movie.drawnAt;
   const dateOnly = String(drawnDate || "").match(/^\d{4}-\d{2}-\d{2}$/);
   const displayDate = dateOnly ? new Date(`${dateOnly[0]}T12:00:00`) : new Date(drawnDate);
@@ -16,9 +16,9 @@ export default function WatchedMovieCard({ movie, onClick, myRating = null }) {
     movie.isCustomEntry || movie.tmdb_id == null || Number(movie.tmdb_id) <= 0
   );
   const addedByLabel = getMovieAttributionLabel(movie);
-  const attributionLine = getMovieAttributionLine(movie);
+  // Who added it is the border's colour here and a name in the movie's sheet;
+  // the corner is left to the thumbs, so the poster carries one mark at most.
   const contributorAccent = addedByLabel ? getMovieAttributionAccent(movie) : null;
-  const contributorInitial = addedByLabel?.trim().charAt(0).toUpperCase();
 
   return (
     <div className="watched-movie-card inline-flex w-28 flex-shrink-0 flex-col items-center text-center">
@@ -60,18 +60,7 @@ export default function WatchedMovieCard({ movie, onClick, myRating = null }) {
             </div>
           );
           })()}
-          {!isSlip && <RatingMark value={myRating} className="absolute bottom-1.5 left-1.5" />}
-          {contributorInitial && (
-            <span
-              role="img"
-              aria-label={attributionLine}
-              title={attributionLine}
-              className="absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/30 text-xs font-bold text-white shadow-md"
-              style={{ backgroundColor: contributorAccent.avatarColor }}
-            >
-              {contributorInitial}
-            </span>
-          )}
+          {!isSlip && <RatingMark value={myRating} verdict={verdict} className="absolute bottom-1.5 left-1.5" />}
         </div>
       </button>
       {!isSlip && (

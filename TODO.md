@@ -68,8 +68,9 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   (`output/designs/movie-ratings.md`). Left for once there are weeks of
   ratings: "whose picks land" per bowl (submitter's own thumb excluded,
   sample size shown, appreciation not a leaderboard), taste match between
-  members, and a bowl verdict once everyone has rated. The "How was it?"
-  card after a draw was built December 11, 2026. Not planned: a "first time?" question, a popularity
+  members. The "How was it?" card after a draw was built December 11, 2026
+  and the bowl verdict (your Watched thumb turns gold or splits) December
+  18, 2026. Not planned: a "first time?" question, a popularity
   prior, streaks, badges or push.
 
 - I have it: **built December 2026** -- one tap marks a movie you can watch

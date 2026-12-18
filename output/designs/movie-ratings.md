@@ -1,7 +1,8 @@
 # Movie Ratings
 
 Status: built November 14, 2026 (v1). The "How was it?" card was built
-December 11, 2026; the rest of **Later** is not built.
+December 11, 2026 and the bowl verdict December 18, 2026; the rest of
+**Later** is not built.
 
 ## The idea
 
@@ -74,8 +75,17 @@ Each of these reads data v1 already keeps; none is built.
   submitter's own thumb excluded, sample size always shown, worded as
   appreciation ("your picks earned 18 two-ups"), never a leaderboard.
 - **Taste match** between two members ("you and Robin agreed on 8 of 10").
-- **A bowl verdict** once everyone in the draw has rated it, without naming
-  anyone who has not.
+- **A bowl verdict**. **Built December 18, 2026** (`getBowlVerdict` in
+  `utils/thumbRatings.js`, `RatingMark`'s `verdict`). It adds no mark: your
+  own corner thumb on a Watched poster turns gold when every thumb you can
+  see is up, and becomes an up and a down when someone loved it and someone
+  disliked it (three steps apart or more). It needs your thumb and at least
+  one other, so it reads only what rate to reveal has already shown you; the
+  database cannot say who was in a draw without a person's private history,
+  so "everyone" means everyone who has rated. The laurel was turned down
+  because it is the starter packs' mark, and the contributor's initial left
+  the poster at the same time: who added it is the border's colour there and
+  a name in the movie's sheet, so the corner holds one mark at most.
 - **A dismissible "How was it?" card** on the bowl after a draw. **Built
   December 11, 2026** (`HowWasItCard`, `useHowWasIt`, `utils/howWasIt.js`).
   It asks about the bowl's newest draw only, from two hours after it (when

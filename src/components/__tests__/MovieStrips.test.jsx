@@ -300,7 +300,7 @@ describe("movie strip components", () => {
     expect(screen.queryByRole("button", { name: /favorite "movie"/i })).not.toBeInTheDocument();
   });
 
-  it("labels a watched starter pack pick with its pack", () => {
+  it("leaves a watched starter pack pick's pack to its sheet", () => {
     render(
       <WatchedMovieCard
         movie={{
@@ -314,8 +314,8 @@ describe("movie strip components", () => {
       />
     );
 
-    expect(screen.getByRole("img", { name: "From the Nolan: The '00s pack" }))
-      .toHaveAttribute("title", "From the Nolan: The '00s pack");
+    // The pack is named in the movie's sheet; the poster keeps its corner free.
+    expect(screen.queryByRole("img", { name: /pack/ })).not.toBeInTheDocument();
   });
 
   it("renders WatchedMovieCard and forwards click", () => {
@@ -336,8 +336,8 @@ describe("movie strip components", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /arrival/i }));
     expect(screen.getByAltText("Arrival")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Added by Dan" })).toHaveAttribute("title", "Added by Dan");
-    expect(screen.queryByText("Added by Dan")).not.toBeInTheDocument();
+    // Who added it is the movie sheet's to say, not a badge on the poster.
+    expect(screen.queryByRole("img", { name: "Added by Dan" })).not.toBeInTheDocument();
     expect(onClick).toHaveBeenCalledWith(expect.objectContaining({ id: "w1" }));
   });
 

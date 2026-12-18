@@ -160,3 +160,24 @@ test("all four thumbs fit on the narrowest phone", async ({ page, backend }) => 
   const panel = await card(page).boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width);
 });
+
+// Once you and the others have rated, your corner thumb on the Watched poster
+// says what the room made of it, and the poster carries no other mark.
+for (const [scottRating, name] of [
+  [1, "You rated it: Like. Everyone liked it"],
+  [-1, "You rated it: Dislike. The bowl was split"],
+]) {
+  test(`the Watched poster's thumb reads "${name}"`, async ({ page, backend }) => {
+    seedDraw(backend, { drawnAgoMs: 120 * HOUR, scottRating });
+    await backend.authenticate(page);
+    await page.goto("/bowl/bowl-how");
+
+    const watched = page.locator("#watched");
+    const toggle = watched.locator("button[aria-expanded]").first();
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+
+    const poster = watched.locator(".watched-movie-card").filter({ hasText: "Paris, Texas" });
+    await expect(poster.getByRole("img", { name })).toBeVisible();
+    await expect(poster.getByRole("img", { name: /Added by/ })).toHaveCount(0);
+  });
+}
