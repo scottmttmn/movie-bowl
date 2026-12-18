@@ -784,7 +784,9 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   title. A weekly workflow in
   `movie-bowl-issues` posts them as a comment on its usage issue.
 - `api/mcp` (through `movie-cache`) is the assistant connector: a stateless
-  MCP server that lets Claude list bowls, search TMDB and add to a bowl. The
+  MCP server that lets Claude list bowls, search TMDB, add to a bowl and draw
+  from one (`api/_lib/mcpDraw.js`, the bowl page's draw with the account's
+  saved filters and everyone present, through the same draw RPCs). The
   token is a Supabase OAuth 2.1 token issued through `/oauth/consent`, and the
   tools act with it through row-level security and the app's own RPCs, never
   the service role. The consent page approves only the assistants whose

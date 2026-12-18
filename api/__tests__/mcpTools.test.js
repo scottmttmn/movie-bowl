@@ -64,7 +64,7 @@ describe("connector tools", () => {
   });
 
   it("describes every tool with an input schema", () => {
-    expect(MCP_TOOLS.map((tool) => tool.name)).toEqual(["list_bowls", "search_movies", "add_to_bowl", "list_bowl"]);
+    expect(MCP_TOOLS.map((tool) => tool.name)).toEqual(["list_bowls", "search_movies", "add_to_bowl", "draw_from_bowl", "list_bowl"]);
     for (const tool of MCP_TOOLS) expect(tool.inputSchema.type).toBe("object");
   });
 

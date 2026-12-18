@@ -1,4 +1,4 @@
-import { getContributorBucketKey, isStarterPackMovie } from "./drawBuckets";
+import { getContributorBucketKey, isStarterPackMovie } from "./drawBuckets.js";
 
 export const DEFAULT_DRAW_METHOD = "person_first";
 

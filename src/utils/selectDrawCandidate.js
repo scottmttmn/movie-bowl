@@ -1,5 +1,5 @@
-import { matchUserServices, normalizeStreamingServices } from "./streamingServices";
-import { DEFAULT_DRAW_METHOD, chooseWithMethod, getDrawMethod } from "./drawMethods";
+import { matchUserServices, normalizeStreamingServices } from "./streamingServices.js";
+import { DEFAULT_DRAW_METHOD, chooseWithMethod, getDrawMethod } from "./drawMethods.js";
 
 export function getMovieFromDrawCandidate(candidate) {
   return candidate?.movie || candidate;

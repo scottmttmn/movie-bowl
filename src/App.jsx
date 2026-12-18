@@ -54,8 +54,14 @@ function lazyScreen(importScreen) {
     // and a prefetch nobody is waiting on would show it for no reason at all.
     settled ? begin() : trackRouteLoad(begin())
   );
-  // Warms the chunk without claiming anyone is waiting for it.
-  Screen.preload = begin;
+  // Warms the chunk without claiming anyone is waiting for it. Nobody awaits a
+  // prefetch, so its failure must not surface as an unhandled rejection: a
+  // page left mid-download (WebKit cancels the import and says "Importing a
+  // module script failed") is not an error, and a render that does wait still
+  // gets the rejection through begin().
+  Screen.preload = () => {
+    begin().catch(() => {});
+  };
   return Screen;
 }
 

@@ -1,8 +1,8 @@
 # Assistant connector (Claude first)
 
-Status: **slice 1 built December 18, 2026, staging only.** It lists bowls,
-searches TMDB, adds to a bowl and reads what is in one. Drawing is slice 2,
-and playing that draw on the television is slice 3. Production waits for the
+Status: **slices 1 and 2 built December 18, 2026, staging only.** It lists
+bowls, searches TMDB, adds to a bowl, reads what is in one and draws from it.
+Playing that draw on the television is slice 3. Production waits for the
 setup steps below to be done there too.
 
 ## Why a connector, not Android
@@ -53,12 +53,30 @@ can only be turned away. Adding Muse later means adding its callback.
 | `list_bowls` | The person's bowls, which is home, how many slips each holds |
 | `search_movies` | TMDB title search with ids and years |
 | `add_to_bowl` | A TMDB movie into a movie bowl, a slip into an anything bowl, or a custom title; the home bowl when none is named |
+| `draw_from_bowl` | A real draw: the bowl's method, the account's saved filters, everyone present |
 | `list_bowl` | What is still in a bowl and who added each |
 
 `add_to_bowl` follows the app's add: a title already in the bowl is reported
 with who added it, a starter-pack copy is claimed, the 500-slip limit holds,
 and the new title's filter metadata is warmed. It does not warm Watchmode
 links, which the draw warms anyway.
+
+## The draw
+
+`api/_lib/mcpDraw.js` is `useBowl.handleDraw` without a phone. It reads the
+bowl's slips, the account's `default_draw_settings` and services, the bowl's
+filter-metadata cache (TMDB for any title the cache lacks) and the person's
+"I have it" marks, builds the bowl page's filter object, and hands it to the
+same `getDrawSelection` / `getResolvedDrawPool`. Person-first and title-first
+pick on the server and persist through `draw_bowl_movie`; rotation sends the
+resolved ids to `draw_bowl_movie_by_rotation`. The utils it imports carry
+`.js` extensions so plain Node can load them (`nodeImports.test.js`).
+
+What a phone keeps to itself does not reach it: nobody is marked away, no
+finish-by time narrows Length, a device's own overrides of the saved
+filters are unknown, and friends' one-night copies stay out. The watched date
+comes from the `time_zone` the assistant passes, else UTC. A wrong draw is
+undone the usual way, by returning it in the app within two hours.
 
 ## Setup (per Supabase project; staging first)
 

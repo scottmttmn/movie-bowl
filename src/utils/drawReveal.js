@@ -2,8 +2,8 @@ import {
   getContributorBucketKey,
   getMovieAttributionLabel,
   isStarterPackMovie,
-} from "./drawBuckets";
-import { getDrawMethod } from "./drawMethods";
+} from "./drawBuckets.js";
+import { getDrawMethod } from "./drawMethods.js";
 
 // The reveal is a replay of a draw that has already happened, never a
 // performance of one. Everything that lands is derived from the resolved pool

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { tmdbFetch } from "./tmdb.js";
 import warmFilterMetadata from "./warmFilterMetadata.js";
+import { drawFromBowl } from "./mcpDraw.js";
 import { MAX_UNDRAWN_MOVIES_PER_BOWL } from "../../src/utils/appLimits.js";
 import { getMovieNoteValidationError, normalizeMovieNote } from "../../src/utils/movieNote.js";
 import { getMovieAttributionLabel, isStarterPackMovie } from "../../src/utils/drawBuckets.js";
@@ -57,6 +58,22 @@ export const MCP_TOOLS = [
         note: { type: "string", description: "Optional: why it's in the bowl, shown on the slip." },
         tag: { type: "string", description: "Optional, anything bowls only: the slip's tag." },
         link: { type: "string", description: "Optional, anything bowls only: a web link for the slip." },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "draw_from_bowl",
+    title: "Draw from a bowl",
+    description: "Draw tonight's pick from a bowl, for real: it is recorded as watched, as a draw in the app is. "
+      + "Uses the bowl's draw method and the person's saved filters, with everyone in the bowl taking part. "
+      + "Only draw when the person asks to; say what was drawn and who added it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        bowl: bowlArgument,
+        time_zone: { type: "string", description: "The person's IANA time zone, such as America/Chicago, so it lands on tonight's date." },
       },
       additionalProperties: false,
     },
@@ -291,6 +308,7 @@ const HANDLERS = {
   list_bowls: (args, context) => listBowls(context),
   search_movies: (args) => searchMovies(args),
   add_to_bowl: addToBowl,
+  draw_from_bowl: (args, context) => drawFromBowl(args, context, { resolveBowl, loadContext, profileNames }),
   list_bowl: listBowl,
 };
 
