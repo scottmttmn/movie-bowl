@@ -3,7 +3,7 @@
 // the bowl first and opens nothing the database does not show was drawn, so
 // a malformed or invented announcement can at worst be ignored.
 
-import { getContributorBucketKey, isStarterPackMovie } from "./drawBuckets";
+import { getContributorBucketKey, isStarterPackMovie } from "./drawBuckets.js";
 
 export const LIVE_DRAW_VERSION = 1;
 const MAX_TITLE_LENGTH = 300;

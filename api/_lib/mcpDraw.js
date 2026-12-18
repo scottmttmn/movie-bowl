@@ -2,6 +2,9 @@ import { fetchTmdbFilterMetadata } from "./tmdbFilterMetadata.js";
 import { getDrawSelection, getResolvedDrawPool } from "../../src/utils/drawSelection.js";
 import { getDrawMethod, normalizeDrawMethod } from "../../src/utils/drawMethods.js";
 import { getMovieAttributionLabel, isStarterPackMovie } from "../../src/utils/drawBuckets.js";
+import { getDrawReveal, getDrawRevealPreview } from "../../src/utils/drawReveal.js";
+import { buildLiveDraw, getBowlLiveTopic } from "../../src/utils/liveDraw.js";
+import { getProfileDisplayName } from "../../src/utils/profileIdentity.js";
 import { getMovieFromDrawCandidate, hydrateDrawCandidate } from "../../src/utils/selectDrawCandidate.js";
 import { normalizeDefaultDrawSettings } from "../../src/utils/drawSettings.js";
 import { normalizeMpaaRating } from "../../src/utils/movieRatings.js";
@@ -96,6 +99,30 @@ export function buildDrawFilters(settings, streamingServices, remaining) {
   };
 }
 
+// Every screen open on the bowl -- a television above all -- plays the draw,
+// exactly as when a phone draws: the same announcement on the bowl's private
+// live channel, sent with the person's own token, so the channel's policy
+// lets it through only for someone who may draw. A screen still reloads the
+// bowl and plays only what the database shows was drawn. Nobody may be
+// listening, and the draw already stands, so a failure is logged, never
+// returned.
+export async function announceDraw(client, accessToken, bowlId, liveDraw) {
+  const topic = getBowlLiveTopic(bowlId);
+  if (!liveDraw || !topic || typeof client?.channel !== "function") return false;
+  let channel = null;
+  try {
+    if (accessToken) await client.realtime?.setAuth?.(accessToken);
+    channel = client.channel(topic, { config: { private: true } });
+    await channel.httpSend("draw", liveDraw, { timeout: 3000 });
+    return true;
+  } catch (error) {
+    console.error("[api/mcp] Could not announce the draw", error?.message || error);
+    return false;
+  } finally {
+    if (channel) client.removeChannel?.(channel);
+  }
+}
+
 export function normalizeTimeZone(value) {
   const zone = String(value || "").trim();
   if (!zone) return "UTC";
@@ -130,7 +157,7 @@ function formatRuntime(minutes) {
 const answer = (text, structuredContent) => ({ content: [{ type: "text", text }], structuredContent });
 const refusal = (text) => ({ content: [{ type: "text", text }], isError: true });
 
-export async function drawFromBowl(args, { client, userId, randomFn }, { resolveBowl, loadContext, profileNames, fetchFromTmdb } = {}) {
+export async function drawFromBowl(args, { client, userId, accessToken, randomFn }, { resolveBowl, loadContext, profileNames, fetchFromTmdb } = {}) {
   const context = await loadContext(client);
   const { bowl, error: bowlError } = resolveBowl(context, args.bowl);
   if (!bowl) return refusal(bowlError);
@@ -148,7 +175,10 @@ export async function drawFromBowl(args, { client, userId, randomFn }, { resolve
 
   // A friend's copy belongs to a night with them in the room; nobody asked
   // the assistant about friends, so none come.
-  const remaining = (slips.data || []).filter((movie) => !movie.mix_guest_id);
+  // Names ride along as the bowl page's rows carry them, so the reveal's
+  // piles on another screen are labelled the same way.
+  const remaining = (slips.data || []).filter((movie) => !movie.mix_guest_id)
+    .map((movie) => ({ ...movie, profiles: { display_name: names.get(movie.added_by) || null } }));
   if (remaining.length === 0) return answer(`${bowl.name} is empty, so there's nothing to draw.`, { bowl: bowl.name, drawn: false });
 
   const drawMethod = normalizeDrawMethod(bowlRow.data?.draw_method);
@@ -169,6 +199,8 @@ export async function drawFromBowl(args, { client, userId, randomFn }, { resolve
   const timeZone = normalizeTimeZone(args.time_zone);
 
   let selected;
+  let pool = [];
+  let rotationTurn = null;
   if (method.selectionMode === "server_rotation") {
     const { candidates, errorMessage } = await getResolvedDrawPool(options);
     if (errorMessage) return refusal(errorMessage);
@@ -186,8 +218,11 @@ export async function drawFromBowl(args, { client, userId, randomFn }, { resolve
     const candidate = candidates.find((entry) => String(getMovieFromDrawCandidate(entry)?.id) === String(drawnId));
     if (!candidate) throw new Error("Rotation drew a movie outside the resolved pool");
     selected = await hydrateDrawCandidate(candidate, fetchers.fetchProviders);
+    pool = candidates;
+    const result = Array.isArray(data) ? data[0] : data;
+    rotationTurn = { turnBucketKey: result?.turn_bucket_key || null, rotationQueue: result?.rotation_queue || null };
   } else {
-    const { selected: pick, errorMessage } = await getDrawSelection({ ...options, drawMethod, randomFn });
+    const { selected: pick, candidates, errorMessage } = await getDrawSelection({ ...options, drawMethod, randomFn });
     if (errorMessage) return refusal(errorMessage);
     if (!pick) return refusal("Nothing in the bowl can be drawn right now.");
     const turnBucketKey = isStarterPackMovie(pick.movie) ? pick.turnBucketKey : null;
@@ -201,9 +236,22 @@ export async function drawFromBowl(args, { client, userId, randomFn }, { resolve
       throw error;
     }
     selected = pick;
+    pool = candidates || [];
   }
 
   const movie = selected.movie;
+  await announceDraw(client, accessToken, bowl.id, buildLiveDraw({
+    bowlMovieId: movie.id,
+    title: movie.title,
+    methodId: drawMethod,
+    preview: getDrawRevealPreview({ drawMethod, pool }),
+    reveal: getDrawReveal({
+      drawMethod, pool, drawn: movie,
+      turnBucketKey: rotationTurn?.turnBucketKey || selected.turnBucketKey || null,
+      rotationQueue: rotationTurn?.rotationQueue || null,
+    }),
+    drawnBy: getProfileDisplayName({ display_name: names.get(userId) || null }, userId),
+  }));
   const year = yearOf(movie.release_date);
   const addedBy = isStarterPackMovie(movie) ? "the starter pack"
     : movie.added_by === userId ? "you"

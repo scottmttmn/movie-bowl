@@ -1,9 +1,9 @@
 # Assistant connector (Claude first)
 
-Status: **slices 1 and 2 built December 18, 2026, staging only.** It lists
-bowls, searches TMDB, adds to a bowl, reads what is in one and draws from it.
-Playing that draw on the television is slice 3. Production waits for the
-setup steps below to be done there too.
+Status: **slices 1 to 3 built December 18, 2026, staging only.** It lists
+bowls, searches TMDB, adds to a bowl, reads what is in one and draws from it,
+and the draw plays on any screen open on the bowl, the television included.
+Production waits for the setup steps below to be done there too.
 
 ## Why a connector, not Android
 
@@ -77,6 +77,19 @@ finish-by time narrows Length, a device's own overrides of the saved
 filters are unknown, and friends' one-night copies stay out. The watched date
 comes from the `time_zone` the assistant passes, else UTC. A wrong draw is
 undone the usual way, by returning it in the app within two hours.
+
+### On the television
+
+Once the draw is saved, the server announces it exactly as a drawing phone
+does (`phone-to-tv-draw.md`): `buildLiveDraw` with the pool's preview, the
+reveal from `getDrawReveal` (rotation's line-up from the RPC's own result),
+and the person's name, sent on `bowl-live:<bowl>` through Realtime's REST
+broadcast (`httpSend`) with the person's own token. The channel's policy,
+`can_use_bowl_live_channel`, lets it through only for someone who may draw.
+A television idle on the bowl's draw screen, and any web tab open on the
+bowl, then plays the reveal after reloading and finding that draw, the same
+checks as a phone's announcement. Nothing has to be listening: a failed or
+unheard announcement is logged and the answer is unchanged.
 
 ## Setup (per Supabase project; staging first)
 
