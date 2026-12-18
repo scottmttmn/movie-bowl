@@ -76,6 +76,7 @@ const QuickAddRedirect = lazyScreen(() => import("./screens/QuickAddRedirect"));
 const TvApp = lazyScreen(() => import("./tv/TvApp"));
 const TvAuthGate = lazyScreen(() => import("./tv/TvAuthGate"));
 const TvActivationPage = lazyScreen(() => import("./screens/TvActivationPage"));
+const AssistantConsentPage = lazyScreen(() => import("./screens/AssistantConsentPage"));
 
 function AppShell({ children }) {
   const { session, signOut } = useAuth();
@@ -331,6 +332,10 @@ function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/voice-probe/privacy" element={<VoiceProbePrivacyPage />} />
               <Route path="/activate-tv" element={<TvActivationPage />} />
+              <Route path="/oauth/consent" element={
+                <RequireAuth><AssistantConsentPage />
+                </RequireAuth>
+              } />
               <Route path="/accept-invite/:token" element={<AcceptInvite />} />
               <Route path="/add-to-bowl/:token" element={<PublicAddLinkPage />} />
               <Route path="/w/:token" element={<SharedWatchHistoryPage />} />

@@ -1,4 +1,4 @@
-import { getProfileDisplayName } from "./profileIdentity";
+import { getProfileDisplayName } from "./profileIdentity.js";
 
 const CONTRIBUTOR_ACCENTS = [
   { backgroundColor: "#3f0d28", borderColor: "#fb7185", avatarColor: "#e11d48" },

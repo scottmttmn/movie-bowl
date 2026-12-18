@@ -101,6 +101,33 @@ describe("movie cache public routing", () => {
     }
   });
 
+  it("keeps /api/mcp signed-in only and POST only after rewriting", async () => {
+    const request = rewrittenRequest("/api/mcp", "POST");
+    const res = response();
+    await handler({ ...request, headers: { host: "moviebowl.app" }, body: { jsonrpc: "2.0", id: 1, method: "initialize" } }, res);
+    expect(res.statusCode).toBe(401);
+    expect(res.setHeader).toHaveBeenCalledWith("WWW-Authenticate",
+      'Bearer resource_metadata="https://moviebowl.app/.well-known/oauth-protected-resource/api/mcp"');
+
+    const fetched = response();
+    await handler({ ...request, method: "GET" }, fetched);
+    expect(fetched.statusCode).toBe(405);
+  });
+
+  it.each([["/.well-known/oauth-protected-resource"], ["/.well-known/oauth-protected-resource/api/mcp"]])(
+    "serves %s as the connector's resource metadata", async (path) => {
+      vi.stubEnv("SUPABASE_URL", "https://project.supabase.co");
+      try {
+        const request = rewrittenRequest(path, "GET");
+        const res = response();
+        await handler({ ...request, headers: { host: "moviebowl.app" } }, res);
+        expect(res.statusCode).toBe(200);
+        expect(res.body.resource).toBe("https://moviebowl.app/api/mcp");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
   it.each([["unknown"], [["account-delete", "provider-links", "warm-filter-metadata"]]])("rejects an unknown or ambiguous action", async (action) => {
     const res = response();
     await handler({ query: { action } }, res);
