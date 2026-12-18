@@ -70,6 +70,10 @@ describe("api/mcp", () => {
     expect(res.body.result.protocolVersion).toBe("2025-06-18");
     expect(res.body.result.capabilities).toEqual({ tools: { listChanged: false } });
     expect(res.body.result.serverInfo.name).toBe("movie-bowl");
+    // The instructions name add_to_bowl's real argument; "bowl_id" once sent
+    // Claude asking which bowl instead of using the home bowl.
+    expect(res.body.result.instructions).toContain("leave bowl out");
+    expect(res.body.result.instructions).not.toContain("bowl_id");
   });
 
   it("offers its newest protocol version to a client asking for an unknown one", () => {

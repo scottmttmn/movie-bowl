@@ -17,7 +17,7 @@ const SEARCH_RESULT_LIMIT = 8;
 
 const bowlArgument = {
   type: "string",
-  description: "The bowl's id or its name. Leave out to use the person's home bowl.",
+  description: "The bowl's id or name, only when the person names one. Leave out otherwise to use their home bowl; don't ask which bowl.",
 };
 
 export const MCP_TOOLS = [
