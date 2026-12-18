@@ -1,10 +1,10 @@
 import {
   resolveStreamingDrawPool,
   selectFromResolvedDrawPool,
-} from "./selectDrawCandidate";
-import { extractUsMovieRating, MPAA_RATING_OPTIONS, normalizeMpaaRating } from "./movieRatings";
-import { createFilterMetadataFetchers } from "./filterMetadataFetchers";
-import { filterSlipsByTag } from "./slips";
+} from "./selectDrawCandidate.js";
+import { extractUsMovieRating, MPAA_RATING_OPTIONS, normalizeMpaaRating } from "./movieRatings.js";
+import { createFilterMetadataFetchers } from "./filterMetadataFetchers.js";
+import { filterSlipsByTag } from "./slips.js";
 
 const MOVIE_RATING_CACHE_TTL_MS = 60 * 60 * 1000;
 const movieRatingCache = new Map();

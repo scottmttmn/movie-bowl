@@ -1,5 +1,5 @@
-import { MPAA_RATING_OPTIONS, getRatingRange, getRatingsInRange } from "./movieRatings";
-import { RENT_FROM_ANY, normalizeRentFrom } from "./rentalStores";
+import { MPAA_RATING_OPTIONS, getRatingRange, getRatingsInRange } from "./movieRatings.js";
+import { RENT_FROM_ANY, normalizeRentFrom } from "./rentalStores.js";
 
 export const RUNTIME_FILTER_MIN_MINUTES = 0;
 export const RUNTIME_FILTER_MAX_MINUTES = 500;

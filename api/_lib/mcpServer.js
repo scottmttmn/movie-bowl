@@ -13,8 +13,9 @@ export const MCP_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const SERVER_INFO = { name: "movie-bowl", title: "Movie Bowl", version: "1.0.0" };
 const INSTRUCTIONS = "Movie Bowl keeps shared bowls of movies (or of anything) that a group draws from. "
   + "To add a movie, find it with search_movies and pass its tmdb_id to add_to_bowl. "
-  + "When the person doesn't name a bowl, leave bowl out: that adds to their home bowl, so don't ask which bowl first. "
-  + "Say which bowl it went into when you answer.";
+  + "To pick what to watch, call draw_from_bowl: it is a real draw, the same as the Draw button, so call it only when the person asks to draw. "
+  + "When the person doesn't name a bowl, leave bowl out: that uses their home bowl, so don't ask which bowl first. "
+  + "Say which bowl you used when you answer.";
 
 function getSupabaseUrl() {
   return process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";

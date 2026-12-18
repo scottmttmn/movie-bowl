@@ -132,9 +132,9 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   share sheet; both open the add sheet on the home bowl (`/quick-add`). A
   "Say a movie" shortcut that opens with the mic listening was left out for
   simplicity and could be added later.
-- Assistant connector: **slice 1 built December 18, 2026 (staging)**. Claude
-  and Claude Duet can list bowls and add to them through `/api/mcp`. Still
-  open: drawing from the assistant, playing that draw on the TV, Meta Muse,
+- Assistant connector: **slices 1-2 built December 18, 2026 (staging)**. Claude
+  and Claude Duet can list bowls, add to them and draw through `/api/mcp`. Still
+  open: playing that draw on the TV, telling it who is away, Meta Muse,
   production setup, a Settings list of connected assistants. Plan:
   `output/designs/assistant-connector.md`.
 - Who's here: **built November 18, 2026 on web and TV**
