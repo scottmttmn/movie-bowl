@@ -6,6 +6,7 @@ import MovieStripSkeleton from "./MovieStripSkeleton";
 import SectionChevron from "./SectionChevron";
 import { useBowlKind } from "../context/BowlKindContext";
 import { getBowlKindWords, isSlipKind } from "../utils/slips";
+import { getBowlVerdict } from "../utils/thumbRatings";
 
 export default function WatchedMoviesStrip({
   movies = [],
@@ -107,6 +108,7 @@ export default function WatchedMoviesStrip({
               movie={movie}
               onClick={(selected) => onSelectMovie?.(selected, shownMovies)}
               myRating={ratings?.get(movie.drawEventId ?? movie.id)?.mine ?? null}
+              verdict={getBowlVerdict(ratings?.get(movie.drawEventId ?? movie.id))}
             />
           ))}
         </div>

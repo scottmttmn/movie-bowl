@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getBowlVerdict,
   getEntryRating,
   groupBowlRatings,
   indexRatings,
@@ -55,5 +56,35 @@ describe("thumbRatings", () => {
     });
     // Face down: the database said Robin rated d2, not what she picked.
     expect(groups.get("d2")).toEqual({ mine: null, others: [{ userId: "robin", name: "Robin", rating: null }] });
+  });
+
+  describe("getBowlVerdict", () => {
+    const group = (mine, ...others) => ({
+      mine,
+      others: others.map((rating, i) => ({ userId: `u${i}`, name: `U${i}`, rating })),
+    });
+
+    it("says nothing until you and someone else have rated", () => {
+      expect(getBowlVerdict(null)).toBeNull();
+      expect(getBowlVerdict(group(2))).toBeNull();
+      // Face down: they rated, you have not, so there is nothing to read.
+      expect(getBowlVerdict(group(null, null))).toBeNull();
+      expect(getBowlVerdict(group(2, null))).toBeNull();
+    });
+
+    it("is liked when every thumb is up", () => {
+      expect(getBowlVerdict(group(1, 2))).toBe("liked");
+      expect(getBowlVerdict(group(2, 1, 2))).toBe("liked");
+    });
+
+    it("is split when a love sits beside a dislike or wider", () => {
+      expect(getBowlVerdict(group(-1, 2))).toBe("split");
+      expect(getBowlVerdict(group(2, 1, -2))).toBe("split");
+    });
+
+    it("is nothing for a mild disagreement or a shared dislike", () => {
+      expect(getBowlVerdict(group(1, -1))).toBeNull();
+      expect(getBowlVerdict(group(-2, -1))).toBeNull();
+    });
   });
 });

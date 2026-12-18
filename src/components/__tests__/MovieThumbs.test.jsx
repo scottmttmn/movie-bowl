@@ -82,4 +82,13 @@ describe("RatingMark", () => {
     rerender(<RatingMark value={null} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("carries the bowl's verdict in the same mark", () => {
+    const { rerender } = render(<RatingMark value={2} verdict="liked" />);
+    expect(screen.getByRole("img", { name: "You rated it: Love. Everyone liked it" })).toBeInTheDocument();
+
+    rerender(<RatingMark value={-1} verdict="split" />);
+    expect(screen.getByRole("img", { name: "You rated it: Dislike. The bowl was split" })).toBeInTheDocument();
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+  });
 });

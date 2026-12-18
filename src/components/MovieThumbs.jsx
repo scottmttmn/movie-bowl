@@ -43,13 +43,44 @@ export function ThumbGlyph({ value, filled = false, className = "h-5" }) {
   );
 }
 
-/** A thumb, small, for the corner of a poster. Nothing when unrated. */
-export function RatingMark({ value, whose = "You", className = "" }) {
+/**
+ * A thumb, small, for the corner of a poster. Nothing when unrated. With a
+ * bowl verdict it says what the room made of it instead of adding a second
+ * mark: gold when everyone liked it, an up and a down when the room split.
+ */
+export function RatingMark({ value, whose = "You", verdict = null, className = "" }) {
   if (value == null) return null;
+  const label = `${whose} rated it: ${RATING_NAMES[value]}`;
+
+  if (verdict === "liked") {
+    return (
+      <span
+        role="img"
+        aria-label={`${label}. Everyone liked it`}
+        className={`flex h-6 items-center justify-center rounded-full border border-amber-200 bg-amber-300 px-1.5 text-slate-950 shadow-[0_0_10px_rgba(252,211,77,0.55)] ${className}`}
+      >
+        <ThumbGlyph value={value} filled className="h-3.5" />
+      </span>
+    );
+  }
+
+  if (verdict === "split") {
+    return (
+      <span
+        role="img"
+        aria-label={`${label}. The bowl was split`}
+        className={`flex h-6 items-center justify-center gap-0.5 rounded-full border border-white/15 bg-slate-950/85 px-1.5 shadow-md ${className}`}
+      >
+        <span style={{ color: toneFor(1) }}><ThumbGlyph value={1} filled className="h-3" /></span>
+        <span style={{ color: toneFor(-1) }}><ThumbGlyph value={-1} filled className="h-3" /></span>
+      </span>
+    );
+  }
+
   return (
     <span
       role="img"
-      aria-label={`${whose} rated it: ${RATING_NAMES[value]}`}
+      aria-label={label}
       className={`flex h-6 items-center justify-center rounded-full border border-white/15 bg-slate-950/85 px-1.5 shadow-md ${className}`}
       style={{ color: toneFor(value) }}
     >

@@ -103,3 +103,20 @@ export function groupBowlRatings(rows = []) {
 
   return byDraw;
 }
+
+/**
+ * What the bowl made of a draw, once you and at least one other person have
+ * rated it: "liked" when every thumb is up, "split" when someone loved it and
+ * someone disliked it (or wider), and null otherwise. It reads only the thumbs
+ * you can see, so it never says anything before you have rated -- the database
+ * keeps the others face down until then.
+ */
+export function getBowlVerdict(group) {
+  if (!group || group.mine == null) return null;
+  const ratings = [group.mine, ...(group.others || []).map((other) => other.rating)]
+    .filter((rating) => rating != null);
+  if (ratings.length < 2) return null;
+  if (ratings.every((rating) => rating > 0)) return "liked";
+  if (Math.max(...ratings) - Math.min(...ratings) >= 3) return "split";
+  return null;
+}
