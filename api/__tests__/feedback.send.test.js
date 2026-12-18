@@ -10,7 +10,7 @@ vi.mock("../_lib/supabaseAdmin.js", () => ({
   getSupabaseAdmin: () => ({ auth: { getUser: getUserMock }, rpc: rpcMock }),
 }));
 
-import handler, { buildFeedbackEmail } from "../_lib/sendFeedback.js";
+import handler, { buildFeedbackEmail, buildTvRequestEmail } from "../_lib/sendFeedback.js";
 
 function createRes() {
   return {
@@ -178,6 +178,62 @@ describe("api/feedback", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     // Attempts count, refused or thrown; no attempt counts nothing.
     expect(recordEmailUsageMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("records a TV app request and mails it with both addresses to reply to", async () => {
+    const res = createRes();
+    await handler(createRequest({
+      kind: "tv_request",
+      googleEmail: "  couch@gmail.example  ",
+      message: "ignored",
+      errorText: "ignored too",
+      page: "/bowl/abc",
+      device: "Pixel",
+      build: "abc123",
+    }), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(rpcMock).toHaveBeenCalledWith("record_feedback_report", expect.objectContaining({
+      p_user_id: "user-1",
+      p_message: "TV app request: couch@gmail.example",
+      p_error_text: null,
+    }));
+    const mail = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(mail).toMatchObject({
+      to: ["owner@example.com"],
+      reply_to: ["couch@gmail.example", "friend@example.com"],
+      subject: "Movie Bowl TV app request: couch@gmail.example",
+    });
+    expect(mail.text).toContain("Google account: couch@gmail.example");
+    expect(mail.text).toContain("Signed in as: friend@example.com");
+  });
+
+  it("replies to one address when the Google account is the sign-in", async () => {
+    await handler(createRequest({ kind: "tv_request", googleEmail: "friend@example.com" }), createRes());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).reply_to).toBe("friend@example.com");
+  });
+
+  it("refuses a TV app request without a usable address before touching the database", async () => {
+    for (const googleEmail of ["", "nope", "a@b", "a b@c.d", "x@y.z>, other@w.v", `${"a".repeat(250)}@b.cd`, 42]) {
+      const res = createRes();
+      await handler(createRequest({ kind: "tv_request", googleEmail }), res);
+      expect(res.statusCode).toBe(400);
+    }
+    expect(getUserMock).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a TV app request from someone signed out", async () => {
+    const res = createRes();
+    await handler(createRequest({ kind: "tv_request", googleEmail: "couch@gmail.example" }, null), res);
+    expect(res.statusCode).toBe(401);
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("escapes the requested address in the TV request mail's HTML", () => {
+    const email = buildTvRequestEmail({ email: "a@b.c", googleEmail: "<b>@x.y", device: "", build: "" });
+    expect(email.html).not.toContain("<b>@");
+    expect(email.html).toContain("&lt;b&gt;@x.y");
   });
 
   it("escapes what the sender wrote in the mail's HTML", () => {

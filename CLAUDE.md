@@ -798,6 +798,10 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   returned, because the report is already saved. The sheet sends what it says
   it sends -- the page path, never its query, and the device -- and the TV
   shows a QR code to `/bowls?feedback=tv` instead of a keyboard.
+  The menu's "On your TV" tile asks for the Google TV app through the same
+  route (`kind: "tv_request"`): saved as a report, mailed to Scott with the
+  TV's Google account as reply-to, and answered by hand from the Play
+  Console (`output/designs/tv-app-request.md`).
 - `api/add-links/*` and `api/invites/send.js` use the service-role client from
   `api/_lib/supabaseAdmin.js`. This key bypasses RLS — every route using it must
   do its own authorization, and none of it may ever reach a `VITE_` variable.

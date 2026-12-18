@@ -30,3 +30,28 @@ test("the TV's code opens the sheet about the TV", async ({ page, backend }) => 
   await expect(sheet.getByText("Thanks")).toBeVisible();
   expect(backend.state.feedbackReports[0]).toMatchObject({ page: "/tv" });
 });
+
+// Portalled like the feedback sheet; a phone needs its Request button on
+// screen. The sign-in fills the address in, which the request then carries.
+test("the TV tile asks for the Google TV app, or points other TVs at /tv", async ({ page, backend }) => {
+  await backend.authenticate(page);
+  await page.goto("/bowls");
+
+  await page.getByRole("button", { name: "Navigation menu", exact: true }).click();
+  await page.getByRole("menuitem", { name: "On your TV" }).click();
+  const sheet = page.getByRole("dialog", { name: "On your TV" });
+  await expect(sheet.getByRole("textbox")).toHaveValue(backend.state.currentUser.email);
+
+  await sheet.getByRole("radio", { name: /Other TVs/ }).click();
+  await expect(sheet.getByText(/\/tv$/)).toBeVisible();
+  await expect(sheet.getByRole("textbox")).toHaveCount(0);
+
+  await sheet.getByRole("radio", { name: /Google TV/ }).click();
+  await sheet.getByRole("textbox").fill("couch@gmail.example");
+  await sheet.getByRole("button", { name: "Request the app" }).click();
+
+  await expect(sheet.getByText("Requested")).toBeVisible();
+  expect(backend.state.feedbackReports).toEqual([
+    expect.objectContaining({ kind: "tv_request", googleEmail: "couch@gmail.example" }),
+  ]);
+});
