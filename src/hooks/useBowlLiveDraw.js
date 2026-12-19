@@ -17,8 +17,23 @@ import { getBowlLiveTopic, parseLiveDraw } from "../utils/liveDraw";
  * refused join, an old database without the policies) leaves no television
  * showing and draws work exactly as they did; it is logged, never shown.
  */
-export default function useBowlLiveDraw({ bowlId, surface = "web", available = true, onDraw } = {}) {
+const isPageVisible = () => {
+  try {
+    return typeof document === "undefined" || document.visibilityState !== "hidden";
+  } catch {
+    return true;
+  }
+};
+
+export default function useBowlLiveDraw({ bowlId, surface = "web", available: availableProp = true, onDraw } = {}) {
   const [televisionPresent, setTelevisionPresent] = useState(false);
+  const [pageVisible, setPageVisible] = useState(isPageVisible);
+  // A television sent to the background -- Home on the remote, the box asleep
+  // with the TV off, a browser tab behind another -- keeps its socket open and
+  // would go on claiming the bowl indefinitely, lighting a TV on the phone that
+  // nobody is watching. The Google TV shell's WebView reports itself hidden
+  // when its activity pauses, so only a screen someone can see counts.
+  const available = availableProp && pageVisible;
   const channelRef = useRef(null);
   const channelBowlRef = useRef(null);
   const joinedRef = useRef(false);
@@ -31,6 +46,14 @@ export default function useBowlLiveDraw({ bowlId, surface = "web", available = t
     availableRef.current = available;
   });
   const isTelevision = surface === "tv";
+
+  useEffect(() => {
+    if (!isTelevision || typeof document === "undefined") return undefined;
+    const reread = () => setPageVisible(isPageVisible());
+    reread();
+    document.addEventListener("visibilitychange", reread);
+    return () => document.removeEventListener("visibilitychange", reread);
+  }, [isTelevision]);
 
   useEffect(() => {
     const topic = getBowlLiveTopic(bowlId);

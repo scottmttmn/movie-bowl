@@ -141,6 +141,38 @@ describe("useBowlLiveDraw", () => {
     expect(result.current.televisionPresent).toBe(false);
   });
 
+  it("has a television leave the bowl while nobody can see it", () => {
+    const setVisibility = (value) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => value });
+      act(() => document.dispatchEvent(new Event("visibilitychange")));
+    };
+    try {
+      renderHook(() => useBowlLiveDraw({ bowlId: "b1", surface: "tv", available: true }));
+      act(() => latest().statusCallback("SUBSCRIBED"));
+      expect(latest().tracked).toEqual([{ surface: "tv" }]);
+
+      // Home on the remote, or the box asleep: the socket stays open.
+      setVisibility("hidden");
+      expect(latest().tracked).toEqual([{ surface: "tv" }, null]);
+
+      setVisibility("visible");
+      expect(latest().tracked).toEqual([{ surface: "tv" }, null, { surface: "tv" }]);
+    } finally {
+      delete document.visibilityState;
+    }
+  });
+
+  it("does not have a hidden television join as listening", () => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    try {
+      renderHook(() => useBowlLiveDraw({ bowlId: "b1", surface: "tv", available: true }));
+      act(() => latest().statusCallback("SUBSCRIBED"));
+      expect(latest().track).not.toHaveBeenCalled();
+    } finally {
+      delete document.visibilityState;
+    }
+  });
+
   it("hands on draws it can read and sends its own once joined", async () => {
     const onDraw = vi.fn();
     const { result } = renderHook(() => useBowlLiveDraw({ bowlId: "b1", onDraw }));
