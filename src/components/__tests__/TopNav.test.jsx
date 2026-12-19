@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import TopNav from "../TopNav";
 
-const mocks = vi.hoisted(() => ({ sendFeedback: vi.fn() }));
-vi.mock("../../lib/feedback", () => ({ sendFeedback: mocks.sendFeedback }));
+const mocks = vi.hoisted(() => ({ sendFeedback: vi.fn(), requestTvApp: vi.fn() }));
+vi.mock("../../lib/feedback", () => ({ sendFeedback: mocks.sendFeedback, requestTvApp: mocks.requestTvApp }));
 
 function CurrentUrl() {
   const location = useLocation();
@@ -193,7 +193,7 @@ describe("TopNav", () => {
     expect(screen.getByRole("menuitem", { name: "Invites" })).not.toHaveTextContent(/\d/);
   });
 
-  // Watched, Invites and Settings are the tiles; the rest is one quiet line.
+  // Watched, Invites, Settings and the TV are the tiles; the rest is one quiet line.
   it("marks the tile for the page you are on and keeps the rest of the menu below", () => {
     render(
       <MemoryRouter initialEntries={["/watch-list"]}>
@@ -203,7 +203,7 @@ describe("TopNav", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Navigation menu" }));
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(
-      ["Watched", "Invites", "Settings", "About", "Feedback", "Log out"]
+      ["Watched", "Invites", "Settings", "On your TV", "About", "Feedback", "Log out"]
     );
     expect(screen.getByRole("menuitem", { name: "Watched" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("menuitem", { name: "Settings" })).not.toHaveAttribute("aria-current");
@@ -265,6 +265,26 @@ describe("TopNav", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     // The menu item that opened it is gone; focus goes back to the menu.
+    expect(screen.getByRole("button", { name: "Navigation menu" })).toHaveFocus();
+  });
+
+  it("opens the TV sheet from its tile, outside the header, and sends a request", async () => {
+    mocks.requestTvApp.mockResolvedValue({ ok: true });
+    const { container } = render(<MemoryRouter><TopNav onAddMovie={vi.fn()} /></MemoryRouter>);
+
+    fireEvent.click(screen.getByRole("button", { name: "Navigation menu" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "On your TV" }));
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "On your TV" });
+    expect(container.querySelector("header")).not.toContainElement(dialog);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "couch@gmail.example" } });
+    fireEvent.click(screen.getByRole("button", { name: "Request the app" }));
+    expect(await screen.findByText("Requested")).toBeInTheDocument();
+    expect(mocks.requestTvApp).toHaveBeenCalledWith({ googleEmail: "couch@gmail.example" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Navigation menu" })).toHaveFocus();
   });
 

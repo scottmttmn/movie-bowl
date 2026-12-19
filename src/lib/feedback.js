@@ -71,3 +71,28 @@ export async function sendFeedback({ message = "", errorText = "", page = null }
     return { ok: false, message: "Could not send that. Try again." };
   }
 }
+
+// Asks to be added to the Google TV app's test, through the feedback route:
+// it arrives as a mail Scott answers with Play's opt-in link. The address is
+// the Google account on the television, which need not be the sign-in.
+export async function requestTvApp({ googleEmail = "" } = {}) {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const accessToken = data?.session?.access_token;
+    if (!accessToken) return { ok: false, message: "Sign in to ask for the app." };
+
+    const { device, build } = describeFeedbackContext();
+    const response = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "tv_request", googleEmail, device, build }),
+    });
+    if (response.ok) return { ok: true };
+
+    const result = await response.json().catch(() => ({}));
+    return { ok: false, code: result?.code || null, message: result?.error || "Could not send that. Try again." };
+  } catch (error) {
+    console.error("[feedback] Failed to request the TV app", error);
+    return { ok: false, message: "Could not send that. Try again." };
+  }
+}

@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import bowlImage from "../assets/movie-bowl.webp";
 
-// The header's menu: the three places an account goes, as tiles, and the
-// rest as one quiet line. See output/designs/header-menu.md.
+// The header's menu: the places an account goes, and the television, as tiles,
+// and the rest as one quiet line. See output/designs/header-menu.md.
 
 // Solid rather than see-through: a backdrop blur nested inside the header's
 // own never applies, so a translucent panel showed the page through it. The
@@ -10,7 +10,7 @@ import bowlImage from "../assets/movie-bowl.webp";
 const PANEL =
   "absolute right-0 mt-2 max-h-[calc(100dvh-5.5rem)] w-72 overflow-y-auto overscroll-contain rounded-2xl border border-slate-700/80 bg-slate-900 p-2 shadow-2xl shadow-black/60";
 const TILE =
-  "relative flex aspect-square flex-col items-center justify-center gap-2 rounded-xl bg-slate-800/70 text-xs font-semibold text-slate-200 ring-1 ring-inset ring-slate-700/60 transition hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70";
+  "relative flex aspect-[5/3] w-full flex-col items-center justify-center gap-2 rounded-xl bg-slate-800/70 text-xs font-semibold text-slate-200 ring-1 ring-inset ring-slate-700/60 transition hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70";
 const TILE_HERE = "pointer-events-none bg-slate-800 ring-rose-400/50";
 const FOOT =
   "flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-400 transition hover:bg-slate-800 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70";
@@ -25,6 +25,7 @@ export default function NavMenu({
   badgeCount,
   onClose,
   onFeedback,
+  onTvRequest,
   onSignOut,
 }) {
   const about = (
@@ -62,7 +63,7 @@ export default function NavMenu({
 
   return (
     <div role="menu" className={PANEL}>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {tile("/watch-list", isWatchListRoute, <TicketGlyph />, "Watched")}
         {tile("/invites", isInvitesRoute, <EnvelopeGlyph />, "Invites", pendingInviteCount > 0 ? (
           <span className="absolute right-1.5 top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold leading-none text-white">
@@ -70,6 +71,10 @@ export default function NavMenu({
           </span>
         ) : null)}
         {tile("/settings", isSettingsRoute, <GearGlyph />, "Settings")}
+        <button type="button" role="menuitem" onClick={onTvRequest} className={TILE}>
+          <TvGlyph />
+          On your TV
+        </button>
       </div>
       <div className="mt-2 flex gap-1">
         {about}
@@ -100,6 +105,12 @@ function EnvelopeGlyph() {
 function GearGlyph() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 text-slate-300" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+  );
+}
+
+function TvGlyph() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 text-violet-300" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><rect x="2.5" y="4.5" width="19" height="13" rx="2" /><path d="M8.5 20.5h7" /></svg>
   );
 }
 

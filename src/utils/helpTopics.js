@@ -261,8 +261,8 @@ export const HELP_TOPICS = [
   },
   {
     id: "tv",
-    ask: "Use Movie Bowl on the TV; Google TV; sign in on the television; draw on the big screen.",
-    answer: "Open Movie Bowl on the TV, then enter the code it shows here.",
+    ask: "Use Movie Bowl on the TV; Google TV; get the TV app; Fire TV or a smart TV; sign in on the television; draw on the big screen.",
+    answer: "Google TV: ask under ☰ › On your TV. Any TV: open moviebowl.app/tv, then enter its code here.",
     to: "/activate-tv",
     label: "Connect a TV",
   },
