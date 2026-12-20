@@ -74,7 +74,7 @@ function renderPage() {
 
 describe("WatchListPage thumbs", () => {
   beforeEach(() => {
-    // The calendar opens on this month. Only the clock is fake.
+    // The list opens on this year. Only the clock is fake.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 20, 12));
     mocks.state.watchedRows = [

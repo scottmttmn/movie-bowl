@@ -1,5 +1,5 @@
 import { expect, test } from "./support/fakeBackend";
-import { showWatchedMonth, watchedList } from "./support/watchHistory";
+import { showWatchedYear, watchedList } from "./support/watchHistory";
 
 // After watching, the movie's Wikipedia article is one tap from the sheet,
 // wherever the watched movie is opened: Watch History or a bowl's Watched.
@@ -76,7 +76,7 @@ test("a watched movie's sheet links its Wikipedia article on Watch History and i
   await backend.authenticate(page);
 
   await page.goto("/watch-list");
-  await showWatchedMonth(page, backend.state.user_watch_events[0].watched_on);
+  await showWatchedYear(page, backend.state.user_watch_events[0].watched_on);
   await watchedList(page).getByRole("button", { name: "Paris, Texas" }).click();
   const historySheet = page.getByRole("dialog", { name: "Paris, Texas" });
   await expect(historySheet.getByRole("link", { name: /Wikipedia/ })).toHaveAttribute("href", ARTICLE);

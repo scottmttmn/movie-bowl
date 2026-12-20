@@ -10,8 +10,7 @@ import {
   getPickerYears,
   getWatchedMinutes,
   resolveMonth,
-  stepMonth,
-} from "../watchHistoryCalendar";
+  stepMonth, isCustomTitle } from "../watchHistoryCalendar";
 
 const row = (id, watchedOn, runtime = null) => ({ id, runtime, watchedDate: getWatchedDate(watchedOn) });
 const TODAY = new Date(2026, 11, 16, 20);
@@ -75,5 +74,10 @@ describe("watchHistoryCalendar", () => {
     expect(formatWatchedTime(45)).toBe("45m");
     // Custom titles have no runtime, so a month of them claims no time at all.
     expect(formatWatchedTime(0)).toBeNull();
+  });
+  it("calls a title custom by its missing TMDB id, never by missing artwork", () => {
+    expect(isCustomTitle({ tmdb_id: -4, poster_path: null })).toBe(true);
+    expect(isCustomTitle({ tmdb_id: null })).toBe(true);
+    expect(isCustomTitle({ tmdb_id: 655, poster_path: null })).toBe(false);
   });
 });

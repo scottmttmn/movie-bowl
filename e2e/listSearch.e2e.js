@@ -1,5 +1,5 @@
 import { expect, test } from "./support/fakeBackend";
-import { showWatchedMonth, watchedList } from "./support/watchHistory";
+import { showWatchedYear, watchedList } from "./support/watchHistory";
 
 const MINE = ["Gran Torino", "Paddington 2", "Arrival", "Heat", "The Mule", "Unforgiven", "Parasite", "Zodiac", "Paris, Texas"];
 const HISTORY = [
@@ -57,6 +57,6 @@ test("searches Watch History across years", async ({ page, backend }) => {
   await expect(page.getByText("Fargo")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Close search" }).click();
-  await showWatchedMonth(page, "2026-11-08");
+  await showWatchedYear(page, "2026-11-08");
   await expect(watchedList(page).getByRole("button", { name: "Fargo" })).toBeVisible();
 });

@@ -73,14 +73,13 @@ function renderPage() {
 
 async function openSoloEntryEditor() {
   renderPage();
-  // The list beside the calendar, not the day the movie sits on.
-  const list = await screen.findByRole("list", { name: "Watched this month" });
+  const list = await screen.findByTestId("watch-diary");
   fireEvent.click(within(list).getByRole("button", { name: "Custom Solo Pick" }));
   fireEvent.click(await screen.findByRole("button", { name: "Edit history" }));
 }
 
 beforeEach(() => {
-  // The calendar opens on this month: the entry's. Only the clock is fake.
+  // The list opens on this year: the entry's. Only the clock is fake.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 8, 15, 20));
   mocks.state.watchedRows = [SOLO_ENTRY];
@@ -98,8 +97,8 @@ describe("WatchListPage solo entries", () => {
   it("marks a solo draw apart from a group draw", async () => {
     renderPage();
 
-    const list = await screen.findByRole("list", { name: "Watched this month" });
-    expect(within(list).getByText("Solo")).toBeInTheDocument();
+    const list = await screen.findByTestId("watch-diary");
+    expect(within(list).getByRole("listitem", { name: "Custom Solo Pick" })).toHaveTextContent("Custom · Just me");
   });
 
   // The offer belongs here rather than at the reveal, and it has to find the

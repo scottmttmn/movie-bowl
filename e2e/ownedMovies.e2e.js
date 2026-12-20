@@ -1,5 +1,5 @@
 import { expect, test } from "./support/fakeBackend";
-import { showWatchedMonth, watchedList } from "./support/watchHistory";
+import { showWatchedYear, watchedList } from "./support/watchHistory";
 import { DEFAULT_DRAW_SETTINGS } from "../src/utils/drawSettings";
 
 // "I have it": a movie no service of yours carries -- a disc, a copy you
@@ -50,7 +50,7 @@ test("marking a movie you have keeps it in a draw that favors your services", as
 
   // The same mark shows on the movie in Watch History, and comes off there.
   await page.goto("/watch-list");
-  await showWatchedMonth(page, "2026-11-20");
+  await showWatchedYear(page, "2026-11-20");
   await watchedList(page).getByRole("button", { name: "The Long Goodbye" }).click();
   const history = page.getByRole("dialog", { name: "The Long Goodbye" });
   const watchedToggle = history.getByRole("button", { name: /I have it/ });
