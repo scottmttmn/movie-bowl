@@ -1,5 +1,5 @@
 import { expect, test } from "./support/fakeBackend";
-import { showWatchedMonth } from "./support/watchHistory";
+import { showCalendar, showWatchedMonth, watchedList } from "./support/watchHistory";
 
 const DIARY = `Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date
 2026-11-21,Past Lives,2023,https://boxd.it/a1,5,,,2026-11-20
@@ -34,9 +34,12 @@ test("imports a Letterboxd diary into an empty Watch History and undoes it", asy
 
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: "2 from Letterboxd" })).toBeVisible();
+  // The diary opens on the year the import brought.
+  await expect(watchedList(page).getByRole("heading", { name: "Past Lives" })).toBeVisible();
+  await expect(watchedList(page).getByRole("heading", { name: "Aftersun" })).toBeVisible();
+  await showCalendar(page);
   await showWatchedMonth(page, "2026-11-20");
-  await expect(page.getByRole("heading", { name: "Past Lives" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Aftersun" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /November 20: Past Lives/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("No watched movies yet")).toBeVisible();

@@ -59,10 +59,12 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
 
 ## Future Product Concepts
 
-- Watch History as a wall calendar: **built December 16, 2026** -- one month at
-  a time with posters on the days watched, a month picker, the month's list
-  with thumbs, and tap an empty day to log a movie on it; the share link shows
-  the same calendar read-only (`output/designs/watch-history-calendar.md`).
+- Watch History as a diary or a wall calendar: **built December 2026** -- a
+  remembered switch between a diary of the year (year picker on the count
+  line) and a calendar one month at a time with posters on the days watched,
+  a month picker, and tap (or hover for a +) an empty day to log a movie on
+  it; the share link offers both, read-only
+  (`output/designs/watch-history-calendar.md`).
 - Import watch history: **built December 20, 2026** -- from Letterboxd, IMDb,
   Movie Bowl's own export or any CSV, read by what its columns mean, with one
   Undo; Share, Import and Export now sit behind Watch History's ⋯

@@ -157,13 +157,18 @@ import { MemoryRouter } from "react-router-dom";
 import WatchListPage from "../WatchListPage";
 import { HISTORY_PAGE_SIZE } from "../../lib/readAllRows";
 
-// The list beside the calendar: the month's movies by title, newest first.
-function monthList() {
-  return screen.getByRole("list", { name: "Watched this month" });
+// The diary, the page's list view: months, and the movies newest first.
+function diary() {
+  return screen.getByTestId("watch-diary");
 }
 
 function listButton(name, index = 0) {
-  return within(monthList()).getAllByRole("button", { name })[index];
+  return within(diary()).getAllByRole("button", { name })[index];
+}
+
+// The page opens on the view last chosen on this device.
+function openOnCalendar() {
+  window.localStorage.setItem("movie-bowl:watch-history-view", "calendar");
 }
 
 // Share, Import and Export live behind the header's ⋯.
@@ -178,6 +183,7 @@ describe("WatchListPage", () => {
     // history below was watched. Only the clock is fake; timers still run.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 3, 20, 12));
+    window.localStorage.clear();
     mocks.state.watchedPages = null;
     mocks.state.sessionUser = { id: "user-1", email: "owner@example.com" };
     mocks.state.ownedRows = [{ id: "bowl-1" }];
@@ -251,17 +257,20 @@ describe("WatchListPage", () => {
       expect(screen.getByText("Watch History")).toBeInTheDocument();
     });
 
-    // The calendar opens on this month, and each watched day wears its movie.
-    expect(screen.getByRole("button", { name: "April 2026, pick a month" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sunday, April 12: Owned Favorite" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Friday, April 10: Shared Favorite" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Wednesday, April 1: Shared Favorite" })).toBeInTheDocument();
-    expect(
-      within(monthList()).getAllByRole("heading", { level: 3 }).map((node) => node.textContent)
-    ).toEqual(["Owned Favorite", "Shared Favorite", "Shared Favorite"]);
-    expect(screen.getByTestId("watched-count-line")).toHaveTextContent(/^3 watched$/);
-    expect(screen.getByTestId("month-tally")).toHaveTextContent("3");
-    expect(screen.getByTestId("month-tally")).toHaveTextContent("8h");
+    // The list is the first view: a diary of the year, newest first, each row
+    // saying where the movie came from.
+    expect(screen.queryByRole("grid")).not.toBeInTheDocument();
+    expect(within(diary()).getByRole("heading", { level: 2, name: "April" })).toBeInTheDocument();
+    expect(within(diary()).getAllByRole("heading", { level: 3 }).map((node) => node.textContent)).toEqual([
+      "Owned Favorite",
+      "Shared Favorite",
+      "Shared Favorite",
+    ]);
+    expect(within(diary()).getByRole("listitem", { name: "Owned Favorite" })).toHaveTextContent("2001 · Owned Bowl");
+    expect(within(diary()).getAllByRole("listitem", { name: "Shared Favorite" })[1]).toHaveTextContent("Custom · Logged");
+    expect(within(diary()).getByText("Sun")).toBeInTheDocument();
+    expect(diary()).toHaveTextContent("8h");
+    expect(screen.getByTestId("watched-year-line")).toHaveTextContent(/^3 watched in2026$/);
     await openMore();
     expect(screen.getByRole("menuitem", { name: /export all history csv/i })).toBeEnabled();
     expect(screen.getByRole("menuitem", { name: /export all history csv/i })).toHaveAttribute(
@@ -271,6 +280,7 @@ describe("WatchListPage", () => {
   });
 
   it("opens on this month and pages back as far as the oldest month watched", async () => {
+    openOnCalendar();
     mocks.state.watchedRows = [
       ...mocks.state.watchedRows,
       {
@@ -292,6 +302,14 @@ describe("WatchListPage", () => {
     );
 
     await screen.findByRole("button", { name: "April 2026, pick a month" });
+    // The calendar opens on this month, and each watched day wears its movie.
+    expect(screen.getByRole("button", { name: "Sunday, April 12: Owned Favorite" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Friday, April 10: Shared Favorite" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wednesday, April 1: Shared Favorite" })).toBeInTheDocument();
+    expect(screen.getByTestId("month-tally")).toHaveTextContent("3");
+    expect(screen.getByTestId("month-tally")).toHaveTextContent("8h");
+    // The calendar is the whole view; the list is the other one.
+    expect(screen.queryByTestId("watch-diary")).not.toBeInTheDocument();
     // Nothing is watched in the future, and the oldest month is the last page.
     expect(screen.getByRole("button", { name: "Next month" })).toBeDisabled();
     expect(screen.queryByText("March Favorite")).not.toBeInTheDocument();
@@ -299,13 +317,14 @@ describe("WatchListPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
 
     expect(screen.getByRole("button", { name: "March 2026, pick a month" })).toBeInTheDocument();
-    expect(listButton("March Favorite")).toBeInTheDocument();
-    expect(screen.queryByText("Owned Favorite")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Monday, March 2: March Favorite" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Owned Favorite/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous month" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next month" })).toBeEnabled();
   });
 
   it("picks any month from the sheet, marking the months that hold a movie", async () => {
+    openOnCalendar();
     mocks.state.watchedRows = [
       ...mocks.state.watchedRows,
       {
@@ -344,11 +363,14 @@ describe("WatchListPage", () => {
 
     expect(screen.queryByRole("dialog", { name: "Pick a month" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "November 2024, pick a month" })).toBeInTheDocument();
-    expect(listButton("Older Favorite")).toBeInTheDocument();
-    expect(screen.queryByText("Owned Favorite")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Friday, November 15: Older Favorite" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Owned Favorite/ })).not.toBeInTheDocument();
+    // The year on the count line follows the calendar into 2024.
+    expect(screen.getByRole("combobox", { name: "Year watched" })).toHaveValue("2024");
   });
 
   it("turns the month with a sideways swipe across the calendar", async () => {
+    openOnCalendar();
     mocks.state.watchedRows = [
       ...mocks.state.watchedRows,
       { ...mocks.state.watchedRows[0], id: "march", title: "March Pick", watched_on: "2026-03-08" },
@@ -381,6 +403,7 @@ describe("WatchListPage", () => {
   });
 
   it("logs a movie on the empty day tapped, and never on a day still to come", async () => {
+    openOnCalendar();
     render(
       <MemoryRouter>
         <WatchListPage />
@@ -411,6 +434,7 @@ describe("WatchListPage", () => {
   });
 
   it("shows the month a new entry went into once it is saved", async () => {
+    openOnCalendar();
     mocks.state.watchedRows = [
       ...mocks.state.watchedRows,
       { ...mocks.state.watchedRows[0], id: "march", title: "March Pick", watched_on: "2026-03-08" },
@@ -433,6 +457,7 @@ describe("WatchListPage", () => {
 
   it("puts a double feature on one day and lists the month newest first", async () => {
     vi.setSystemTime(new Date(2026, 2, 20, 12));
+    openOnCalendar();
     mocks.state.watchedRows = [
       {
         ...mocks.state.watchedRows[0],
@@ -466,10 +491,16 @@ describe("WatchListPage", () => {
     await screen.findByRole("grid", { name: "March 2026" });
 
     expect(screen.getByRole("button", { name: "Thursday, March 12: March Second, March First" })).toBeInTheDocument();
-    expect(
-      within(monthList()).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)
-    ).toEqual(["March Second", "March First"]);
-    expect(screen.queryByText("January Pick")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /January Pick/ })).not.toBeInTheDocument();
+
+    // In the list the day leads only the first movie watched on it.
+    fireEvent.click(screen.getByRole("radio", { name: "List" }));
+    expect(within(diary()).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "March Second",
+      "March First",
+      "January Pick",
+    ]);
+    expect(within(diary()).getAllByText("12")).toHaveLength(1);
   });
 
   it("marks the share button while a link is live and opens the link in the sheet", async () => {
@@ -741,7 +772,7 @@ describe("WatchListPage", () => {
   );
 
     await waitFor(() => {
-      expect(within(monthList()).getAllByText("Shared Favorite")).toHaveLength(2);
+      expect(within(diary()).getAllByRole("heading", { level: 3, name: "Shared Favorite" })).toHaveLength(2);
     });
 
     fireEvent.click(listButton("Shared Favorite", 1));
@@ -826,7 +857,7 @@ describe("WatchListPage", () => {
   );
 
     await waitFor(() => {
-      expect(within(monthList()).getAllByText("Shared Favorite")).toHaveLength(2);
+      expect(within(diary()).getAllByRole("heading", { level: 3, name: "Shared Favorite" })).toHaveLength(2);
     });
     fireEvent.click(listButton("Shared Favorite", 1));
     await screen.findByTestId("movie-detail-modal");
@@ -872,8 +903,8 @@ describe("WatchListPage", () => {
     expect(mocks.state.rpcCalls.some(({ name }) => name === "update_user_watch_event")).toBe(false);
   });
 
-  // A search is for a film, not a month: it looks across every month and year
-  // the calendar would otherwise page through, and says which year each is.
+  // A search is for a film, not a year: it looks across every year the list
+  // would otherwise show one at a time, and says which year each month is.
   it("searches the whole history once it is long, across years", async () => {
     vi.setSystemTime(new Date(2026, 10, 20, 12));
     const titles = ["Alien", "Fargo", "Jaws", "Heat", "Brazil", "Zodiac", "Rushmore", "Aliens", "Alien"];
@@ -906,15 +937,76 @@ describe("WatchListPage", () => {
     expect(screen.getByText("December 2025")).toBeInTheDocument();
     expect(screen.getByText("October 2025")).toBeInTheDocument();
     expect(screen.queryByText("Fargo")).not.toBeInTheDocument();
-    expect(screen.getAllByText(/^Aliens?$/)).toHaveLength(3);
+    expect(screen.getAllByRole("heading", { level: 3, name: /^Aliens?$/ })).toHaveLength(3);
 
     fireEvent.change(field, { target: { value: "no such film" } });
     expect(screen.getByRole("img", { name: "No matches" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Close search" }));
-    expect(screen.getByRole("grid", { name: "November 2026" })).toBeInTheDocument();
+    expect(within(diary()).getByRole("heading", { level: 2, name: "November" })).toBeInTheDocument();
     expect(listButton("Fargo")).toBeInTheDocument();
     expect(screen.queryByText("December 2025")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Aliens" })).not.toBeInTheDocument();
+  });
+
+  it("switches between the list and the calendar and remembers the choice", async () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <WatchListPage />
+      </MemoryRouter>
+    );
+
+    await screen.findByTestId("watch-diary");
+    expect(screen.getByRole("radio", { name: "List" })).toHaveAttribute("aria-checked", "true");
+    // A phone has room for one button: the view it goes to.
+    expect(screen.getByRole("button", { name: "Calendar view" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Calendar" }));
+    expect(screen.getByRole("grid", { name: "April 2026" })).toBeInTheDocument();
+    expect(screen.queryByTestId("watch-diary")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "List view" })).toBeInTheDocument();
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <WatchListPage />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole("grid", { name: "April 2026" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "List view" }));
+    expect(screen.getByTestId("watch-diary")).toBeInTheDocument();
+    expect(window.localStorage.getItem("movie-bowl:watch-history-view")).toBe("list");
+  });
+
+  it("shows one year at a time, and the calendar turns to the year picked", async () => {
+    mocks.state.watchedRows = [
+      ...mocks.state.watchedRows,
+      { ...mocks.state.watchedRows[0], id: "late-2025", title: "Late 2025", watched_on: "2025-11-20" },
+      { ...mocks.state.watchedRows[0], id: "early-2025", title: "Early 2025", watched_on: "2025-02-03" },
+    ];
+
+    render(
+      <MemoryRouter>
+        <WatchListPage />
+      </MemoryRouter>
+    );
+
+    await screen.findByTestId("watch-diary");
+    const year = screen.getByRole("combobox", { name: "Year watched" });
+    expect(year).toHaveValue("2026");
+    expect(screen.getByTestId("watched-year-line")).toHaveTextContent(/^3 watched in2026.*·5 all time$/);
+    expect(screen.queryByText("Late 2025")).not.toBeInTheDocument();
+
+    fireEvent.change(year, { target: { value: "2025" } });
+    expect(within(diary()).getAllByRole("heading", { level: 3 }).map((node) => node.textContent)).toEqual([
+      "Late 2025",
+      "Early 2025",
+    ]);
+    expect(screen.queryByText("Owned Favorite")).not.toBeInTheDocument();
+
+    // The calendar opens on the last month of that year something was watched.
+    fireEvent.click(screen.getByRole("radio", { name: "Calendar" }));
+    expect(screen.getByRole("grid", { name: "November 2025" })).toBeInTheDocument();
   });
 
   it("keeps the magnifier off a short history", async () => {

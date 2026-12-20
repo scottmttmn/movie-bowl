@@ -233,8 +233,16 @@ export const HELP_TOPICS = [
   {
     id: "log_watched",
     ask: "Record a movie I watched outside the app; add something to my watch history by hand, or on a past date.",
-    answer: "Tap the day you watched it on the Watch History calendar, or + for today.",
+    answer: "Tap + in Watch History, or tap the day you watched it on its calendar.",
     to: "/watch-list",
+    label: "Watch History",
+  },
+  {
+    id: "watch_history_view",
+    ask: "See my watch history as a calendar or as a list; switch the view; how many movies I watched this year or in another year.",
+    answer: "The switch beside the count in Watch History flips between list and calendar. Tap the year for another.",
+    to: "/watch-list",
+    target: "watch-history-view",
     label: "Watch History",
   },
   {
@@ -247,7 +255,7 @@ export const HELP_TOPICS = [
   {
     id: "rate_movie",
     ask: "Rate a movie I watched; thumbs up or thumbs down; change or clear my rating; see what everyone in my bowl thought of a movie, or how the others rated it.",
-    answer: "Tap a thumb on any movie in Watch History. In a bowl, rate a watched movie to see how everyone else rated it.",
+    answer: "Open any movie in Watch History and tap a thumb. In a bowl, rate one to see how everyone else rated it.",
     to: "/watch-list",
     label: "Watch History",
   },

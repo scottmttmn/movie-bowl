@@ -1,5 +1,5 @@
 import { expect, test } from "./support/fakeBackend";
-import { showWatchedMonth, watchedList } from "./support/watchHistory";
+import { showWatchedYear, watchedList } from "./support/watchHistory";
 
 // The two comments on a watched movie: why it was in the bowl, which the bowl
 // shares, and what you thought of it, which is yours. Each page leads with its
@@ -78,7 +78,7 @@ test("a comment written on the bowl page is the same one the Watch History leads
   expect(backend.state.bowl_draw_events[0].note).toBe("Sam swears by it.");
 
   await page.goto("/watch-list");
-  await showWatchedMonth(page, backend.state.user_watch_events[0].watched_on);
+  await showWatchedYear(page, backend.state.user_watch_events[0].watched_on);
   await watchedList(page).getByRole("button", { name: "Sam's Pick" }).click();
   const historyDetail = page.getByRole("dialog", { name: "Sam's Pick" });
   await expect(historyDetail.getByText("The ending got me.")).toBeVisible();
