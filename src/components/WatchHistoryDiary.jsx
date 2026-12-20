@@ -1,12 +1,12 @@
 import MovieThumbs, { RatingMark, ThumbGlyph } from "./MovieThumbs";
 import { ClockGlyph, FilmGlyph } from "./WatchHistoryCalendar";
-import { formatWatchedTime, getWatchedMinutes } from "../utils/watchHistoryCalendar";
+import { formatWatchedTime, getWatchedMinutes, isCustomTitle } from "../utils/watchHistoryCalendar";
 
 // A custom title has nothing to look up, so it is drawn as the paper slip it
 // was in the bowl.
 function Poster({ movie }) {
   const shape = "h-[60px] w-10 shrink-0 rounded-md shadow-md shadow-black/40";
-  if (!movie.poster_path) {
+  if (isCustomTitle(movie)) {
     return (
       <span aria-hidden="true" className={`${shape} flex items-center justify-center overflow-hidden bg-amber-50 p-0.5 text-center font-serif text-[8px] leading-tight text-slate-800`}>
         {movie.title}
@@ -108,7 +108,7 @@ export default function WatchHistoryDiary({
                           )}
                         </h3>
                         <p className="truncate text-sm text-slate-400">
-                          {movie.poster_path ? movie.releaseYear : "Custom"}
+                          {isCustomTitle(movie) ? "Custom" : movie.releaseYear}
                           {showSource && (
                             <>
                               <span aria-hidden="true" className="text-slate-600"> · </span>

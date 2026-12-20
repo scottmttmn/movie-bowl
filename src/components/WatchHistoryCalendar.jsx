@@ -9,6 +9,7 @@ import {
   getMonthRows,
   getPickerYears,
   getWatchedMinutes,
+  isCustomTitle,
   isSameMonth,
   stepMonth,
 } from "../utils/watchHistoryCalendar";
@@ -57,7 +58,7 @@ export function ClockGlyph() {
 // A custom title has nothing to look up, so it is drawn as the paper slip it
 // was in the bowl.
 function CellPoster({ movie }) {
-  if (!movie.poster_path) {
+  if (isCustomTitle(movie)) {
     return (
       <span className="flex h-full min-w-0 flex-1 items-center justify-center overflow-hidden bg-amber-50 p-0.5 text-center font-serif text-[8px] leading-tight text-slate-800 sm:text-[10px]">
         {movie.title}
@@ -265,7 +266,7 @@ export default function WatchHistoryCalendar({
                           <button
                             type="button"
                             aria-label={label}
-                            onClick={() => onOpenMovie(movies[0])}
+                            onClick={() => onOpenMovie(movies[0], movies)}
                             className={`${shape} w-full transition hover:-translate-y-0.5 hover:ring-rose-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300`}
                           >
                             {face}

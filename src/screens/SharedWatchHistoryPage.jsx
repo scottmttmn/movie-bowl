@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import WatchHistoryCalendar from "../components/WatchHistoryCalendar";
+import { RatingMark } from "../components/MovieThumbs";
+import useModalFocus from "../hooks/useModalFocus";
 import WatchHistoryDiary from "../components/WatchHistoryDiary";
 import WatchHistoryViewToggle from "../components/WatchHistoryViewToggle";
 import WatchedYearLine from "../components/WatchedYearLine";
@@ -8,7 +10,7 @@ import { normalizeRating } from "../utils/thumbRatings";
 import { fetchSharedWatchHistory } from "../lib/watchHistoryShare";
 import { getPosterUrl } from "../utils/getPosterUrl";
 import { getWatchedDate, getWatchedYears, groupWatchHistoryByMonth } from "../utils/watchHistoryTimeline";
-import { getLatestWatchedMonth, getMonthBounds, resolveMonth } from "../utils/watchHistoryCalendar";
+import { getLatestWatchedMonth, getMonthBounds, isCustomTitle, resolveMonth } from "../utils/watchHistoryCalendar";
 import { readWatchHistoryView, saveWatchHistoryView } from "../utils/watchHistoryView";
 
 // What a Watch History link opens: the owner's history, read-only, as the same
@@ -24,6 +26,8 @@ export default function SharedWatchHistoryPage() {
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [selectedYear, setSelectedYear] = useState(null);
   const [view, setView] = useState(() => readWatchHistoryView());
+  // A calendar day opened to read the owner's thumbs and comments.
+  const [openDay, setOpenDay] = useState(null);
   const [today] = useState(() => new Date());
 
   useEffect(() => {
@@ -109,6 +113,9 @@ export default function SharedWatchHistoryPage() {
                     onMonthChange={showMonth}
                     ratingFor={history.includeComments ? (movie) => normalizeRating(movie.rating) : null}
                     ratingWhose={whose}
+                    // With comments shared, a day opens to read them; without,
+                    // the cell already says everything there is.
+                    onOpenMovie={history.includeComments ? (_movie, movies) => setOpenDay(movies) : null}
                   />
                 ) : (
                   // The owner's thumbs and comments, only under the switch
@@ -127,6 +134,54 @@ export default function SharedWatchHistoryPage() {
           </>
         )}
       </main>
+      {openDay && <SharedDaySheet movies={openDay} whose={whose} onClose={() => setOpenDay(null)} />}
+    </div>
+  );
+}
+
+// One calendar day of a shared history, read-only: each movie's title, year,
+// and the owner's thumb and comment.
+function SharedDaySheet({ movies, whose, onClose }) {
+  const dialog = useRef(null);
+  const [opener] = useState(() => document.activeElement);
+  const getInvoker = useCallback(() => opener, [opener]);
+  useModalFocus(dialog, { getInvoker, onEscape: onClose });
+  const day = movies[0]?.watchedDate?.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+
+  return (
+    <div className="modal-overlay z-50" role="presentation" onClick={onClose}>
+      <div
+        ref={dialog}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={day}
+        className="modal-surface max-h-[85vh] max-w-md overflow-y-auto p-5"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <p className="text-lg font-semibold text-slate-100">{day}</p>
+          <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <ul className="space-y-4">
+          {movies.map((movie) => (
+            <li key={movie.key} className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold text-slate-100">{movie.title}</h3>
+                <p className="text-sm text-slate-400">{isCustomTitle(movie) ? "Custom" : movie.releaseYear}</p>
+                {movie.personal_note && (
+                  <p className="mt-1.5 border-l-2 border-rose-800/70 pl-2.5 text-sm italic leading-6 text-slate-300">
+                    {movie.personal_note}
+                  </p>
+                )}
+              </div>
+              <RatingMark value={normalizeRating(movie.rating)} whose={whose} className="mt-0.5 shrink-0" />
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

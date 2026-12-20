@@ -2,6 +2,13 @@
 // share link opens. Months are { year, month } with month counted from 0, the
 // way Date counts them.
 
+// A custom title carries no TMDB id (a negative synthetic one, or none): it
+// was a wish on a slip, not a catalog movie. A catalog movie that only lacks
+// artwork is not one.
+export function isCustomTitle(movie) {
+  return !(Number(movie?.tmdb_id) > 0);
+}
+
 export function monthOf(date) {
   return { year: date.getFullYear(), month: date.getMonth() };
 }

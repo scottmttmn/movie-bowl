@@ -22,7 +22,7 @@ function renderPage(token = "tok") {
 
 const ENTRIES = [
   { title: "Paris, Texas", release_date: "1984-05-19", watched_on: "2026-11-08", personal_note: "The phone booth scene.", poster_path: null, rating: 2 },
-  { title: "Local Hero", release_date: "1983-02-17", watched_on: "2026-11-06", personal_note: null, poster_path: null },
+  { title: "Local Hero", tmdb_id: 11235, release_date: "1983-02-17", watched_on: "2026-11-06", personal_note: null, poster_path: null },
   { title: "Sabrina", release_date: "1954-09-22", watched_on: "2025-09-27", personal_note: null, poster_path: null },
 ];
 
@@ -55,6 +55,8 @@ describe("SharedWatchHistoryPage", () => {
     expect(screen.getByTestId("watched-year-line")).toHaveTextContent(/^2 watched in2026.*·3 all time$/);
     // A year and nothing about where it came from: no bowl names on a link.
     expect(within(diary).getByRole("listitem", { name: "Paris, Texas" })).toHaveTextContent(/Custom$/);
+    // A catalog movie with no artwork keeps its year; only a custom title is one.
+    expect(within(diary).getByRole("listitem", { name: "Local Hero" })).toHaveTextContent(/1983$/);
     // Comments and thumbs are off for this link, even where the entry carries them.
     expect(screen.queryByText("The phone booth scene.")).toBeNull();
     expect(screen.queryByRole("img", { name: /rated it/ })).toBeNull();
@@ -96,6 +98,13 @@ describe("SharedWatchHistoryPage", () => {
     renderPage();
     await screen.findByRole("grid", { name: "November 2026" });
     expect(screen.getAllByRole("img", { name: "Scott rated it: Love" })).toHaveLength(1);
+    // The calendar has room for a thumb, not a comment: a day opens to read it.
+    fireEvent.click(screen.getByRole("button", { name: "Sunday, November 8: Paris, Texas" }));
+    const sheet = screen.getByRole("dialog", { name: "Sunday, November 8" });
+    expect(within(sheet).getByText("The phone booth scene.")).toBeInTheDocument();
+    expect(within(sheet).getByRole("img", { name: "Scott rated it: Love" })).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("falls back to a plain title when the owner has no name", async () => {
