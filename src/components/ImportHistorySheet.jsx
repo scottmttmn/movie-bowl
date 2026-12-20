@@ -8,6 +8,7 @@ import {
   readTable,
   reportUnreadableImport,
   saveImportedEntries,
+  withMovieDetails,
 } from "../lib/watchHistoryImport";
 import { isAlreadyInHistory, toImportEntry } from "../utils/watchHistoryImport";
 import { getPosterUrl } from "../utils/getPosterUrl";
@@ -451,7 +452,17 @@ export default function ImportHistorySheet({ history = [], onClose, onImported }
                     {checkRows.map(({ row, index }) => {
                       const choice = choices[index];
                       const shown = typeof choice === "number" ? row.others[choice] : row.movie;
-                      const setChoice = (value) => setChoices((current) => ({ ...current, [index]: value }));
+                      const setChoice = (value) => {
+                        setChoices((current) => ({ ...current, [index]: value }));
+                        // Another film picked by hand gets its details too,
+                        // so it saves with its length and genres.
+                        if (typeof value !== "number") return;
+                        withMovieDetails(row.others[value]).then((movie) => {
+                          setMatched((rows) => rows.map((each, rowIndex) => (rowIndex === index
+                            ? { ...each, others: each.others.map((other, otherIndex) => (otherIndex === value ? movie : other)) }
+                            : each)));
+                        });
+                      };
                       const candidates = [
                         ...(row.movie ? [{ movie: row.movie, value: "accept" }] : []),
                         ...row.others.map((movie, otherIndex) => ({ movie, value: otherIndex })),

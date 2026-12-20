@@ -215,6 +215,12 @@ describe("chooseTmdbMatch", () => {
     expect(chooseTmdbMatch({ title: "Wenders: Wings" }, [wings])).toEqual({ status: "none", movie: null, others: [wings] });
   });
 
+  it("tells titles in other scripts apart", () => {
+    const ikiru = { id: 3782, title: "生きる", release_date: "1952-10-09" };
+    const ran = { id: 11645, title: "乱", release_date: "1985-06-01" };
+    expect(chooseTmdbMatch({ title: "乱", year: 1985 }, [ikiru, ran])).toMatchObject({ status: "new", movie: ran });
+  });
+
   it("is none when TMDB has nothing", () => {
     expect(chooseTmdbMatch({ title: "Home movies" }, [])).toEqual({ status: "none", movie: null, others: [] });
   });

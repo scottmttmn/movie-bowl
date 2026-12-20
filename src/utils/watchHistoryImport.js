@@ -303,13 +303,14 @@ export function isWatchlistFile(name) {
 }
 
 // For comparing titles: accents, case, punctuation and "&" do not count.
+// Letters of every script do, so two Japanese titles never become one.
 export function normalizeTitle(value) {
   return String(value ?? "")
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ")
     .trim();
 }
 

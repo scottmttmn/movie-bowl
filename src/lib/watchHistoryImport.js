@@ -107,6 +107,20 @@ export function matchRowsToTmdb(rows, { onProgress, signal } = {}) {
 }
 
 /**
+ * A movie picked from the Check list's other choices, with the details the
+ * search result lacks (length, genre names). Falls back to the result.
+ */
+export async function withMovieDetails(movie) {
+  if (!movie?.id || movie.runtime) return movie;
+  try {
+    const details = await getTmdbMovieDetails(movie.id);
+    return details?.id ? { ...movie, ...details } : movie;
+  } catch {
+    return movie;
+  }
+}
+
+/**
  * Saves entries in batches under one import id. A batch the database already
  * has is skipped there, so a retry after a failure only adds what is missing.
  */

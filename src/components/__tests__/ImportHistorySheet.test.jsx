@@ -145,10 +145,11 @@ describe("ImportHistorySheet", () => {
 
     expect(await screen.findByRole("button", { name: "Keep as custom" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "or Wings of Desire 1987" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add 1 to Watch History" }));
+    await waitFor(() => expect(mocks.details).toHaveBeenCalledWith(144));
+    fireEvent.click(await screen.findByRole("button", { name: "Add 1 to Watch History" }));
 
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalled());
-    expect(mocks.rpc.mock.calls[0][1].p_entries[0]).toMatchObject({ tmdb_id: 144, title: "Wings of Desire" });
+    expect(mocks.rpc.mock.calls[0][1].p_entries[0]).toMatchObject({ tmdb_id: 144, title: "Wings of Desire", runtime: 120, genres: ["Drama"] });
   });
 
   it("never adds a movie whose lookup failed, and looks it up again on request", async () => {
