@@ -76,7 +76,7 @@ test("drawing for yourself commits to history and leaves the bowl untouched", as
   await page.goto("/watch-list");
   const entry = watchedList(page).getByRole("listitem", { name: "Solo One Pick" });
   await expect(entry).toBeVisible();
-  await expect(entry.getByText("Solo", { exact: true })).toBeVisible();
+  await expect(entry).toContainText("Just me");
 });
 
 test("watch history can remove the bowl copies of a draw for yourself", async ({ page, backend }) => {

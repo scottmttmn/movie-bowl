@@ -38,6 +38,8 @@
   { "q": "how do I give a movie two thumbs up", "topic": "rate_movie" },
   { "q": "can I see what Robin thought of the movie we watched", "topic": "rate_movie" },
   { "q": "add a movie I watched at the theater to my history", "topic": "log_watched" },
+  { "q": "can I see my watched movies on a calendar", "topic": "watch_history_view" },
+  { "q": "how many movies did I watch last year", "topic": "watch_history_view" },
   { "q": "write what I thought of a movie I watched", "topic": "personal_comment" },
   { "q": "can I send my sister a list of what I've watched", "topic": "share_watch_history" },
   { "q": "stop sharing my watch history", "topic": "share_watch_history" },

@@ -36,7 +36,7 @@ function Chevron({ direction, className = "h-5 w-5" }) {
   );
 }
 
-function FilmGlyph() {
+export function FilmGlyph() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -45,7 +45,7 @@ function FilmGlyph() {
   );
 }
 
-function ClockGlyph() {
+export function ClockGlyph() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
       <circle cx="12" cy="12" r="9" />
@@ -131,8 +131,8 @@ function MonthPickerSheet({ bounds, current, counts, onPick, onClose }) {
  * One month of Watch History as a wall calendar: each watched day wears the
  * poster of what was watched. The page decides what a tap does -- open the
  * movie, log one on an empty day -- and leaving those out makes the calendar
- * read-only, which is what a share link shows. `children` is the month's list,
- * set beside the calendar on a wide screen and under it on a phone.
+ * read-only, which is what a share link shows. The month's movies as a list
+ * are the page's other view, the diary, not a part of this one.
  */
 export default function WatchHistoryCalendar({
   rows,
@@ -144,7 +144,6 @@ export default function WatchHistoryCalendar({
   ratingWhose = "You",
   onOpenMovie = null,
   onLogDay = null,
-  children = null,
 }) {
   const [isPicking, setIsPicking] = useState(false);
   const [mountedOn] = useState(() => new Date());
@@ -186,7 +185,7 @@ export default function WatchHistoryCalendar({
   };
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-10">
+    <div className="mx-auto max-w-2xl">
       <section aria-label={monthLabel(month)}>
         <div className="-mx-2 mb-2 flex items-center gap-1 sm:mx-0">
           <button type="button" className="icon-btn h-10 w-10 disabled:opacity-30" aria-label="Previous month" disabled={!canGoBack} onClick={() => go(-1)}>
@@ -293,9 +292,16 @@ export default function WatchHistoryCalendar({
                           type="button"
                           aria-label={`Log a movie on ${dayLabel(cell.dateKey)}`}
                           onClick={() => onLogDay(cell.dateKey)}
-                          className={`${emptyShape} transition hover:border-slate-600 hover:bg-slate-900/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300`}
+                          className={`${emptyShape} group transition hover:border-rose-800/70 hover:bg-slate-900/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300`}
                         >
                           {number}
+                          {/* Pointers only (hover is gated to devices that
+                              hover): the + says this day takes a movie. */}
+                          <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-rose-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                              <path d="M12 5v14M5 12h14" />
+                            </svg>
+                          </span>
                         </button>
                       ) : (
                         <span className={emptyShape}>{number}</span>
@@ -308,8 +314,6 @@ export default function WatchHistoryCalendar({
           </div>
         </div>
       </section>
-
-      <div className="mt-6 lg:mt-[6.6rem]">{children}</div>
 
       {isPicking && (
         <MonthPickerSheet

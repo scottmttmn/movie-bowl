@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AddMovieModal from "../components/AddMovieModal";
 import RemoveFromBowlsModal from "../components/RemoveFromBowlsModal";
 import WatchHistoryEntryModal from "../components/WatchHistoryEntryModal";
-import WatchHistoryCard, { WatchHistoryRow } from "../components/WatchHistoryCard";
 import WatchHistoryCalendar from "../components/WatchHistoryCalendar";
-import WatchHistoryTimeline from "../components/WatchHistoryTimeline";
+import WatchHistoryDiary from "../components/WatchHistoryDiary";
+import WatchHistoryViewToggle from "../components/WatchHistoryViewToggle";
+import WatchedYearLine from "../components/WatchedYearLine";
 import { ListSearchField, SearchGlyph, StripNoMatch as StripNoMatchGlyph } from "../components/ListSearch";
 import { LIST_SEARCH_THRESHOLD, filterByListQuery } from "../utils/listSearch";
 import WatchHistoryShareSheet, { LinkGlyph } from "../components/WatchHistoryShareSheet";
@@ -24,8 +25,9 @@ import { getMovieNoteValidationError, normalizeMovieNote } from "../utils/movieN
 import { updateOwnWatchComment } from "../lib/watchComments";
 import { fetchMyMovieRatings, saveMyMovieRating } from "../lib/thumbRatings";
 import { getEntryRating, indexRatings, ratingKeyFor, withEntryRating } from "../utils/thumbRatings";
-import { getWatchedDate, groupWatchHistoryByMonth } from "../utils/watchHistoryTimeline";
-import { getMonthBounds, getMonthRows, monthOf, resolveMonth } from "../utils/watchHistoryCalendar";
+import { getWatchedDate, getWatchedYears, groupWatchHistoryByMonth } from "../utils/watchHistoryTimeline";
+import { getLatestWatchedMonth, getMonthBounds, monthOf, resolveMonth } from "../utils/watchHistoryCalendar";
+import { readWatchHistoryView, saveWatchHistoryView } from "../utils/watchHistoryView";
 import { fetchMyWatchHistoryShareLink } from "../lib/watchHistoryShare";
 import {
   buildLetterboxdWatchedCsv,
@@ -45,6 +47,9 @@ export default function WatchListPage() {
   // Null follows this month. Read once: a page left open past midnight keeps
   // the day it opened on rather than moving under someone's finger.
   const [selectedMonth, setSelectedMonth] = useState(null);
+  // Null follows the newest year anything was watched in.
+  const [selectedYear, setSelectedYear] = useState(null);
+  const [view, setView] = useState(() => readWatchHistoryView());
   const [today] = useState(() => new Date());
   const [isSearching, setIsSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -190,9 +195,38 @@ export default function WatchListPage() {
   );
   const monthBounds = useMemo(() => getMonthBounds(rows, today), [rows, today]);
   const activeMonth = resolveMonth(selectedMonth, monthBounds);
-  const monthRows = useMemo(() => getMonthRows(rows, activeMonth), [rows, activeMonth]);
+  const watchedYears = useMemo(() => getWatchedYears(rows), [rows]);
+  // The calendar's year is the month it is showing; the list's is the one
+  // picked. Turning the calendar into another year carries the list along.
+  const activeYear =
+    view === "calendar" ? activeMonth.year : selectedYear ?? watchedYears[0] ?? today.getFullYear();
+  const pickerYears = watchedYears.includes(activeYear)
+    ? watchedYears
+    : [...watchedYears, activeYear].sort((first, second) => second - first);
+  const yearRows = useMemo(
+    () => rows.filter((movie) => movie.watchedDate?.getFullYear() === activeYear),
+    [rows, activeYear]
+  );
+  const yearGroups = useMemo(() => groupWatchHistoryByMonth(yearRows), [yearRows]);
+  const showMonth = (month) => {
+    setSelectedMonth(month);
+    setSelectedYear(month.year);
+  };
+  const showYear = (year) => {
+    setSelectedYear(year);
+    // The calendar turns to the last month of that year something was watched.
+    const latest = getLatestWatchedMonth(
+      rows.filter((movie) => movie.watchedDate?.getFullYear() === year),
+      today
+    );
+    if (latest) setSelectedMonth(latest);
+  };
+  const chooseView = (next) => {
+    setView(next);
+    saveWatchHistoryView(next);
+  };
   // A search spans every month and year: you are looking for a film, not a
-  // date. Its results are a list, dated, rather than a calendar to page.
+  // date. Its results are the diary, with the year on each month.
   const hasQuery = isSearching && query.trim() !== "";
   const searchRows = useMemo(() => (hasQuery ? filterByListQuery(rows, query) : []), [hasQuery, query, rows]);
   const searchGroups = useMemo(() => groupWatchHistoryByMonth(searchRows, { withYear: true }), [searchRows]);
@@ -200,6 +234,10 @@ export default function WatchListPage() {
   const letterboxdExport = useMemo(() => buildLetterboxdWatchedCsv(rows), [rows]);
   const canExportLetterboxd =
     !isLoading && !errorMessage && letterboxdExport.exportedCount > 0;
+
+  const openMovie = async (movie) => {
+    setSelectedDetailMovie(await buildDetailMovie(movie));
+  };
 
   const handleExportLetterboxd = () => {
     if (!canExportLetterboxd) return;
@@ -311,7 +349,7 @@ export default function WatchListPage() {
       setLogDate(null);
       // Land on the month the movie went into, so the save is seen happening.
       const savedOn = getWatchedDate(entry.watched_on);
-      if (savedOn) setSelectedMonth(monthOf(savedOn));
+      if (savedOn) showMonth(monthOf(savedOn));
       await loadWatchList();
       setRatingNotice(ratingFailed ? "Saved, but your rating did not. Tap the thumbs to try again." : "");
 
@@ -505,15 +543,14 @@ export default function WatchListPage() {
               />
             )}
             {!isSearching && !isLoading && !errorMessage && rows.length > 0 && (
-              // The calendar pages through months and its picker holds the
-              // years, so the line under the title is the whole history.
-              <p
-                data-testid="watched-count-line"
-                className="col-span-2 row-start-2 mt-3 flex items-center gap-x-1.5 text-sm font-medium text-slate-400"
+              <WatchedYearLine
+                className="col-span-2 row-start-2 mt-3"
+                count={yearRows.length}
+                years={pickerYears}
+                activeYear={activeYear}
+                onYearChange={showYear}
+                allTimeCount={rows.length}
               >
-                <span>
-                  <span className="font-semibold text-slate-100">{rows.length}</span> watched
-                </span>
                 {canSearch && (
                   <button
                     type="button"
@@ -525,7 +562,8 @@ export default function WatchListPage() {
                     <SearchGlyph className="h-[18px] w-[18px]" />
                   </button>
                 )}
-              </p>
+                <WatchHistoryViewToggle id="watch-history-view" view={view} onChange={chooseView} />
+              </WatchedYearLine>
             )}
           </div>
           <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-2">
@@ -620,59 +658,30 @@ export default function WatchListPage() {
           <div className="flex justify-center py-10">
             <StripNoMatchGlyph />
           </div>
-        ) : !hasQuery ? (
+        ) : !hasQuery && view === "calendar" ? (
           <WatchHistoryCalendar
             rows={rows}
             month={activeMonth}
             bounds={monthBounds}
             today={today}
-            onMonthChange={setSelectedMonth}
+            onMonthChange={showMonth}
             ratingFor={ratings ? (movie) => getEntryRating(ratings, movie) : null}
-            onOpenMovie={async (movie) => {
-              setSelectedDetailMovie(await buildDetailMovie(movie));
-            }}
+            onOpenMovie={openMovie}
             onLogDay={(dateKey) => {
               setEntryEditorError("");
               setEditingEntry(null);
               setLogDate(dateKey);
               setIsEntryEditorOpen(true);
             }}
-          >
-            {monthRows.length > 0 && (
-              <ol aria-label="Watched this month">
-                {monthRows.map((movie) => (
-                  <WatchHistoryRow
-                    key={movie.id}
-                    movie={movie}
-                    canRate={Boolean(ratings)}
-                    rating={getEntryRating(ratings, movie)}
-                    onRate={handleRate}
-                    onOpen={async () => {
-                      setSelectedDetailMovie(await buildDetailMovie(movie));
-                    }}
-                  />
-                ))}
-              </ol>
-            )}
-          </WatchHistoryCalendar>
+          />
         ) : (
-          <div className="space-y-8">
-            <WatchHistoryTimeline
-              monthGroups={searchGroups}
-              renderMovie={(movie) => (
-                <WatchHistoryCard
-                  key={movie.id}
-                  movie={movie}
-                  canRate={Boolean(ratings)}
-                  rating={getEntryRating(ratings, movie)}
-                  onRate={handleRate}
-                  onOpen={async () => {
-                    setSelectedDetailMovie(await buildDetailMovie(movie));
-                  }}
-                />
-              )}
-            />
-          </div>
+          <WatchHistoryDiary
+            groups={hasQuery ? searchGroups : yearGroups}
+            onOpen={openMovie}
+            ratingFor={ratings ? (movie) => getEntryRating(ratings, movie) : null}
+            onRate={ratings ? handleRate : null}
+            showSource
+          />
         )}
       </section>
 

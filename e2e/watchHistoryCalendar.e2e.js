@@ -1,9 +1,10 @@
 import { expect, test } from "./support/fakeBackend";
-import { showWatchedMonth, watchedList } from "./support/watchHistory";
+import { showCalendar, showWatchedMonth, watchedList } from "./support/watchHistory";
 
-// Watch History is a wall calendar, one month at a time. What only a browser
-// shows: seven days fit across a phone, the month picker is on screen, and an
-// empty day is the way to log a movie on it.
+// Watch History is a diary of the year or a wall calendar a month at a time,
+// whichever was chosen last. What only a browser shows: the switch fits the
+// count line, seven days fit across a phone, the month picker is on screen,
+// and an empty day is the way to log a movie on it.
 function seed(backend) {
   const entry = (id, title, day, posterPath = null) => ({
     id, user_id: "user-smoke", source_kind: "manual", bowl_name: null, tmdb_id: posterPath ? 900 + id.length : -id.length,
@@ -18,10 +19,13 @@ function seed(backend) {
   );
 }
 
-test("pages Watch History by month and logs a movie on the day tapped", async ({ page, backend }) => {
+test("pages Watch History by month and logs a movie on the day tapped", async ({ page, backend }, testInfo) => {
   seed(backend);
   await backend.authenticate(page);
   await page.goto("/watch-list");
+  // The list first: this year's movies, newest first.
+  await expect(watchedList(page).getByRole("listitem")).toHaveCount(3);
+  await showCalendar(page);
   await showWatchedMonth(page, "2026-11-14");
 
   const grid = page.getByRole("grid", { name: "November 2026" });
@@ -31,18 +35,32 @@ test("pages Watch History by month and logs a movie on the day tapped", async ({
   const box = await grid.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
-  await expect(watchedList(page).getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByTestId("watch-diary")).toHaveCount(0);
 
   await page.getByRole("button", { name: "November 2026, pick a month" }).click();
   const picker = page.getByRole("dialog", { name: "Pick a month" });
   await expect(picker.getByRole("button", { name: "June 2025, 1 watched" })).toBeInViewport();
   await picker.getByRole("button", { name: "June 2025, 1 watched" }).click();
   await expect(page.getByRole("grid", { name: "June 2025" })).toBeVisible();
-  await expect(watchedList(page).getByRole("button", { name: "Heat" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Saturday, June 21: Heat" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Previous month" })).toBeDisabled();
 
   await page.getByRole("button", { name: "Next month" }).click();
-  await page.getByRole("button", { name: "Log a movie on Tuesday, July 8" }).click();
+  const emptyDay = page.getByRole("button", { name: "Log a movie on Tuesday, July 8" });
+  // A pointer that hovers sees a + on an empty day; a tap shows nothing first.
+  if (testInfo.project.name === "desktop-chromium") {
+    const plus = emptyDay.locator("span").last();
+    await expect(plus).toHaveCSS("opacity", "0");
+    await emptyDay.hover();
+    await expect(plus).toHaveCSS("opacity", "1");
+  }
+  await emptyDay.click();
   const editor = page.getByRole("dialog", { name: "Log a watched movie" });
   await expect(editor.getByTestId("log-day")).toHaveText("Tuesday, July 8, 2025");
+  await editor.getByRole("button", { name: "Close" }).first().click();
+
+  // The calendar is still the view after a reload, and the year followed it.
+  await page.reload();
+  await expect(page.getByRole("grid")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Year watched" })).toHaveValue("2026");
 });
