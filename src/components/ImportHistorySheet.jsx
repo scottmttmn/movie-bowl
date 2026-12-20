@@ -73,6 +73,19 @@ function year(movie) {
  * what it found, add it. Nothing is saved before the last step, and the page
  * offers the whole import back with one Undo after it.
  */
+// The batch id is a uuid column, so a stand-in that is not a uuid would make
+// every save fail. randomUUID needs a secure context and a 2022 browser;
+// getRandomValues is older and builds the same version 4 id.
+function newBatchId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export default function ImportHistorySheet({ history = [], onClose, onImported }) {
   const [step, setStep] = useState("choose");
   const [howTo, setHowTo] = useState(null);
@@ -90,7 +103,7 @@ export default function ImportHistorySheet({ history = [], onClose, onImported }
   const [keepRatings, setKeepRatings] = useState(true);
   const [saveError, setSaveError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
-  const [batchId] = useState(() => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
+  const [batchId] = useState(newBatchId);
   const input = useRef(null);
   const dialog = useRef(null);
   const abort = useRef(null);
