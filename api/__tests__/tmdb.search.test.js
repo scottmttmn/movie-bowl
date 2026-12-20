@@ -38,6 +38,25 @@ describe("api/tmdb/search", () => {
     expect(mocks.tmdbFetch).not.toHaveBeenCalled();
   });
 
+  it("finds the TMDB movie an IMDb id names, and refuses anything that is not one", async () => {
+    mocks.tmdbFetch.mockResolvedValue({ movie_results: [{ id: 949, title: "Heat" }], tv_results: [] });
+    const res = createRes();
+    await handler({ method: "GET", query: { type: "imdb", id: "tt0113277" } }, res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({ movie: { id: 949, title: "Heat" } });
+    expect(mocks.tmdbFetch).toHaveBeenCalledWith("/find/tt0113277?external_source=imdb_id&language=en-US");
+
+    mocks.tmdbFetch.mockResolvedValue({ movie_results: [], tv_results: [{ id: 1396 }] });
+    const showRes = createRes();
+    await handler({ method: "GET", query: { type: "imdb", id: "tt0903747" } }, showRes);
+    expect(showRes.body).toEqual({ movie: null });
+
+    const badRes = createRes();
+    await handler({ method: "GET", query: { type: "imdb", id: "../../movie/1" } }, badRes);
+    expect(badRes.statusCode).toBe(400);
+    expect(mocks.tmdbFetch).toHaveBeenCalledTimes(2);
+  });
+
   it("returns pagination metadata and defensively excludes adult results", async () => {
     mocks.tmdbFetch.mockResolvedValue({
       page: 2,

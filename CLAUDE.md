@@ -384,6 +384,17 @@ response otherwise. The link has no followers, likes, replies or viewer
 counts, and none should be added: sharing is not meant to make the app
 social. See `output/designs/watch-history-share-link.md`.
 
+Watch History can also be imported, from Letterboxd, IMDb, Movie Bowl's own
+export or any CSV with a title and a date, behind the header's ⋯ beside
+Share and Export (`ImportHistorySheet`, `utils/watchHistoryImport.js`).
+Columns are found by meaning rather than by any site's exact format, so a
+renamed column still imports; a file with no title or date column asks which
+one it is. Entries save as manual ones stamped with
+`user_watch_events.import_batch_id` through `import_my_watch_events`, which
+skips the same movie on the same day and never overwrites a rating, and
+`undo_my_watch_import` takes one import back out. See
+`output/designs/import-watch-history.md`.
+
 A watched movie also carries one **rating** per person, on four thumbs (two
 down, one down, one up, two up; stored -2, -1, 1, 2, and unrated is no row,
 never a zero). It rates the movie, not the pick: a TMDB movie is rated once
@@ -418,7 +429,8 @@ because they are the atomic/permission-checked path:
 `update_user_watch_event`, `update_own_watch_event_note`,
 `delete_user_watch_event`, `get_my_watch_history_share_link`,
 `save_my_watch_history_share_link`, `delete_my_watch_history_share_link`,
-`get_shared_watch_history`, `set_my_movie_rating`, `get_bowl_watched_ratings`,
+`get_shared_watch_history`, `import_my_watch_events`, `undo_my_watch_import`,
+`set_my_movie_rating`, `get_bowl_watched_ratings`,
 `set_my_movie_owned`, `get_bowl_mix`, `get_bowl_mix_link`, `get_bowl_mix_invite`,
 `join_bowl_mix`, `leave_bowl_mix`, `settle_bowl_mix_draw`.
 

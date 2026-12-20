@@ -79,6 +79,14 @@ export async function searchTmdbMovies(query, { page = 1 } = {}) {
   );
 }
 
+// The TMDB movie an IMDb id names, or null when TMDB has none.
+export async function findTmdbMovieByImdbId(imdbId) {
+  const id = String(imdbId || "").trim();
+  if (!/^tt\d{6,10}$/.test(id)) return null;
+  const data = await apiGet(`/api/tmdb/search?type=imdb&id=${encodeURIComponent(id)}`);
+  return data?.movie?.id ? data.movie : null;
+}
+
 // People search runs beside title search and must never hold it up, so it has
 // a short budget of its own; a people lookup that is slow simply finds no one.
 export const PEOPLE_SEARCH_TIMEOUT_MS = 2500;

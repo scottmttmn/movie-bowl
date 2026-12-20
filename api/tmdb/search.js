@@ -89,11 +89,11 @@ export default async function handler(req, res) {
     return;
   }
 
-  // One route, seven actions, because the deployment is at Vercel Hobby's
+  // One route, eight actions, because the deployment is at Vercel Hobby's
   // 12-function limit. A missing type is today's title search. "help" is not
   // a search, but it is the other question this route puts to the same model.
   const type = String(req.query?.type || "movie");
-  if (!["movie", "person", "person-movies", "person-on-services", "suggest", "describe", "help"].includes(type)) {
+  if (!["movie", "person", "person-movies", "person-on-services", "suggest", "describe", "help", "imdb"].includes(type)) {
     res.status(400).json({ error: "Invalid query parameter: type" });
     return;
   }
@@ -136,6 +136,24 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error(`[api/tmdb/search] Failed to ${type}`, error);
       res.status(502).json({ error: "Failed to search by description" });
+    }
+    return;
+  }
+
+  // An IMDb id to the TMDB movie it is, for importing IMDb's ratings file.
+  if (type === "imdb") {
+    const imdbId = String(req.query?.id || "").trim();
+    if (!/^tt\d{6,10}$/.test(imdbId)) {
+      res.status(400).json({ error: "Invalid query parameter: id" });
+      return;
+    }
+    try {
+      const data = await tmdbFetch(`/find/${imdbId}?external_source=imdb_id&language=en-US`);
+      const movie = (data?.movie_results || []).find((result) => result?.adult !== true) || null;
+      res.status(200).json({ movie });
+    } catch (error) {
+      console.error("[api/tmdb/search] Failed to find an IMDb id", error);
+      res.status(502).json({ error: "Failed to find that IMDb id" });
     }
     return;
   }

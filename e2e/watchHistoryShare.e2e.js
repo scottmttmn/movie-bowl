@@ -43,7 +43,8 @@ test("a shared Watch History shows the calendar, hides bowls, and stops when tur
   await page.goto("/watch-list");
   await showWatchedMonth(page, "2026-11-08");
   await expect(page.getByRole("heading", { name: "Paris, Texas" })).toBeVisible();
-  await page.getByRole("button", { name: "Share watch history", exact: true }).click();
+  await page.getByRole("button", { name: "More: share, import, export", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Share watch history", exact: true }).click();
 
   const sheet = page.getByRole("dialog", { name: "Share Watch History" });
   await expect(sheet.getByRole("switch", { name: "Show my comments" })).toHaveAttribute("aria-checked", "false");
@@ -55,7 +56,7 @@ test("a shared Watch History shows the calendar, hides bowls, and stops when tur
   const url = await linkField.inputValue();
 
   await sheet.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("button", { name: "Share watch history (link on)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "More: share, import, export (link on)" })).toBeVisible();
 
   await page.goto(new URL(url).pathname);
   await expect(page.getByRole("heading", { name: "Scott’s movies" })).toBeVisible();
@@ -64,13 +65,14 @@ test("a shared Watch History shows the calendar, hides bowls, and stops when tur
   await expect(page.getByText("Friday Night")).toHaveCount(0);
   await expect(page.getByText("Casey swears by it.")).toHaveCount(0);
   await expect(page.getByText("The phone booth scene.")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Share watch history", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^More: share/ })).toHaveCount(0);
   // A page of its own: no header, so no way into the owner's app from it.
   await expect(page.getByRole("button", { name: "Help" })).toHaveCount(0);
 
   // Comments on: the owner's own words appear, and still nobody else's.
   await page.goto("/watch-list");
-  await page.getByRole("button", { name: "Share watch history (link on)" }).click();
+  await page.getByRole("button", { name: "More: share, import, export (link on)" }).click();
+  await page.getByRole("menuitem", { name: "Share watch history (link on)" }).click();
   await sheet.getByRole("switch", { name: "Show my comments" }).click();
   await expect(sheet.getByRole("switch", { name: "Show my comments" })).toHaveAttribute("aria-checked", "true");
   await expect(linkField).toHaveValue(url);
@@ -82,7 +84,8 @@ test("a shared Watch History shows the calendar, hides bowls, and stops when tur
 
   // Off takes two taps, and then the link shows nothing.
   await page.goto("/watch-list");
-  await page.getByRole("button", { name: "Share watch history (link on)" }).click();
+  await page.getByRole("button", { name: "More: share, import, export (link on)" }).click();
+  await page.getByRole("menuitem", { name: "Share watch history (link on)" }).click();
   await sheet.getByRole("button", { name: "Turn off link" }).click();
   await sheet.getByRole("button", { name: "Tap again to turn off" }).click();
   await expect(sheet.getByRole("button", { name: "Make a link" })).toBeVisible();
