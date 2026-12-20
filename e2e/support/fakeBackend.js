@@ -529,6 +529,49 @@ export class FakeBackend {
     return { default_bowl_id: this.state.defaults[userId], bowls };
   }
 
+  // Importing watch history: entries saved under one batch, skipping the same
+  // movie on the same day, and undone by that batch, as the database does.
+  async handleImportRpc(route, rpcName, args) {
+    const userId = this.state.currentUser?.id;
+    if (rpcName === "import_my_watch_events") {
+      let imported = 0;
+      let skipped = 0;
+      for (const entry of args.p_entries || []) {
+        const tmdbId = Number(entry.tmdb_id) > 0 ? Number(entry.tmdb_id) : null;
+        const exists = this.state.user_watch_events.some((event) => event.user_id === userId
+          && event.watched_on === entry.watched_on
+          && (tmdbId ? Number(event.tmdb_id) === tmdbId : String(event.title).toLowerCase() === String(entry.title).toLowerCase()));
+        if (exists) {
+          skipped += 1;
+          continue;
+        }
+        const id = nextId(this.state, "watch", "user_watch_events");
+        this.state.user_watch_events.push({
+          id, user_id: userId, source_kind: "manual", bowl_name: null, tmdb_id: tmdbId, title: entry.title,
+          poster_path: entry.poster_path || null, release_date: entry.release_date || null, runtime: entry.runtime || null,
+          genres: entry.genres || [], overview: entry.overview || null, note: null, personal_note: null,
+          watched_on: entry.watched_on, import_batch_id: args.p_batch_id,
+          created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        });
+        if (entry.rating != null && tmdbId && !this.state.user_movie_ratings.some((row) => row.user_id === userId && row.tmdb_id === tmdbId)) {
+          this.state.user_movie_ratings.push({ id: `rating-${id}`, user_id: userId, tmdb_id: tmdbId, watch_event_id: null, rating: entry.rating });
+        }
+        imported += 1;
+      }
+      await fulfillJson(route, { imported, skipped });
+      return true;
+    }
+    if (rpcName === "undo_my_watch_import") {
+      const before = this.state.user_watch_events.length;
+      this.state.user_watch_events = this.state.user_watch_events.filter(
+        (event) => !(event.user_id === userId && event.import_batch_id === args.p_batch_id)
+      );
+      await fulfillJson(route, before - this.state.user_watch_events.length);
+      return true;
+    }
+    return false;
+  }
+
   // The share-link functions, shaped as the database answers them: the owner's
   // own link or null, and a public read that leaves out bowls and slip reasons.
   async handleWatchShareRpc(route, rpcName, args) {
@@ -818,6 +861,7 @@ export class FakeBackend {
     if (await this.handleWatchShareRpc(route, rpcName, args)) return;
     if (await this.handleRatingRpc(route, rpcName, args)) return;
     if (await this.handleMixRpc(route, rpcName, args)) return;
+    if (await this.handleImportRpc(route, rpcName, args)) return;
 
     if (rpcName === "get_my_bowl_context" || rpcName === "set_my_default_bowl") {
       if (rpcName === "set_my_default_bowl") {
@@ -1608,6 +1652,10 @@ export class FakeBackend {
       if (type === "person-on-services") {
         const personId = url.searchParams.get("personId");
         await fulfillJson(route, { personId: Number(personId), movieIds: this.state.tmdbPersonOnServices[personId] || [] });
+        return;
+      }
+      if (type === "imdb") {
+        await fulfillJson(route, { movie: this.state.tmdbImdb?.[url.searchParams.get("id")] || null });
         return;
       }
       if (type === "person-movies") {

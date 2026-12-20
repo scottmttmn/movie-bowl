@@ -51,5 +51,8 @@
   { "q": "add dark mode please", "topic": null },
   { "q": "what's a good movie for tonight", "topic": null },
   { "q": "can I pay for premium", "topic": null },
-  { "q": "export my bowl to a spreadsheet", "topic": null }
+  { "q": "export my bowl to a spreadsheet", "topic": null },
+  { "q": "can I bring over my letterboxd diary", "topic": "import_history" },
+  { "q": "import the movies I rated on imdb", "topic": "import_history" },
+  { "q": "how do I download my watch history as a csv", "topic": "export_history" }
 ]

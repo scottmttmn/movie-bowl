@@ -8,7 +8,10 @@ import WatchHistoryViewToggle from "../components/WatchHistoryViewToggle";
 import WatchedYearLine from "../components/WatchedYearLine";
 import { ListSearchField, SearchGlyph, StripNoMatch as StripNoMatchGlyph } from "../components/ListSearch";
 import { LIST_SEARCH_THRESHOLD, filterByListQuery } from "../utils/listSearch";
-import WatchHistoryShareSheet, { LinkGlyph } from "../components/WatchHistoryShareSheet";
+import WatchHistoryShareSheet from "../components/WatchHistoryShareSheet";
+import WatchHistoryMoreMenu, { ImportGlyph } from "../components/WatchHistoryMoreMenu";
+import ImportHistorySheet from "../components/ImportHistorySheet";
+import { undoImport } from "../lib/watchHistoryImport";
 import { getPosterUrl } from "../utils/getPosterUrl";
 import { notifyBowlChange } from "../lib/bowlChanges";
 import { findOwnUndrawnBowlCopies, removeOwnBowlCopies } from "../lib/ownBowlCopies";
@@ -66,6 +69,10 @@ export default function WatchListPage() {
   const [restoreNotice, setRestoreNotice] = useState("");
   const [exportNotice, setExportNotice] = useState("");
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  // The import just made, kept so one tap can take it all back out.
+  const [lastImport, setLastImport] = useState(null);
+  const [isUndoingImport, setIsUndoingImport] = useState(false);
   const [shareLink, setShareLink] = useState(null);
   // "loading", "known" or "failed". Only "known" means the link is what
   // shareLink says: a failed read must never look like having no link.
@@ -520,6 +527,32 @@ export default function WatchListPage() {
     }
   };
 
+  const handleImported = async (result) => {
+    setIsImportOpen(false);
+    setLastImport({ ...result, undoError: "" });
+    // Land on the month (and year) of the newest movie it brought, so the
+    // import is seen in either view.
+    const newest = (result.entries || []).map((entry) => entry.watched_on).sort().pop();
+    const newestDate = newest ? getWatchedDate(newest) : null;
+    if (newestDate) showMonth(monthOf(newestDate));
+    await loadWatchList();
+  };
+
+  const handleUndoImport = async () => {
+    if (!lastImport || isUndoingImport) return;
+    setIsUndoingImport(true);
+    const result = await undoImport(lastImport.batchId);
+    setIsUndoingImport(false);
+    if (!result.ok) {
+      setLastImport((current) => (current ? { ...current, undoError: result.message } : current));
+      return;
+    }
+    setLastImport(null);
+    setSelectedMonth(null);
+    setSelectedYear(null);
+    await loadWatchList();
+  };
+
   return (
     <div className="page-container py-6 sm:py-8">
       <section className="page-hero mx-auto max-w-5xl">
@@ -567,18 +600,6 @@ export default function WatchListPage() {
             )}
           </div>
           <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-2">
-            {/* Rose while a link is live, so a shared history never goes unnoticed. */}
-            <button
-              id="share-watch-history"
-              type="button"
-              className={`icon-btn disabled:cursor-wait disabled:opacity-45 ${shareLink ? "border-rose-800/80 text-rose-300" : ""}`}
-              aria-label={shareLink ? "Share watch history (link on)" : "Share watch history"}
-              title="Share watch history"
-              onClick={() => setIsShareOpen(true)}
-              disabled={shareLinkStatus === "loading" && !isShareOpen}
-            >
-              <LinkGlyph />
-            </button>
             <button
               type="button"
               className="icon-btn"
@@ -597,24 +618,45 @@ export default function WatchListPage() {
             </button>
             {/* The skipped count is detail, not status: custom titles have no
                 TMDB id for Letterboxd to match, so it rides on the tooltip. */}
-            <button
-              type="button"
-              className="icon-btn disabled:cursor-not-allowed disabled:opacity-45"
-              aria-label="Export all history CSV"
-              title={
+            <WatchHistoryMoreMenu
+              id="watch-history-more"
+              shareOn={Boolean(shareLink)}
+              shareDisabled={shareLinkStatus === "loading" && !isShareOpen}
+              onShare={() => setIsShareOpen(true)}
+              onImport={() => setIsImportOpen(true)}
+              onExport={handleExportLetterboxd}
+              exportDisabled={!canExportLetterboxd}
+              exportTitle={
                 letterboxdExport.skippedCount > 0
                   ? `Export all history CSV (${letterboxdExport.exportedCount} exportable, ${letterboxdExport.skippedCount} skipped)`
                   : "Export all history CSV"
               }
-              onClick={handleExportLetterboxd}
-              disabled={!canExportLetterboxd}
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-              </svg>
-            </button>
+            />
           </div>
         </div>
+
+        {lastImport && (
+          <div
+            className={`${lastImport.partial || lastImport.undoError ? "status-warning" : "status-success"} mb-4 flex flex-wrap items-center justify-between gap-3`}
+            role="status"
+          >
+            <p className="flex items-center gap-2">
+              <ImportGlyph className="h-4 w-4 shrink-0" />
+              {lastImport.undoError
+                || (lastImport.partial
+                  ? `${lastImport.imported} from ${lastImport.source} so far. Import the file again for the rest.`
+                  : `${lastImport.imported} from ${lastImport.source}`)}
+            </p>
+            <div className="flex gap-2">
+              <button type="button" className="btn btn-ghost" onClick={handleUndoImport} disabled={isUndoingImport}>
+                Undo
+              </button>
+              <button type="button" className="btn btn-ghost" aria-label="Dismiss" onClick={() => setLastImport(null)}>
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
 
         {exportNotice && (
           <div className="status-warning mb-4 flex flex-wrap items-center justify-between gap-3" role="status">
@@ -653,6 +695,12 @@ export default function WatchListPage() {
             <p className="mt-2 text-sm text-slate-400">
               Add a movie yourself, or draw one from a bowl to record it automatically.
             </p>
+            {/* The person who most needs an import is someone new, and this is
+                what they see; once there is a history it waits behind ⋯. */}
+            <button type="button" className="btn btn-secondary mt-5" onClick={() => setIsImportOpen(true)}>
+              <ImportGlyph className="h-4 w-4" />
+              Bring your history from Letterboxd or IMDb
+            </button>
           </div>
         ) : hasQuery && searchRows.length === 0 ? (
           <div className="flex justify-center py-10">
@@ -721,6 +769,14 @@ export default function WatchListPage() {
           posters={rows.slice(0, 5).map((movie) => movie.posterUrl)}
           onLinkChange={setShareLink}
           onClose={() => setIsShareOpen(false)}
+        />
+      )}
+
+      {isImportOpen && (
+        <ImportHistorySheet
+          history={movies}
+          onClose={() => setIsImportOpen(false)}
+          onImported={handleImported}
         />
       )}
 

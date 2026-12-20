@@ -262,10 +262,26 @@ export const HELP_TOPICS = [
   {
     id: "share_watch_history",
     ask: "Share what I've watched with a friend; send someone my watch history or watched list; a link to my movies; stop sharing it.",
-    answer: "Make a private link in Watch History. Anyone with it can look; turn it off any time.",
+    answer: "In Watch History, tap ⋯ then Share for a private link. Anyone with it can look; turn it off any time.",
     to: "/watch-list",
-    target: "share-watch-history",
+    target: "watch-history-more",
     label: "Share Watch History",
+  },
+  {
+    id: "import_history",
+    ask: "Bring my watch history or ratings from Letterboxd, IMDb, Trakt or a spreadsheet; import my watched movies or diary; move over from another app.",
+    answer: "In Watch History, tap ⋯ then Import, and choose the export file from Letterboxd, IMDb or a CSV.",
+    to: "/watch-list",
+    target: "watch-history-more",
+    label: "Import watch history",
+  },
+  {
+    id: "export_history",
+    ask: "Export or download my watch history; get my watched movies out as a CSV; take my data to Letterboxd.",
+    answer: "In Watch History, tap ⋯ then Export. The CSV opens in Letterboxd's importer or a spreadsheet.",
+    to: "/watch-list",
+    target: "watch-history-more",
+    label: "Export watch history",
   },
   {
     id: "tv",

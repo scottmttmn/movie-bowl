@@ -171,6 +171,12 @@ function openOnCalendar() {
   window.localStorage.setItem("movie-bowl:watch-history-view", "calendar");
 }
 
+// Share, Import and Export live behind the header's ⋯.
+const MORE = /^More: share, import, export/;
+async function openMore() {
+  fireEvent.click(await screen.findByRole("button", { name: MORE }));
+}
+
 describe("WatchListPage", () => {
   beforeEach(() => {
     // The calendar opens on this month: April 2026, where most of the
@@ -265,8 +271,9 @@ describe("WatchListPage", () => {
     expect(within(diary()).getByText("Sun")).toBeInTheDocument();
     expect(diary()).toHaveTextContent("8h");
     expect(screen.getByTestId("watched-year-line")).toHaveTextContent(/^3 watched in2026$/);
-    expect(screen.getByRole("button", { name: /export all history csv/i })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /export all history csv/i })).toHaveAttribute(
+    await openMore();
+    expect(screen.getByRole("menuitem", { name: /export all history csv/i })).toBeEnabled();
+    expect(screen.getByRole("menuitem", { name: /export all history csv/i })).toHaveAttribute(
       "title",
       "Export all history CSV (2 exportable, 1 skipped)"
     );
@@ -505,7 +512,8 @@ describe("WatchListPage", () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Share watch history (link on)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "More: share, import, export (link on)" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Share watch history (link on)" }));
     expect(screen.getByRole("textbox", { name: "Share link" })).toHaveValue(
       `${window.location.origin}/w/live-token`
     );
@@ -524,10 +532,10 @@ describe("WatchListPage", () => {
       </MemoryRouter>
     );
 
-    const button = screen.getByRole("button", { name: "Share watch history" });
-    expect(button).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: MORE }));
+    expect(screen.getByRole("menuitem", { name: "Share watch history" })).toBeDisabled();
     answer();
-    const ready = await screen.findByRole("button", { name: "Share watch history (link on)" });
+    const ready = await screen.findByRole("menuitem", { name: "Share watch history (link on)" });
     expect(ready).toBeEnabled();
     fireEvent.click(ready);
     expect(screen.getByRole("switch", { name: "Show my comments" })).toHaveAttribute("aria-checked", "true");
@@ -545,7 +553,8 @@ describe("WatchListPage", () => {
     );
 
     await screen.findByText("Owned Favorite");
-    fireEvent.click(await screen.findByRole("button", { name: "Share watch history" }));
+    await openMore();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Share watch history" }));
     expect(await screen.findByText("Could not check your link.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Make a link" })).toBeNull();
 
@@ -554,7 +563,7 @@ describe("WatchListPage", () => {
       `${window.location.origin}/w/live-token`
     );
     expect(screen.getByRole("switch", { name: "Show my comments" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("button", { name: "Share watch history (link on)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "More: share, import, export (link on)" })).toBeInTheDocument();
     expect(consoleError).toHaveBeenCalledWith("[watchHistoryShare] Failed to load your link", expect.anything());
     consoleError.mockRestore();
   });
@@ -567,7 +576,8 @@ describe("WatchListPage", () => {
     );
 
     await screen.findByText("Owned Favorite");
-    fireEvent.click(screen.getByRole("button", { name: "Share watch history" }));
+    await openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Share watch history" }));
     expect(screen.getByRole("button", { name: "Make a link" })).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Share link" })).toBeNull();
   });
@@ -584,7 +594,9 @@ describe("WatchListPage", () => {
     await waitFor(() => {
       expect(screen.getByText(/no watched movies yet/i)).toBeInTheDocument();
     });
-    expect(screen.getByRole("button", { name: /export all history csv/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Bring your history from Letterboxd or IMDb" })).toBeInTheDocument();
+    await openMore();
+    expect(screen.getByRole("menuitem", { name: /export all history csv/i })).toBeDisabled();
   });
 
   it("shows a history longer than one page in full", async () => {
@@ -633,7 +645,8 @@ describe("WatchListPage", () => {
     </MemoryRouter>
   );
 
-    expect(screen.getByRole("button", { name: /export all history csv/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: MORE }));
+    expect(screen.getByRole("menuitem", { name: /export all history csv/i })).toBeDisabled();
   });
 
   it("downloads a Letterboxd CSV for exportable watched movies", async () => {
@@ -676,11 +689,13 @@ describe("WatchListPage", () => {
     </MemoryRouter>
   );
 
+      await screen.findByText("Owned Favorite");
+      await openMore();
       await waitFor(() => {
-        expect(screen.getByRole("button", { name: /export all history csv/i })).toBeEnabled();
+        expect(screen.getByRole("menuitem", { name: /export all history csv/i })).toBeEnabled();
       });
 
-      fireEvent.click(screen.getByRole("button", { name: /export all history csv/i }));
+      fireEvent.click(screen.getByRole("menuitem", { name: /export all history csv/i }));
 
       expect(createObjectURL).toHaveBeenCalledTimes(1);
       expect(anchorClick).toHaveBeenCalledTimes(1);

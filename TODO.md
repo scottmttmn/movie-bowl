@@ -65,6 +65,10 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   a month picker, and tap (or hover for a +) an empty day to log a movie on
   it; the share link offers both, read-only
   (`output/designs/watch-history-calendar.md`).
+- Import watch history: **built December 20, 2026** -- from Letterboxd, IMDb,
+  Movie Bowl's own export or any CSV, read by what its columns mean, with one
+  Undo; Share, Import and Export now sit behind Watch History's ⋯
+  (`output/designs/import-watch-history.md`).
 - Movie ratings: **built November 14, 2026** -- four thumbs on Watch History
   and a bowl's watched movies, rate to reveal in a bowl
   (`output/designs/movie-ratings.md`). Left for once there are weeks of
