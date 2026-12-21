@@ -26,7 +26,7 @@ test("the ? answers a question and lands on the setting it named", async ({ page
 
   await expect(page).toHaveURL(/\/settings$/);
   const row = page.locator("[data-help-row].help-target");
-  await expect(row).toContainText("Remove movies from my bowls when I draw for myself");
+  await expect(row).toContainText("Take it out of my bowls");
   await expect(row).toBeInViewport();
 });
 

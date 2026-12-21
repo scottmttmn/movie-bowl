@@ -156,10 +156,10 @@ describe("UserSettings", () => {
   it("offers automatic removal when drawing for yourself, off, with undo named", () => {
     renderSettings();
 
-    const toggle = screen.getByLabelText("Remove movies from my bowls when I draw for myself");
+    const toggle = screen.getByLabelText("Take it out of my bowls");
     expect(toggle).not.toBeChecked();
     expect(
-      screen.getByText("Undo in watch history puts them back for two hours.")
+      screen.getByText(/undo for two hours in watch history/i)
     ).toBeInTheDocument();
 
     fireEvent.click(toggle);
@@ -340,7 +340,7 @@ describe("UserSettings", () => {
     expect(links[1]).toHaveTextContent("2 services");
     expect(links[1]).toHaveTextContent("Netflix first");
     expect(links[2]).toHaveTextContent("Copies stay in your bowls");
-    expect(links[3]).toHaveTextContent("Theater mode on");
+    expect(links[3]).toHaveTextContent("On for TVs");
     expect(links[4]).toHaveTextContent("owner@example.com");
     expect(screen.queryByRole("heading", { name: "Draw filter defaults" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/default prioritize streaming services/i)).not.toBeInTheDocument();
@@ -357,7 +357,7 @@ describe("UserSettings", () => {
 
     renderSettings();
 
-    expect(screen.getByLabelText(/enable theater mode/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Previews first on TV")).toBeInTheDocument();
     expect(
       screen.queryByRole("combobox", { name: "Theater mode preview count" })
     ).not.toBeInTheDocument();
@@ -402,14 +402,14 @@ describe("UserSettings", () => {
     renderSettings();
 
     expect(screen.queryByRole("button", { name: "Reset playback" })).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/enable theater mode/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/show captions on previews/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Previews first on TV")).toBeInTheDocument();
+    expect(screen.getByLabelText("Captions on previews")).toBeInTheDocument();
   });
 
   it("saves playback edits without sending any draw filter keys", async () => {
     vi.useFakeTimers();
     const { rerender } = renderSettings();
-    fireEvent.click(screen.getByLabelText(/enable theater mode/i));
+    fireEvent.click(screen.getByLabelText("Previews first on TV"));
     expect(mocks.hook.setDefaultDrawSettings).toHaveBeenCalledWith(
       expect.objectContaining({ theaterModeEnabled: true })
     );
@@ -451,7 +451,7 @@ describe("UserSettings", () => {
   it("offers captions on previews, off, and saves the choice", async () => {
     vi.useFakeTimers();
     const { rerender } = renderSettings();
-    const toggle = screen.getByLabelText(/show captions on previews/i);
+    const toggle = screen.getByLabelText("Captions on previews");
     expect(toggle).not.toBeChecked();
 
     fireEvent.click(toggle);

@@ -32,10 +32,8 @@ const MAJOR_STREAMING_SERVICES = [
 function SettingToggle({
   id,
   name,
-  ariaLabel,
   label,
   description,
-  note,
   checked,
   onChange,
 }) {
@@ -49,13 +47,11 @@ function SettingToggle({
           {label}
         </label>
         {description && <p className="mt-0.5 text-sm text-slate-400">{description}</p>}
-        {note && <p className="mt-1 text-xs text-amber-300">{note}</p>}
       </div>
       <label htmlFor={id} className="relative inline-flex shrink-0 cursor-pointer items-center">
         <input
           id={id}
           name={name}
-          aria-label={ariaLabel}
           type="checkbox"
           className="peer sr-only"
           checked={checked}
@@ -140,8 +136,8 @@ export default function UserSettings() {
     ? "Copies leave your bowls"
     : "Copies stay in your bowls";
   const playbackTileSummary = defaultDrawSettings.theaterModeEnabled
-    ? "Theater mode on"
-    : "Theater mode off";
+    ? "On for TVs"
+    : "Off for TVs";
   const profileTileSummary = displayName?.trim() || "Choose a display name";
 
   useEffect(() => {
@@ -305,16 +301,10 @@ export default function UserSettings() {
     <div className="page-container py-6 sm:py-8">
       <div className="mx-auto max-w-4xl">
         <header className="page-hero mb-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <p className="eyebrow">Your preferences</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Settings</h1>
-              <p className="mt-2 max-w-md text-sm text-slate-400">
-                Choose your streaming services and playback preferences. Draw filters are saved from each bowl’s Filters button.
-              </p>
-            </div>
-            <div className="flex flex-col items-start gap-3 min-[420px]:flex-row min-[420px]:items-center sm:flex-col sm:items-end">
-              <AutosaveStatus status={saveStatus} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Settings</h1>
+            <div className="flex items-center gap-3">
+              <AutosaveStatus status={saveStatus} quiet />
               <button onClick={() => navigate(-1)} className="btn btn-secondary">
                 Back
               </button>
@@ -358,10 +348,7 @@ export default function UserSettings() {
             aria-labelledby="profile-heading"
           >
             <h2 id="profile-heading" className="section-title">Profile</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              This is the name people see in shared bowls. Your email stays private.
-            </p>
-            <div className="mt-5 max-w-md">
+            <div className="mt-4 max-w-md">
               <label htmlFor="display-name" className="mb-1 block text-sm font-medium text-slate-200">
                 Display name
               </label>
@@ -374,12 +361,10 @@ export default function UserSettings() {
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 placeholder="What should people call you?"
+                aria-describedby="display-name-help"
                 className="input-field"
               />
-              <p className="mt-1 text-xs text-slate-500">
-                Names do not need to be unique, and clearing yours shows a neutral label.
-                No public profile page is created.
-              </p>
+              <p id="display-name-help" className="mt-1.5 text-sm text-slate-400">What people see in your bowls.</p>
             </div>
           </section>
 
@@ -396,12 +381,8 @@ export default function UserSettings() {
                 {streamingServices.length} selected
               </span>
             </div>
-            <p className="mt-1 text-sm text-slate-400">
-              Rank your services in the order you prefer to watch.
-            </p>
-
-            <div className="mt-5">
-              <h3 className="eyebrow">Your watch order</h3>
+            <div className="mt-4">
+              <h3 className="sr-only">Your watch order</h3>
               {!hasServices ? (
                 <p className="surface-card mt-2 px-3.5 py-3 text-sm text-slate-400">
                   Nothing picked yet. Choose services below and they will show up here in priority order.
@@ -507,7 +488,7 @@ export default function UserSettings() {
             <div className="mt-6 border-t border-slate-800 pt-5">
               <label htmlFor="rent-from" className="text-base font-semibold text-slate-100">Rent from</label>
               <p id="rent-from-help" className="mt-0.5 text-sm text-slate-400">
-                When a drawn movie isn&apos;t on any of your services, offer a button to rent it here.
+                When none of your services have the drawn movie.
               </p>
               <select
                 id="rent-from"
@@ -533,18 +514,12 @@ export default function UserSettings() {
 
           <section id="solo-draw" tabIndex={-1} className="panel scroll-mt-24" aria-labelledby="solo-draw-heading">
             <h2 id="solo-draw-heading" className="section-title">Draw for myself</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              What happens to your copies of a movie when you draw it on your own.
-            </p>
-
-            <div className="mt-5">
+            <div className="mt-4">
               <SettingToggle
                 id="remove-from-bowls-on-solo-draw"
                 name="remove_from_bowls_on_solo_draw"
-                ariaLabel="Remove movies from my bowls when I draw for myself"
-                label="Remove movies from my bowls when I draw for myself"
-                description="Takes your own copies of the drawn movie out of every bowl you are in, instead of leaving them for you to remove from watch history."
-                note="Undo in watch history puts them back for two hours."
+                label="Take it out of my bowls"
+                description="Your slips only. Undo for two hours in Watch History."
                 checked={removeFromBowlsOnSoloDraw}
                 onChange={(event) => setRemoveFromBowlsOnSoloDraw(event.target.checked)}
               />
@@ -559,17 +534,12 @@ export default function UserSettings() {
             aria-labelledby="playback-heading"
           >
             <h2 id="playback-heading" className="section-title">Previews &amp; playback</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              What plays before a drawn movie, on the television and in this app.
-            </p>
-
-            <div className="mt-5">
+            <div className="mt-4">
               <SettingToggle
                 id="theater-mode-enabled"
                 name="theater_mode_enabled"
-                ariaLabel="Enable theater mode"
-                label="Theater mode"
-                description="Plays previews from other movies in the bowl before the drawn movie. It is the default for televisions; every device decides for itself from the theater mode switch beside its draw button, which is also where the number of previews is set."
+                label="Previews first on TV"
+                description="Trailers from your bowl before the movie. Phones and computers turn it on in Filters."
                 checked={defaultDrawSettings.theaterModeEnabled}
                 onChange={(event) =>
                   setDefaultDrawSettings({
@@ -583,9 +553,7 @@ export default function UserSettings() {
               <SettingToggle
                 id="preroll-captions-enabled"
                 name="preroll_captions_enabled"
-                ariaLabel="Show captions on previews"
                 label="Captions on previews"
-                description="Asks YouTube to show captions on the previews before the movie, on every device. Off keeps the screen clear; a YouTube account set to always show captions still gets them."
                 checked={defaultDrawSettings.prerollCaptionsEnabled}
                 onChange={(event) =>
                   setDefaultDrawSettings({
@@ -604,9 +572,6 @@ export default function UserSettings() {
             aria-labelledby="account-heading"
           >
             <h2 id="account-heading" className="section-title">Account</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              Your sign-in address is visible only to you and for invitation delivery.
-            </p>
             <div className="surface-card mt-4 px-3.5 py-3">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Email</p>
               <p className="mt-1 break-all text-sm text-slate-200">{accountEmail || "Unavailable"}</p>
