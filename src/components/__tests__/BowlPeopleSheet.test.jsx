@@ -155,7 +155,6 @@ describe("BowlPeopleSheet", () => {
 
       // Not the place to invite anyone: the draw is waiting.
       expect(screen.queryByRole("button", { name: "Invite people" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
       fireEvent.click(screen.getByRole("checkbox", { name: "Don't ask again" }));
       expect(onSkipAskChange).toHaveBeenCalledWith(true);
       fireEvent.click(screen.getByRole("button", { name: "Draw" }));

@@ -77,7 +77,7 @@ export default function ConfirmDialog({
   // Portaled so an overlay opened from inside a backdrop-filtered header or a
   // transformed sheet is still laid out against the viewport.
   return createPortal(
-    <div className="modal-overlay z-[80]" role="presentation">
+    <div className="modal-overlay modal-overlay-rise z-[80]" role="presentation">
       <div
         ref={dialogRef}
         tabIndex={-1}

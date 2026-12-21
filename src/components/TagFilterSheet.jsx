@@ -27,11 +27,11 @@ export default function TagFilterSheet({
   const only = (choice) => onChange(choices.filter((value) => value !== choice));
 
   return (
-    <div className="modal-overlay-top z-[70]" role="presentation" onClick={onClose}>
+    <div className="modal-overlay-top modal-overlay-rise z-[70]" role="presentation" onClick={onClose}>
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="modal-surface flex max-h-[calc(100dvh-5.5rem)] w-full max-w-xl flex-col overflow-clip rounded-t-none sm:max-w-md sm:rounded-3xl"
+        className="modal-surface flex max-h-[calc(100dvh-5.5rem)] w-full flex-col overflow-clip sm:max-w-md"
         role="dialog"
         aria-modal="true"
         aria-labelledby="tag-filters-title"

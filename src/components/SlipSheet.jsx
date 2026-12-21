@@ -68,7 +68,7 @@ export default function SlipSheet({
   };
 
   return (
-    <div className="modal-overlay z-50" role="presentation">
+    <div className="modal-overlay modal-overlay-rise z-50" role="presentation">
       <div
         className="modal-surface flex max-h-[92dvh] w-full max-w-xl flex-col overflow-clip"
         role="dialog"

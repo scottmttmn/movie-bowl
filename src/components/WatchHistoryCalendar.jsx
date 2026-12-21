@@ -76,7 +76,7 @@ function MonthPickerSheet({ bounds, current, counts, onPick, onClose }) {
   useModalFocus(dialog, { getInvoker, onEscape: onClose });
 
   return (
-    <div className="modal-overlay z-50" role="presentation" onClick={onClose}>
+    <div className="modal-overlay modal-overlay-rise z-50" role="presentation" onClick={onClose}>
       <div
         ref={dialog}
         tabIndex={-1}

@@ -180,7 +180,7 @@ function describeRow(row, showLeftOut, showCounts, isNext, kind, isAway = false)
  *
  * It is also where tonight's room is chosen. With `onToggleHere` each member
  * carries a check: unchecked, their slips sit the draw out. Opened from the
- * draw button (`mode="draw"`) it ends in Draw instead of Close -- that step is
+ * draw button (`mode="draw"`) it ends in Draw -- that step is
  * the draw's confirmation, which is why the button is a tap, not a hold.
  * "Don't ask again" skips it on this device, and the same box here, reached
  * from the people count, is how it comes back.
@@ -227,7 +227,7 @@ export default function BowlPeopleSheet({
   const closeMixCode = () => setShowMixCode(false);
 
   return (
-    <div className="modal-overlay z-[70]" role="presentation" onClick={onClose}>
+    <div className="modal-overlay modal-overlay-rise z-[70]" role="presentation" onClick={onClose}>
       <div
         ref={dialog}
         tabIndex={-1}
@@ -237,25 +237,28 @@ export default function BowlPeopleSheet({
         aria-labelledby="bowl-people-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <h3 id="bowl-people-title" className="flex items-center gap-2 text-lg font-semibold text-slate-100">
-          <PeopleGlyph className={`h-5 w-5 ${showReach ? "text-amber-300" : awayCount ? "text-rose-300" : "text-slate-400"}`} />
-          {awayCount > 0 && !showReach ? (
-            <span className="text-rose-200">
-              {shownCount - awayCount}/{shownCount}
-              <span className="sr-only"> people here</span>
-            </span>
-          ) : showReach ? (
-            <span className="text-amber-200">
-              {reach.reachedCount}/{reach.totalCount}
-              <span className="sr-only">{inBowlWords(kind, " people have a movie in tonight's draw")}</span>
-            </span>
-          ) : (
-            <span>
-              {shownCount}
-              <span className="sr-only">{shownCount === 1 ? " person in this bowl" : " people in this bowl"}</span>
-            </span>
-          )}
-        </h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3 id="bowl-people-title" className="flex items-center gap-2 text-lg font-semibold text-slate-100">
+            <PeopleGlyph className={`h-5 w-5 ${showReach ? "text-amber-300" : awayCount ? "text-rose-300" : "text-slate-400"}`} />
+            {awayCount > 0 && !showReach ? (
+              <span className="text-rose-200">
+                {shownCount - awayCount}/{shownCount}
+                <span className="sr-only"> people here</span>
+              </span>
+            ) : showReach ? (
+              <span className="text-amber-200">
+                {reach.reachedCount}/{reach.totalCount}
+                <span className="sr-only">{inBowlWords(kind, " people have a movie in tonight's draw")}</span>
+              </span>
+            ) : (
+              <span>
+                {shownCount}
+                <span className="sr-only">{shownCount === 1 ? " person in this bowl" : " people in this bowl"}</span>
+              </span>
+            )}
+          </h3>
+          <button type="button" onClick={onClose} className="icon-btn shrink-0" aria-label="Close">✕</button>
+        </div>
 
         {showMixCode && mix ? (
           <BowlMixCode
@@ -368,7 +371,7 @@ export default function BowlPeopleSheet({
           <ForMyselfScope {...forMyself} />
         )}
 
-        {!showMixCode && <div className="mt-4 flex items-center justify-between gap-3">
+        {!showMixCode && (onSkipAskChange || mode === "draw") && <div className="mt-4 flex items-center justify-between gap-3">
           {onSkipAskChange ? (
             <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-slate-400">
               <input
@@ -380,7 +383,7 @@ export default function BowlPeopleSheet({
               Don&apos;t ask again
             </label>
           ) : <span />}
-          {mode === "draw" ? (
+          {mode === "draw" && (
             <button
               type="button"
               onClick={onDraw}
@@ -393,10 +396,6 @@ export default function BowlPeopleSheet({
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
               )}
               {drawsForMyself ? "Draw for myself" : "Draw"}
-            </button>
-          ) : (
-            <button type="button" onClick={onClose} className="btn btn-secondary">
-              Close
             </button>
           )}
         </div>}

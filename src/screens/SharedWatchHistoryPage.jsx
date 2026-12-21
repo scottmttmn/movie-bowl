@@ -149,7 +149,7 @@ function SharedDaySheet({ movies, whose, onClose }) {
   const day = movies[0]?.watchedDate?.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 
   return (
-    <div className="modal-overlay z-50" role="presentation" onClick={onClose}>
+    <div className="modal-overlay modal-overlay-rise z-50" role="presentation" onClick={onClose}>
       <div
         ref={dialog}
         tabIndex={-1}

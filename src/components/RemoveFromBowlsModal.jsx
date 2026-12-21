@@ -33,7 +33,7 @@ export default function RemoveFromBowlsModal({
   };
 
   return (
-    <div className="modal-overlay z-[70]" role="presentation">
+    <div className="modal-overlay modal-overlay-rise z-[70]" role="presentation">
       <div
         className="modal-surface max-h-[92vh] max-w-lg overflow-y-auto p-5 sm:p-6"
         role="dialog"

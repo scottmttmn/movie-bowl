@@ -529,7 +529,7 @@ export default function AddMovieModal({
     // which is the half that matters: without it a stray Enter during previews
     // can still reach "Open on Web in [service]" behind the overlay.
     <div
-      className={inline ? "bowl-add-inline-details" : "modal-overlay z-50"}
+      className={inline ? "bowl-add-inline-details" : "modal-overlay modal-overlay-rise z-50"}
       role={inline ? undefined : "presentation"}
       aria-hidden={isObscured ? "true" : undefined}
       inert={isObscured}
