@@ -44,6 +44,13 @@ test("a draw leaves out whoever is not here, and Don't ask again brings back the
 
   await page.getByRole("button", { name: /Drawing for 2 of 3 people/ }).click();
   await sheet.getByRole("checkbox", { name: "Don't ask again" }).check();
+  // On a phone the sheet rises from the bottom edge, full width; on a wider
+  // screen it floats clear of it.
+  const { width, height } = page.viewportSize();
+  await expect.poll(async () => {
+    const box = await sheet.boundingBox();
+    return { onBottomEdge: Math.round(box.y + box.height) === height, fullWidth: Math.round(box.width) === width };
+  }).toEqual({ onBottomEdge: width < 640, fullWidth: width < 640 });
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("button", { name: "Draw movie from bowl. Press and hold to draw." })).toBeVisible();
 });

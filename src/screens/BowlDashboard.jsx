@@ -1893,9 +1893,8 @@ return (
               </div>
             </section>
 
-            {/* Anchored under the header rather than centered or bottom-sheeted:
-                the filter icon lives up there, and the panel must be fully
-                visible without scrolling the page. */}
+            {/* On a phone it rises from the bottom like every sheet you tap;
+                on a wider screen it hangs under the filter icon that opens it. */}
             {showDrawFilters && isSlipBowl && (
               <TagFilterSheet
                 dialogRef={filterDialogRef}
@@ -1910,12 +1909,12 @@ return (
             )}
             {showDrawFilters && !isSlipBowl && (
               <div
-                className="modal-overlay-top z-[70]"
+                className="modal-overlay-top modal-overlay-rise z-[70]"
                 role="presentation"
                 onClick={() => setShowDrawFilters(false)}
               >
                 <div
-                  className="modal-surface flex max-h-[calc(100dvh-5.5rem)] w-full max-w-xl flex-col overflow-clip rounded-t-none sm:max-w-md sm:rounded-3xl"
+                  className="modal-surface flex max-h-[calc(100dvh-5.5rem)] w-full flex-col overflow-clip sm:max-w-md"
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="draw-filters-title"
@@ -2318,7 +2317,7 @@ return (
               />
             )}
             {showDrawConfirm && (
-              <div className="modal-overlay z-[70]" role="presentation">
+              <div className="modal-overlay modal-overlay-rise z-[70]" role="presentation">
                 <div className="modal-surface max-w-md p-5 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="draw-confirm-title">
                   <h3 id="draw-confirm-title" className="text-lg font-semibold text-slate-100">{kindWords.reveal}</h3>
                   <p className="mt-2 text-sm text-slate-400">
@@ -2543,7 +2542,7 @@ return (
               />
             )}
             {pendingReaddMovie && (
-              <div className="modal-overlay z-[70]" role="presentation">
+              <div className="modal-overlay modal-overlay-rise z-[70]" role="presentation">
                 <div className="modal-surface max-w-md p-5 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="readd-confirm-title">
                   <h3 id="readd-confirm-title" className="text-lg font-semibold text-slate-100">
                     {isSlipBowl ? "Put it back in the bowl?" : "Put movie back in bowl?"}
@@ -2602,7 +2601,7 @@ return (
             )}
             <ConfirmDialog {...confirmDialogProps} />
             {pendingRemoveWatchedMovie && (
-              <div className="modal-overlay z-[70]" role="presentation">
+              <div className="modal-overlay modal-overlay-rise z-[70]" role="presentation">
                 <div className="modal-surface max-w-md p-5 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="remove-watched-confirm-title">
                   <h3 id="remove-watched-confirm-title" className="text-lg font-semibold text-slate-100">
                     {isSlipBowl ? `Remove from ${kindWords.drawn}?` : "Remove from watched history?"}

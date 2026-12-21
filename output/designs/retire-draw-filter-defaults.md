@@ -9,7 +9,8 @@ playback. There is no separate Draw filter defaults section.
 
 ## Experience
 
-- The filter icon opens “Narrow the draw” under the header. Rating, genre,
+- The filter icon opens “Narrow the draw”, under the header or,
+  on a phone, from the bottom. Rating, genre,
   runtime, and streaming-priority controls share a live eligible count.
 - The overlay scrolls internally while its header and Done button stay visible.
   Escape, Done, or the backdrop closes it without adding browser history;

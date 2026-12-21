@@ -62,7 +62,10 @@ names who is excluded.
   Done below the fold on phone heights). Content: Rating / Genre / Runtime
   rows, streaming priority toggle, live "N of M eligible" count, Reset, Done.
   If the expanded pickers overflow the viewport, the panel scrolls
-  internally; the page never does.
+  internally; the page never does. Since December 2026 it is a bottom sheet on
+  phones after all, with Done and the header pinned in view, because every
+  sheet you tap now rises from the bottom there (`modal-overlay-rise`). Wider
+  screens keep it under the header.
 - The inline filter panel and its toggle under the hero are removed when this
   lands.
 

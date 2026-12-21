@@ -64,9 +64,9 @@ export default function DrawMethodInfoModal({ drawMethod, contributorReach = nul
     contributorReach.packTitleCount > 0;
 
   return (
-    <div className="modal-overlay z-[70]" role="presentation" onClick={onClose}>
+    <div className="modal-overlay modal-overlay-rise z-[70]" role="presentation" onClick={onClose}>
       <div
-        className="modal-surface max-w-sm p-5 sm:p-6"
+        className="modal-surface max-w-sm overflow-y-auto p-5 sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="draw-method-info-title"
@@ -78,6 +78,7 @@ export default function DrawMethodInfoModal({ drawMethod, contributorReach = nul
           <h3 id="draw-method-info-title" className="text-lg font-semibold text-slate-100">
             {method.label} draw
           </h3>
+          <button type="button" onClick={onClose} className="icon-btn ml-auto shrink-0 self-start" aria-label="Close">✕</button>
         </div>
         <ol className="mt-4 space-y-2.5">
           {method.steps.map((step) => (
@@ -103,16 +104,11 @@ export default function DrawMethodInfoModal({ drawMethod, contributorReach = nul
           </p>
         )}
         {/* Only the owner can change the method, so only the owner gets the way there. */}
-        <div className={`mt-5 flex items-center gap-2 ${onChange ? "justify-between" : "justify-end"}`}>
-          {onChange && (
-            <button type="button" onClick={onChange} className="btn btn-ghost px-2 text-sm">
-              Change
-            </button>
-          )}
-          <button type="button" onClick={onClose} className="btn btn-secondary">
-            Close
+        {onChange && (
+          <button type="button" onClick={onChange} className="btn btn-ghost -mb-2 -ml-2 mt-4 px-2 text-sm">
+            Change
           </button>
-        </div>
+        )}
       </div>
     </div>
   );

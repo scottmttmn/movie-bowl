@@ -301,11 +301,10 @@
     @apply fixed inset-0 flex items-center justify-center bg-slate-950/85 px-4 py-6 backdrop-blur-sm;
   }
 
-  /* Variant that drops the surface from under the page header instead of
-     centering it — for panels whose trigger lives in the header and whose
-     content must be reachable without scrolling the page. */
+  /* Variant that, where there is room, drops the surface from under the page
+     header instead of centering it, by the header icon that opens it. */
   .modal-overlay-top {
-    @apply fixed inset-0 flex items-start justify-center bg-slate-950/85 pt-16 backdrop-blur-sm sm:justify-end sm:px-4 sm:pt-[4.5rem];
+    @apply fixed inset-0 flex items-start justify-center bg-slate-950/85 backdrop-blur-sm sm:justify-end sm:px-4 sm:pt-[4.5rem];
   }
 
   .modal-surface {
@@ -2529,4 +2528,26 @@
 @media (prefers-reduced-motion: reduce) {
   .sheet-step-enter-next, .sheet-step-enter-prev { animation: none; }
   .sheet-step-dot { transition: none; }
+}
+
+/* A sheet you tap rather than type in: on a phone it rises from the bottom
+   edge, by the thumb. A sheet that opens on a text field leaves this off, so
+   the keyboard never comes up over it. Unlayered, to win over the size
+   utilities each sheet sets for wider screens. */
+@media (max-width: 639px) {
+  .modal-overlay-rise {
+    align-items: flex-end;
+    padding: 2.5rem 0 0;
+  }
+  .modal-overlay-rise .modal-surface {
+    max-width: none;
+    max-height: calc(100dvh - 2.5rem);
+    border-width: 1px 0 0;
+    border-radius: 1.5rem 1.5rem 0 0;
+    animation: sheet-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes sheet-rise { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay-rise .modal-surface { animation: none; }
 }

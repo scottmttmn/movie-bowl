@@ -114,8 +114,8 @@ export default function WatchHistoryShareSheet({
   };
 
   return (
-    <div className="modal-overlay z-50" role="presentation">
-      <div ref={dialog} tabIndex={-1} className="modal-surface max-w-lg p-5 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="watch-share-title">
+    <div className="modal-overlay modal-overlay-rise z-50" role="presentation">
+      <div ref={dialog} tabIndex={-1} className="modal-surface max-w-lg overflow-y-auto p-5 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="watch-share-title">
         <div className="mb-5 flex items-center justify-between">
           <h3 id="watch-share-title" className="section-title text-xl">Share Watch History</h3>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose} disabled={isBusy}>✕</button>
