@@ -44,3 +44,12 @@ test("the code from the sign-in email signs in where it was asked for", async ({
     )
   ).toBe(true);
 });
+
+test("a wrong address offers the way back to My Bowls", async ({ page, backend }) => {
+  await backend.authenticate(page);
+  await page.goto("/no-such-page");
+
+  await expect(page.getByRole("heading", { name: "Nothing here" })).toBeVisible();
+  await page.getByRole("link", { name: "My bowls" }).click();
+  await expect(page).toHaveURL(/\/bowls$/);
+});

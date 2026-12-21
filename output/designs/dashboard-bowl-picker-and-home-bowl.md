@@ -374,7 +374,7 @@ exists to prevent.
 | Context fails with no trustworthy list | Show the error and Retry, and stay on this route. Do not navigate anywhere else. |
 | One or more accessible bowls | Render the directory, grouped and ordered exactly as the picker is. Do not redirect. |
 | No accessible bowls and no pending invites | Show the first-bowl onboarding and Create action. |
-| No accessible bowls with pending invites | Show a prominent `Review invitations` action linking to `/invites`, plus Create. Do not duplicate the full invite list. |
+| No accessible bowls with pending invites | Show the invitation as a paper slip linking to `/invites`, plus Create. Do not duplicate the full invite list. |
 
 Opening a bowl from this directory navigates to it and **does not change Home**,
 exactly as the picker behaves. The directory carries the same `Home` marker and

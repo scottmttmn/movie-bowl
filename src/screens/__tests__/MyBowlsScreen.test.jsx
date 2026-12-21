@@ -484,7 +484,7 @@ describe("MyBowlsScreen", () => {
 
     renderMyBowls();
 
-    await screen.findByRole("link", { name: /review invitations/i });
+    await screen.findByRole("link", { name: /invitation/i });
 
     fireEvent.click(screen.getByRole("button", { name: /\+ new bowl/i }));
     fireEvent.change(screen.getByPlaceholderText("Bowl Name"), { target: { value: "Weekend Bowl" } });
@@ -513,7 +513,7 @@ describe("MyBowlsScreen", () => {
 
     renderMyBowls();
 
-    await screen.findByRole("link", { name: /review invitations/i });
+    await screen.findByRole("link", { name: /invitation/i });
     fireEvent.click(screen.getByRole("button", { name: /\+ new bowl/i }));
     fireEvent.change(screen.getByPlaceholderText("Bowl Name"), { target: { value: "Weekend Bowl" } });
     fireEvent.change(screen.getByLabelText(/invite emails \(optional\)/i), {
@@ -538,7 +538,7 @@ describe("MyBowlsScreen", () => {
 
     renderMyBowls();
 
-    await screen.findByRole("link", { name: /review invitations/i });
+    await screen.findByRole("link", { name: /invitation/i });
 
     fireEvent.click(screen.getByRole("button", { name: /\+ new bowl/i }));
     fireEvent.change(screen.getByPlaceholderText("Bowl Name"), { target: { value: "Weekend Bowl" } });
@@ -642,9 +642,7 @@ describe("MyBowlsScreen", () => {
 
     renderMyBowls();
 
-    const review = await screen.findByRole("link", { name: /review invitations/i });
-    expect(review).toHaveAttribute("href", "/invites");
-    expect(screen.getByText(/1 pending invitation\./i)).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /1 invitation/ })).toHaveAttribute("href", "/invites");
     expect(screen.queryByPlaceholderText("Name your bowl")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /new bowl/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^accept$/i })).not.toBeInTheDocument();

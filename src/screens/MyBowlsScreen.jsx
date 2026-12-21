@@ -65,16 +65,12 @@ export default function MyBowlsScreen() {
           {createErrorMessage && !isModalOpen && !shouldShowFirstRun && <div className="status-error" role="alert">{createErrorMessage}</div>}
           {createActionMessage && <div className="status-success">{createActionMessage}</div>}
         </div>
-        <div className="page-hero flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div>
-            {/* This page stopped being Home when / became the resolver, and the
-                word now names one specific bowl. */}
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">My Bowls</h1>
-          </div>
+        <div className="flex items-center justify-between gap-4">
+          {/* This page stopped being Home when / became the resolver, and the
+              word now names one specific bowl. */}
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">My Bowls</h1>
           {!shouldShowFirstRun && (
-            <div className="flex justify-start md:justify-end">
-              <NewBowlButton onClick={handleNewBowl} disabled={isCreateBowlLimitReached || isCreating} />
-            </div>
+            <NewBowlButton onClick={handleNewBowl} disabled={isCreateBowlLimitReached || isCreating} />
           )}
         </div>
         {isCreateBowlLimitReached && (
@@ -135,21 +131,14 @@ export default function MyBowlsScreen() {
         ) : (
           <>
             {pendingInvites.length > 0 && (
-              <div className="surface-card flex flex-wrap items-center justify-between gap-3 p-4">
-                <p className="text-sm text-slate-300">
-                  You have {pendingInvites.length} pending invitation
-                  {pendingInvites.length === 1 ? "" : "s"}.
-                </p>
-                <Link to="/invites" className="btn btn-secondary">Review invitations</Link>
-              </div>
+              // An invitation is a slip someone handed you, as it is on Invites.
+              <Link to="/invites" className="tonight-slip mx-1 flex items-center justify-between px-5 py-3.5 font-bold transition hover:brightness-105">
+                <span>{pendingInvites.length === 1 ? "1 invitation" : `${pendingInvites.length} invitations`}</span>
+                <span aria-hidden="true">→</span>
+              </Link>
             )}
               <section className="space-y-3">
-              <div className="mb-3">
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-100">Owned by you</h3>
-                  <p className="text-sm text-slate-400">Bowls you manage and can configure.</p>
-                </div>
-              </div>
+              <h2 className="text-lg font-semibold text-slate-100">Owned by you</h2>
               {ownedBowls.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/35 p-6 text-sm text-slate-400">
                   You have not created any bowls yet.
@@ -164,12 +153,7 @@ export default function MyBowlsScreen() {
             </section>
 
               <section className="space-y-3">
-              <div className="mb-3">
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-100">Shared with you</h3>
-                  <p className="text-sm text-slate-400">Bowls where you participate as a member.</p>
-                </div>
-              </div>
+              <h2 className="text-lg font-semibold text-slate-100">Shared with you</h2>
               {sharedBowls.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/35 p-6 text-sm text-slate-400">
                   No shared bowls yet.
