@@ -38,7 +38,6 @@ export const DEFAULT_THEATER_TRAILER_COUNT = 3;
 export const DEFAULT_DRAW_SETTINGS = {
   prioritizeStreaming: false,
   useStreamingRank: true,
-  enablePreferredWebLaunch: false,
   rentFrom: RENT_FROM_ANY,
   theaterModeEnabled: false,
   prerollCaptionsEnabled: false,
@@ -120,10 +119,6 @@ export function normalizeDefaultDrawSettings(value) {
       source.useStreamingRank === undefined
         ? DEFAULT_DRAW_SETTINGS.useStreamingRank
         : Boolean(source.useStreamingRank),
-    enablePreferredWebLaunch:
-      source.enablePreferredWebLaunch === undefined
-        ? DEFAULT_DRAW_SETTINGS.enablePreferredWebLaunch
-        : Boolean(source.enablePreferredWebLaunch),
     rentFrom: normalizeRentFrom(source.rentFrom),
     theaterModeEnabled: Boolean(source.theaterModeEnabled),
     prerollCaptionsEnabled: Boolean(source.prerollCaptionsEnabled),

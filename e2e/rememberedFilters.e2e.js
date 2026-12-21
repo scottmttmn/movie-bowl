@@ -7,7 +7,7 @@ test("filters survive reload and settings edits, and reset leaves playback intac
   profile.streaming_services = ["Netflix", "Hulu"];
   profile.default_draw_settings = {
     ...DEFAULT_DRAW_SETTINGS, enablePreferredWebLaunch: true,
-    theaterModeEnabled: true, theaterTrailerCount: 2,
+    prerollCaptionsEnabled: true, theaterModeEnabled: true, theaterTrailerCount: 2,
   };
   backend.state.bowls.push({ id: "filter-bowl", name: "Filter Night", owner_id: "user-smoke", draw_method: "person_first", draw_access_mode: "all_members" });
   backend.state.bowl_members.push({ id: "filter-member", bowl_id: "filter-bowl", user_id: "user-smoke", role: "Owner" });
@@ -35,12 +35,13 @@ test("filters survive reload and settings edits, and reset leaves playback intac
   await expect(filters.getByRole("button", { name: "Done" })).toBeInViewport();
   expect(profile.default_draw_settings).toMatchObject({
     runtimeMaxMinutes: 120, selectedGenres: ["Comedy"], prioritizeStreaming: true,
-    useStreamingRank: false, enablePreferredWebLaunch: true, theaterModeEnabled: true,
+    useStreamingRank: false, prerollCaptionsEnabled: true, theaterModeEnabled: true,
   });
   // The fixture is a profile written before the preview count moved onto the
-  // ticket. Nothing reads that number any more, and the first save is what
-  // finally takes it off the row.
+  // ticket and the watch button lost its switch. Nothing reads either any more,
+  // and the first save is what finally takes them off the row.
   expect(profile.default_draw_settings).not.toHaveProperty("theaterTrailerCount");
+  expect(profile.default_draw_settings).not.toHaveProperty("enablePreferredWebLaunch");
 
   await page.reload();
   await page.getByRole("button", { name: "Filters", exact: true }).click();
@@ -55,11 +56,11 @@ test("filters survive reload and settings edits, and reset leaves playback intac
   // dashboard owns the draw filters, so none of these may be one.
   await expect(page.getByRole("navigation", { name: "Settings sections" }).getByRole("link"))
     .toHaveText([/^Profile/, /^Streaming/, /^Draw for myself/, /^Previews/, /^Account/]);
-  await page.getByText("Open the service's website for a drawn movie", { exact: true }).click();
+  await page.locator('label[for="preroll-captions-enabled"]').first().click();
   await expect(page.getByRole("status").filter({ hasText: "All changes saved" })).toBeVisible();
   expect(profile.default_draw_settings).toMatchObject({
     runtimeMaxMinutes: 120, selectedGenres: ["Comedy"], prioritizeStreaming: true,
-    useStreamingRank: false, enablePreferredWebLaunch: false, theaterModeEnabled: true,
+    useStreamingRank: false, prerollCaptionsEnabled: false, theaterModeEnabled: true,
   });
 
   await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -68,7 +69,7 @@ test("filters survive reload and settings edits, and reset leaves playback intac
   await filters.getByRole("button", { name: "Reset" }).click();
   await expect(filters.getByRole("status").filter({ hasText: "All changes saved" })).toBeVisible();
   expect(profile.default_draw_settings).toEqual({
-    ...DEFAULT_DRAW_SETTINGS, enablePreferredWebLaunch: false, theaterModeEnabled: true,
+    ...DEFAULT_DRAW_SETTINGS, theaterModeEnabled: true,
   });
   await page.keyboard.press("Escape");
   await expect(filters).toHaveCount(0);

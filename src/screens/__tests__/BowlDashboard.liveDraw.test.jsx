@@ -23,7 +23,6 @@ const mocks = vi.hoisted(() => {
     defaultDrawSettings: {
       prioritizeStreaming: false,
       useStreamingRank: true,
-      enablePreferredWebLaunch: false,
       selectedRatings: ["G", "PG", "PG-13", "R", "NC-17"],
       includeUnknownRatings: true,
       selectedGenres: null,
@@ -183,7 +182,6 @@ describe("BowlDashboard live draw", () => {
     mocks.state.defaultDrawSettings = {
       prioritizeStreaming: false,
       useStreamingRank: true,
-      enablePreferredWebLaunch: false,
       selectedRatings: ["G", "PG", "PG-13", "R", "NC-17"],
       includeUnknownRatings: true,
       selectedGenres: null,

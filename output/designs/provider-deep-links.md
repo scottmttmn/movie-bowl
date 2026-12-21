@@ -53,7 +53,7 @@ changing either:
 
 | Surface | Call site | Gated on |
 | --- | --- | --- |
-| Phone | `BowlDashboard.jsx:320`, rendered through `AddMovieModal` at `:1173` | `defaultDrawSettings.enablePreferredWebLaunch` |
+| Phone | `BowlDashboard.jsx:320`, rendered through `AddMovieModal` at `:1173` | nothing since December 2026 (once `enablePreferredWebLaunch`, off by default) |
 | TV | `TvTonightScreen.jsx:788`, rendered at `:556` as "Open [service]" | nothing — always shown |
 
 That is ladder step 3 in `tv-theater-mode.md`: the right app, the right query,
@@ -416,7 +416,8 @@ becoming a second live implementation — `resolvePreferredLaunchTarget` calls i
 for the fallback branch.
 
 Both surfaces then pass `providerLinks` into the same call. Neither changes who
-sees a button: the phone stays gated on `enablePreferredWebLaunch`, the TV stays
+sees a button: at the time the phone stayed gated on `enablePreferredWebLaunch`
+(retired in December 2026, so both surfaces always show it), the TV stayed
 ungated. This phase changes where the button points, and nothing else about it.
 
 ## The voice card
@@ -515,8 +516,10 @@ the tripwire rule there.
 - **Thirty-day staleness.** A title's URL on a service is stable while the title
   is on the service, and which services carry it is already tracked daily by the
   filter cache.
-- **The phone's opt-in gate is untouched.** `enablePreferredWebLaunch` keeps
-  deciding whether the phone shows a launch button at all.
+- **The phone's opt-in gate was untouched, then retired.** `enablePreferredWebLaunch`
+  decided whether the phone showed a launch button at all. It was off by
+  default, so most people never saw the button the television always had. In
+  December 2026 the switch went and the button stayed.
 
 ## Open questions
 

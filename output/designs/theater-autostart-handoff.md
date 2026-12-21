@@ -144,8 +144,8 @@ the exit already works during it.
 - **Television only:** never on a reveal restored by `readExternalReturn`.
   Coming back from the provider app must not throw the room straight back in.
 - **Desktop only:** only when the dashboard would render the "Open on Web" link
-  at all, which means `enablePreferredWebLaunch` is on — auto-start never
-  launches something the reveal would not have offered. And only while the tab
+  at all, which means one of the viewer's services carries the movie —
+  auto-start never launches something the reveal would not have offered. And only while the tab
   is visible: previews left playing in a background tab should not navigate it
   out from under someone working elsewhere.
 
@@ -166,7 +166,7 @@ Desktop:
 
 1. Signed in → the provider's title page.
 2. Signed out → the provider's sign-in page; browser Back returns to the bowl.
-3. Search link, no link, or the setting off → no auto-start; today's reveal.
+3. Search link or no link → no auto-start; today's reveal.
 
 ### What browser Back returns to
 
@@ -192,8 +192,10 @@ sentence of copy.
 
 This is reversible in one commit per surface. The television half is visible
 today only to the owner-only Play testers; the desktop half reaches every
-desktop user who has both theater mode and the preferred-app setting on, which
-is the reason it waits on the same checks rather than shipping first.
+desktop user who has theater mode on, which is the reason it waited on the same
+checks rather than shipping first. (Until December 2026 it also needed the
+`enablePreferredWebLaunch` switch, which was retired so that every drawn movie
+gets its Watch button.)
 
 ## Testing
 
@@ -201,8 +203,8 @@ is the reason it waits on the same checks rather than shipping first.
 - `TvTonightScreen`: completing the pre-roll launches once; Back during it does
   not; a restored reveal does not; a search-link candidate does not.
 - `BowlDashboard`: completing the pre-roll calls `location.assign` once on a
-  fine pointer; Escape and Exit do not; a coarse pointer does not; the setting
-  off does not; a hidden tab does not.
+  fine pointer; Escape and Exit do not; a coarse pointer does not; a movie on
+  none of your services does not; a hidden tab does not.
 - Playwright does not cover it. The smoke suite has no YouTube player fake, so
   it cannot run a pre-roll to its end; the desktop/phone split is held by the
   `BowlDashboard` tests above, which stub the primary pointer instead.

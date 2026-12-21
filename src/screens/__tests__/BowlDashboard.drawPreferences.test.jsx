@@ -507,7 +507,7 @@ describe("BowlDashboard draw preferences", () => {
   });
 
   it("remembers filter edits after leaving the bowl and persists reset without playback keys", async () => {
-    mocks.state.defaultDrawSettings = { ...DEFAULT_DRAW_SETTINGS, theaterModeEnabled: true, enablePreferredWebLaunch: true };
+    mocks.state.defaultDrawSettings = { ...DEFAULT_DRAW_SETTINGS, theaterModeEnabled: true, prerollCaptionsEnabled: true };
     const { unmount } = renderDashboard();
     await screen.findByText("Bowl 1");
     vi.useFakeTimers();
@@ -520,7 +520,7 @@ describe("BowlDashboard draw preferences", () => {
     expect(savedFilters.runtimeMaxMinutes).toBe(120);
     expect(savedFilters).not.toHaveProperty("theaterModeEnabled");
     expect(savedFilters).not.toHaveProperty("theaterTrailerCount");
-    expect(savedFilters).not.toHaveProperty("enablePreferredWebLaunch");
+    expect(savedFilters).not.toHaveProperty("prerollCaptionsEnabled");
     unmount();
     renderDashboard();
     fireEvent.click(screen.getByRole("button", { name: "Filters", exact: true }));
@@ -529,7 +529,7 @@ describe("BowlDashboard draw preferences", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     await settleAutosave();
     expect(mocks.state.saveDefaultDrawSettings.mock.calls.at(-1)[0]).toEqual({ ...savedFilters, runtimeMaxMinutes: 500 });
-    expect(mocks.state.defaultDrawSettings).toMatchObject({ theaterModeEnabled: true, enablePreferredWebLaunch: true });
+    expect(mocks.state.defaultDrawSettings).toMatchObject({ theaterModeEnabled: true, prerollCaptionsEnabled: true });
   });
 
   it("keeps failed edits usable and exposes retry even after closing the overlay", async () => {
@@ -929,10 +929,6 @@ describe("BowlDashboard draw preferences", () => {
       mocks.state.streamingServices = ["Netflix"];
       mocks.state.providerLinks = [{ service: "Netflix", type: "sub", webUrl: NETFLIX_TITLE_URL }];
       mocks.state.drawnProviders = ["Netflix"];
-      mocks.state.defaultDrawSettings = {
-        ...mocks.state.defaultDrawSettings,
-        enablePreferredWebLaunch: true,
-      };
       mocks.state.bowlData = {
         remaining: [
           { id: "m1", added_by: "u1", tmdb_id: 101, title: "Movie A" },
@@ -1026,10 +1022,7 @@ describe("BowlDashboard draw preferences", () => {
     });
 
     it("never launches what the reveal would not offer", async () => {
-      mocks.state.defaultDrawSettings = {
-        ...mocks.state.defaultDrawSettings,
-        enablePreferredWebLaunch: false,
-      };
+      mocks.state.streamingServices = ["Hulu"];
       await playToFeatureCard();
       await finishFeatureCard();
 

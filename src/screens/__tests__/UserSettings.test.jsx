@@ -13,7 +13,6 @@ const mocks = vi.hoisted(() => ({
     defaultDrawSettings: {
       prioritizeStreaming: false,
       useStreamingRank: true,
-      enablePreferredWebLaunch: false,
       theaterModeEnabled: false,
       prerollCaptionsEnabled: false,
       theaterTrailerCount: 3,
@@ -73,7 +72,6 @@ describe("UserSettings", () => {
     mocks.hook.defaultDrawSettings = {
       prioritizeStreaming: false,
       useStreamingRank: true,
-      enablePreferredWebLaunch: false,
       theaterModeEnabled: false,
       prerollCaptionsEnabled: false,
       theaterTrailerCount: 3,
@@ -365,7 +363,7 @@ describe("UserSettings", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("prompts for a service before the streaming toggles can be used", () => {
+  it("prompts for a service when none are picked", () => {
     mocks.hook.streamingServices = [];
 
     renderSettings();
@@ -373,8 +371,6 @@ describe("UserSettings", () => {
     expect(
       screen.getByText(/nothing picked yet\. choose services below/i)
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/enable preferred web launch/i)).toBeDisabled();
-    expect(screen.getByText(/pick at least one service to turn this on/i)).toBeInTheDocument();
   });
 
   it("scrolls to the streaming section when linked to by hash", () => {
@@ -399,33 +395,31 @@ describe("UserSettings", () => {
     expect(scrolled.map((element) => element.id)).toContain("playback");
   });
 
-  // Reset playback set three account values back to their defaults. Two of them
-  // are checkboxes on this page, and the third no longer exists here, so the
-  // button had nothing left to do that reading the page would not show.
+  // Reset playback set three account values back to their defaults. Two have
+  // since been retired and the third is a checkbox on this page, so the button
+  // had nothing left to do that reading the page would not show.
   it("no longer offers a reset for playback", () => {
     renderSettings();
 
     expect(screen.queryByRole("button", { name: "Reset playback" })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/enable theater mode/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/enable preferred web launch/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/show captions on previews/i)).toBeInTheDocument();
   });
 
   it("saves playback edits without sending any draw filter keys", async () => {
     vi.useFakeTimers();
     const { rerender } = renderSettings();
-    fireEvent.click(screen.getByLabelText(/enable preferred web launch/i));
+    fireEvent.click(screen.getByLabelText(/enable theater mode/i));
     expect(mocks.hook.setDefaultDrawSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ enablePreferredWebLaunch: true })
+      expect.objectContaining({ theaterModeEnabled: true })
     );
     mocks.hook.defaultDrawSettings = {
       ...mocks.hook.defaultDrawSettings,
-      enablePreferredWebLaunch: true,
       theaterModeEnabled: true,
     };
     rerender(<UserSettings />);
     await settleAutosave();
     expect(mocks.hook.saveDefaultDrawSettings).toHaveBeenCalledExactlyOnceWith({
-      enablePreferredWebLaunch: true,
       theaterModeEnabled: true,
       prerollCaptionsEnabled: false,
     });
@@ -471,7 +465,6 @@ describe("UserSettings", () => {
     rerender(<UserSettings />);
     await settleAutosave();
     expect(mocks.hook.saveDefaultDrawSettings).toHaveBeenCalledExactlyOnceWith({
-      enablePreferredWebLaunch: false,
       theaterModeEnabled: false,
       prerollCaptionsEnabled: true,
     });

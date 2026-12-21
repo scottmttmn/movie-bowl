@@ -1017,7 +1017,7 @@ export default function BowlDashboard() {
       [drawnMovie, drawnMovieProviders, userStreamingServices]
     );
     const preferredWebLaunchCandidate = useMemo(() => {
-      if (!drawnMovie || !defaultDrawSettings.enablePreferredWebLaunch) return null;
+      if (!drawnMovie) return null;
       if (drawnMovieMatchingProviders.length === 0) return null;
 
       return resolvePreferredLaunchTarget({
@@ -1029,7 +1029,6 @@ export default function BowlDashboard() {
     }, [
       drawnMovie,
       drawnMovieProviders,
-      defaultDrawSettings.enablePreferredWebLaunch,
       drawnMovieMatchingProviders,
       userStreamingServices,
       providerLinks,
@@ -2412,11 +2411,7 @@ return (
                 movie={drawnMovie}
                 isObscured={isTheaterPlaying}
                 userStreamingServices={userStreamingServices}
-                webLaunchCandidate={
-                  defaultDrawSettings.enablePreferredWebLaunch
-                    ? preferredWebLaunchCandidate
-                    : null
-                }
+                webLaunchCandidate={preferredWebLaunchCandidate}
                 rentCandidate={drawnMovieRentCandidate}
                 tonight={drawnMovie.isDrawForMyself ? null : { bowlName: displayBowlName }}
                 detailPrimaryActionNote={drawnMovie.isDrawForMyself ? describeDrawForMyself(drawnMovie) : undefined}
