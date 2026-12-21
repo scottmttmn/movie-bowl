@@ -48,9 +48,9 @@ function MonthTally({ movies }) {
  *
  * Your own page passes `onOpen`, and `showSource` to say which bowl each came
  * from. A row shows only a rating given, never empty thumbs to tap: the sheet
- * `onOpen` opens is where a movie is rated. A share link passes neither: its rows are read-only,
- * carry no bowl names, and show the owner's thumbs (`ratingFor`) and comments
- * only when they chose to share them.
+ * `onOpen` opens is where a movie is rated. A share link passes neither: its
+ * rows are read-only, carry no bowl names, and show the owner's thumbs
+ * (`ratingFor`) and comments only when they chose to share them.
  */
 export default function WatchHistoryDiary({
   groups,
