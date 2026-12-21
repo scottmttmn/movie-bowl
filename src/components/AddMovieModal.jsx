@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import MovieSearch from "./MovieSearch";
+import { formatShortDate } from "../utils/displayDate";
 import { getPosterUrl } from "../utils/getPosterUrl";
 import { getProviderLogoUrl } from "../utils/getProviderLogoUrl";
 import { matchUserServices, normalizeStreamingServices } from "../utils/streamingServices";
@@ -10,6 +11,7 @@ import AvailabilityAttribution from "./AvailabilityAttribution";
 import MoviePosterPin from "./MoviePosterPin";
 import ServiceLogo from "./ServiceLogo";
 import TrailerEmbed from "./TrailerEmbed";
+import TrashButton from "./TrashButton";
 import PersonalCommentSection from "./PersonalCommentSection";
 import MovieThumbs, { BowlThumbs } from "./MovieThumbs";
 import { getMovieAttributionLabel, isStarterPackMovie } from "../utils/drawBuckets";
@@ -147,14 +149,6 @@ function useChangedDeps(deps) {
   return changed;
 }
 
-function formatDisplayDate(value) {
-  if (!value) return null;
-
-  const dateOnly = String(value).match(/^\d{4}-\d{2}-\d{2}$/);
-  const date = dateOnly ? new Date(`${dateOnly[0]}T12:00:00`) : new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString();
-}
-
 export default function AddMovieModal({
   movie,
   inline = false,
@@ -175,7 +169,6 @@ export default function AddMovieModal({
   rentCandidate = null,
   onEditNote = null,
   onDeleteMovie = null,
-  deleteActionLabel = "Delete",
   deleteActionAriaLabel = null,
   noteHeading = null,
   noteCollapsed = false,
@@ -333,7 +326,7 @@ export default function AddMovieModal({
     movie.isCustomEntry || resolvedMovieId == null || Number(resolvedMovieId) <= 0
   );
   const watchedAt = movie.watched_on || movie.drawn_at || movie.drawnAt || null;
-  const watchedDateLabel = formatDisplayDate(watchedAt);
+  const watchedDateLabel = formatShortDate(watchedAt);
   const addedByLabel = getMovieAttributionLabel(movie);
   // "I have it" is never listed as somewhere to stream: the toggle below
   // stands for it.
@@ -551,7 +544,12 @@ export default function AddMovieModal({
               Stepping through a strip, the dots say where you are instead. */}
           {!inline && (tonight || stepper.enabled ? <span aria-hidden="true" /> : <p className="eyebrow">Movie details</p>)}
           {stepper.enabled && <SheetPositionDots index={position.index} count={position.count} />}
-          <button ref={backButton} type="button" onClick={onClose} className={inline ? "btn btn-ghost whitespace-nowrap px-0 text-sm" : "icon-btn shrink-0"} aria-label={inline ? inlineBackLabel : "Close"}>{inline ? `← ${inlineBackLabel}` : "✕"}</button>
+          <div className="flex shrink-0 items-center gap-1">
+            {onDeleteMovie && (
+              <TrashButton label={deleteActionAriaLabel || `Delete "${movie.title}" from this bowl`} onClick={() => onDeleteMovie(movie)} />
+            )}
+            <button ref={backButton} type="button" onClick={onClose} className={inline ? "btn btn-ghost whitespace-nowrap px-0 text-sm" : "icon-btn shrink-0"} aria-label={inline ? inlineBackLabel : "Close"}>{inline ? `← ${inlineBackLabel}` : "✕"}</button>
+          </div>
         </div>
 
         <SheetStepPeek movie={stepper.dragX < 0 ? neighbors?.next : neighbors?.prev} dragX={stepper.dragX} />
@@ -636,7 +634,7 @@ export default function AddMovieModal({
                     <span>Added by</span>{" "}<span className="text-slate-200">{addedByLabel}</span>
                   </p>
                 )}
-                {watchedDateLabel && <p className="mt-2 text-sm text-slate-400">Watched on: {watchedDateLabel}</p>}
+                {watchedDateLabel && <p className="mt-2 text-sm text-slate-400">Watched {watchedDateLabel}</p>}
                 {showWikipediaLink && !isCustomEntry && (
                   <div className="mt-3 flex flex-wrap items-start gap-2">
                     <WikipediaLink movie={movie} />
@@ -668,7 +666,7 @@ export default function AddMovieModal({
             {onTogglePin && (
               <div className="mt-3">
                 <p id="movie-pin-explanation" className="text-xs leading-relaxed text-slate-400">
-                  {pinDisabledReason || "One favorite per bowl. Up first when you're picked, if filters match."}
+                  {pinDisabledReason || "Your favorite here comes up first when you're picked."}
                 </p>
                 {pinError && <p className="mt-2 text-sm text-rose-300" role="alert">{pinError}</p>}
               </div>
@@ -860,30 +858,23 @@ export default function AddMovieModal({
               {resolvedNoteHeading} <span aria-hidden="true">▸</span>
             </button>
           ) : (displayedNote || isEditingNote) ? (
-            <section className="surface-card p-4" aria-labelledby="movie-note-title">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                {noteCollapsed ? (
-                  <h3 id="movie-note-title" className="text-xs font-medium text-slate-400">
-                    <button
-                      type="button"
-                      className="-m-1 rounded p-1 hover:text-slate-200"
-                      aria-expanded="true"
-                      onClick={() => setIsNoteOpen(false)}
-                    >
-                      {resolvedNoteHeading} <span aria-hidden="true">▾</span>
-                    </button>
-                  </h3>
-                ) : (
-                  <h3 id="movie-note-title" className="text-xs font-medium text-slate-400">{resolvedNoteHeading}</h3>
-                )}
-                {onEditNote && !isEditingNote && (
-                  <button type="button" className="btn btn-ghost -my-2 -mr-2 px-2 text-xs" aria-label="Edit Comment" onClick={() => {
-                    setNoteDraft(displayedNote || "");
-                    setNoteEditError("");
-                    setIsEditingNote(true);
-                  }}>Edit</button>
-                )}
-              </div>
+            <section className={isEditingNote ? "surface-card p-4" : undefined} aria-labelledby="movie-note-title">
+              {noteCollapsed ? (
+                <h3 id="movie-note-title" className="mb-2 text-xs font-medium text-slate-400">
+                  <button
+                    type="button"
+                    className="-m-1 rounded p-1 hover:text-slate-200"
+                    aria-expanded="true"
+                    onClick={() => setIsNoteOpen(false)}
+                  >
+                    {resolvedNoteHeading} <span aria-hidden="true">▾</span>
+                  </button>
+                </h3>
+              ) : (
+                // The slip says what it is by looking like one, as it does
+                // right after a draw; only the editor needs the words.
+                <h3 id="movie-note-title" className={isEditingNote ? "mb-2 text-xs font-medium text-slate-400" : "sr-only"}>{resolvedNoteHeading}</h3>
+              )}
               {isEditingNote ? (
                 <div>
                   <textarea
@@ -913,7 +904,27 @@ export default function AddMovieModal({
                     }}>Cancel</button>
                   </div>
                 </div>
-              ) : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">{displayedNote}</p>}
+              ) : (
+                <div className={`tonight-slip mx-1 px-5 py-4 ${onEditNote ? "pr-12" : ""}`}>
+                  <blockquote>{displayedNote}</blockquote>
+                  {onEditNote && (
+                    <button
+                      type="button"
+                      className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900"
+                      aria-label="Edit Comment"
+                      onClick={() => {
+                        setNoteDraft(displayedNote || "");
+                        setNoteEditError("");
+                        setIsEditingNote(true);
+                      }}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              )}
             </section>
           ) : onEditNote ? (
             <button type="button" className="btn btn-ghost -ml-3 px-3 text-sm" onClick={() => {
@@ -925,28 +936,16 @@ export default function AddMovieModal({
           {personalComment?.collapsed && personalCommentSection}
         </div>
 
-        {(detailPrimaryActionError || detailPrimaryActionNote || onDeleteMovie || (onDetailPrimaryAction && detailPrimaryActionLabel)) && (
+        {(detailPrimaryActionError || detailPrimaryActionNote || (onDetailPrimaryAction && detailPrimaryActionLabel)) && (
           <div className={`shrink-0 space-y-3 border-t border-slate-700/60 pt-4 ${inline ? "" : "px-5 pb-4 sm:px-7"}`}>
             {detailPrimaryActionFields}
             {detailPrimaryActionError && <div className="status-error text-sm" role="alert">{detailPrimaryActionError}</div>}
             {detailPrimaryActionNote && <p className="text-sm text-slate-400">{detailPrimaryActionNote}</p>}
-            {(onDeleteMovie || (onDetailPrimaryAction && detailPrimaryActionLabel)) && (
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-                {onDeleteMovie && (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteMovie(movie)}
-                    aria-label={deleteActionAriaLabel || `Delete "${movie.title}" from this bowl`}
-                    className="btn btn-danger w-full sm:mr-auto sm:w-auto"
-                  >
-                    {deleteActionLabel}
-                  </button>
-                )}
-                {onDetailPrimaryAction && detailPrimaryActionLabel && (
-                  <button type="button" onClick={async () => { await onDetailPrimaryAction(movie); }} className="btn btn-secondary w-full sm:w-auto" disabled={isDetailPrimaryActionLoading || isDetailPrimaryActionDisabled}>
-                    {isDetailPrimaryActionLoading ? "Adding..." : detailPrimaryActionLabel}
-                  </button>
-                )}
+            {onDetailPrimaryAction && detailPrimaryActionLabel && (
+              <div className="sm:text-right">
+                <button type="button" onClick={async () => { await onDetailPrimaryAction(movie); }} className="btn btn-secondary w-full sm:w-auto" disabled={isDetailPrimaryActionLoading || isDetailPrimaryActionDisabled}>
+                  {isDetailPrimaryActionLoading ? "Adding..." : detailPrimaryActionLabel}
+                </button>
               </div>
             )}
           </div>

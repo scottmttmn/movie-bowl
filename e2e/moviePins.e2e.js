@@ -25,7 +25,7 @@ test("movie details can move and remove a saved pin while cards show only poster
 
   await secondCard.getByRole("button", { name: "Details" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText(/One favorite per bowl/)).toBeVisible();
+  await expect(dialog.getByText(/Your favorite here comes up first/)).toBeVisible();
   await dialog.getByRole("button", { name: "Make this your favorite", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Remove from favorites", exact: true })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("button", { name: "Edit Comment", exact: true }).click();

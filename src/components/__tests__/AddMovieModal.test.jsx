@@ -243,7 +243,7 @@ describe("AddMovieModal", () => {
       <AddMovieModal movie={movie} onClose={vi.fn()} onTogglePin={onTogglePin} />
     );
 
-    expect(screen.getByText(/One favorite per bowl/i)).toBeInTheDocument();
+    expect(screen.getByText(/your favorite here comes up first/i)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Favorite" })).toContainElement(screen.getByRole("button", { name: "Make this your favorite" }));
     expect(screen.queryByText("Your pin")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Make this your favorite" }));
@@ -353,7 +353,8 @@ describe("AddMovieModal", () => {
 
     expect(screen.getByText("Why it’s in the bowl")).toBeInTheDocument();
     const comment = screen.getByText(/Recommended at dinner/);
-    expect(comment).toHaveClass("whitespace-pre-wrap");
+    expect(comment.closest(".tonight-slip")).not.toBeNull();
+    expect(comment.textContent).toBe("Recommended at dinner.\nSave it for movie night.");
 
     rerender(
       <AddMovieModal
@@ -434,7 +435,7 @@ describe("AddMovieModal", () => {
     expect(screen.getByLabelText("Comment (optional)")).toHaveValue("");
     fireEvent.change(screen.getByLabelText("Comment (optional)"), { target: { value: "For movie night" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Comment" }));
-    expect(await screen.findByText("For movie night", { selector: "p" })).toBeInTheDocument();
+    expect(await screen.findByText("For movie night", { selector: "blockquote" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Comment" }));
     fireEvent.change(screen.getByLabelText("Comment (optional)"), { target: { value: "   " } });
@@ -459,7 +460,7 @@ describe("AddMovieModal", () => {
 
     onEditNote.mockResolvedValue({ ok: true });
     fireEvent.click(screen.getByRole("button", { name: "Save Comment" }));
-    expect(await screen.findByText("Keep this draft", { selector: "p" })).toBeInTheDocument();
+    expect(await screen.findByText("Keep this draft", { selector: "blockquote" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

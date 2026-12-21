@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import PaperSlip from "./PaperSlip";
+import TrashButton from "./TrashButton";
 import { getMovieAttributionLabel } from "../utils/drawBuckets";
 import { describeSlipLink } from "../utils/slips";
 
@@ -38,7 +39,6 @@ export default function SlipSheet({
   deleteLabel = "Remove from bowl",
   primaryActionLabel = null,
   onPrimaryAction = null,
-  primaryActionNote = null,
 }) {
   const closeButton = useRef(null);
   const [isWorking, setIsWorking] = useState(false);
@@ -75,7 +75,8 @@ export default function SlipSheet({
         aria-modal="true"
         aria-labelledby="slip-sheet-title"
       >
-        <div className="flex shrink-0 items-center justify-end gap-4 px-5 py-3 sm:px-7 sm:py-4">
+        <div className="flex shrink-0 items-center justify-end gap-1 px-5 py-3 sm:px-7 sm:py-4">
+          {onDelete && <TrashButton label={deleteLabel} disabled={isWorking} onClick={() => run(onDelete)} />}
           <button ref={closeButton} type="button" className="icon-btn shrink-0" aria-label="Close" onClick={onClose}>✕</button>
         </div>
         <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-5 pb-7 sm:px-7">
@@ -107,12 +108,6 @@ export default function SlipSheet({
             {primaryActionLabel && onPrimaryAction && (
               <button type="button" className="btn btn-secondary w-full" disabled={isWorking} onClick={() => run(onPrimaryAction)}>
                 {primaryActionLabel}
-              </button>
-            )}
-            {primaryActionNote && <p className="text-sm text-slate-400">{primaryActionNote}</p>}
-            {onDelete && (
-              <button type="button" className="btn btn-ghost w-full text-sm text-rose-300" disabled={isWorking} onClick={() => run(onDelete)}>
-                {deleteLabel}
               </button>
             )}
             {actionError && <p className="text-sm text-rose-300" role="alert">{actionError}</p>}

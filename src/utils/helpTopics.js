@@ -28,7 +28,7 @@ export const HELP_TOPICS = [
   {
     id: "remove_own_movie",
     ask: "Delete or remove a movie I added from the bowl; take back a slip I put in.",
-    answer: "Just added it? Tap its check in the add sheet. Later, open it under My Movies and delete it.",
+    answer: "Just added it? Tap its check in the add sheet. Later, open it under My Movies and tap the trash can.",
     to: "/bowl/:bowlId",
     target: "my-movies",
     label: "My Movies",
@@ -76,7 +76,7 @@ export const HELP_TOPICS = [
   {
     id: "remove_watched",
     ask: "Delete or hide a movie from the bowl's watched list or history, after the two hours have passed.",
-    answer: "The bowl's owner can open it under Watched and remove it. Everyone keeps their own history.",
+    answer: "The bowl's owner can open it under Watched and tap the trash can. Everyone keeps their own history.",
     to: "/bowl/:bowlId",
     target: "watched",
     label: "Watched",

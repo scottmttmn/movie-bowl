@@ -1172,9 +1172,7 @@ describe("BowlDashboard guards", () => {
     fireEvent.click(screen.getByRole("button", { name: /movie a/i }));
 
     // The database refuses a late return, so the button must not promise one.
-    await waitFor(() => expect(
-      screen.getByText(/available for two hours after the draw/i)
-    ).toBeInTheDocument());
+    expect(await screen.findByRole("dialog", { name: "Movie A" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /move to bowl/i })).not.toBeInTheDocument();
   });
 
