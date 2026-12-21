@@ -21,7 +21,6 @@ const mocks = vi.hoisted(() => {
     defaultDrawSettings: {
       prioritizeStreaming: false,
       useStreamingRank: true,
-      enablePreferredWebLaunch: false,
       selectedRatings: ["G", "PG", "PG-13", "R", "NC-17"],
       includeUnknownRatings: true,
       selectedGenres: null,
@@ -167,7 +166,6 @@ describe("BowlDashboard draw flow", () => {
     mocks.state.defaultDrawSettings = {
       prioritizeStreaming: false,
       useStreamingRank: true,
-      enablePreferredWebLaunch: false,
       selectedRatings: ["G", "PG", "PG-13", "R", "NC-17"],
       includeUnknownRatings: true,
       selectedGenres: null,
@@ -468,9 +466,8 @@ describe("BowlDashboard draw flow", () => {
     expect(mocks.saveStreamingServices).not.toHaveBeenCalled();
   });
 
-  it("shows a secure provider link in the drawn modal", async () => {
+  it("offers the matching service on a drawn movie without a setting to turn on", async () => {
     mocks.state.streamingServices = ["Netflix", "Hulu"];
-    mocks.state.defaultDrawSettings.enablePreferredWebLaunch = true;
     mocks.state.handleDraw.mockResolvedValue({
       id: "m1",
       tmdb_id: 101,
@@ -507,7 +504,6 @@ describe("BowlDashboard draw flow", () => {
     let finishLookup;
     mocks.fetchProviderLinks.mockReturnValue(new Promise((resolve) => { finishLookup = resolve; }));
     mocks.state.streamingServices = ["Netflix", "Hulu"];
-    mocks.state.defaultDrawSettings.enablePreferredWebLaunch = true;
     mocks.state.handleDraw.mockResolvedValue({ id: "m1", tmdb_id: 101, title: "Arrival" });
     fetchStreamingProviders.mockResolvedValue({ providers: ["Netflix", "Hulu"] });
     renderDashboard();
@@ -534,7 +530,6 @@ describe("BowlDashboard draw flow", () => {
       ],
     });
     mocks.state.streamingServices = ["Netflix"];
-    mocks.state.defaultDrawSettings.enablePreferredWebLaunch = true;
     mocks.state.defaultDrawSettings.rentFrom = "Google Play";
     mocks.state.handleDraw.mockResolvedValue({ id: "m1", tmdb_id: 101, title: "Arrival" });
     fetchStreamingProviders.mockResolvedValue({ providers: ["Max"] });
@@ -573,7 +568,6 @@ describe("BowlDashboard draw flow", () => {
   it("does not infer a blocked popup from an unavailable window handle", async () => {
     const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
     mocks.state.streamingServices = ["Netflix"];
-    mocks.state.defaultDrawSettings.enablePreferredWebLaunch = true;
     mocks.state.handleDraw.mockResolvedValue({
       id: "m1",
       tmdb_id: 101,

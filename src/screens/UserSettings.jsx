@@ -38,14 +38,13 @@ function SettingToggle({
   note,
   checked,
   onChange,
-  disabled = false,
 }) {
   return (
     <div className="flex items-start justify-between gap-4" data-help-row>
       <div className="min-w-0">
         <label
           htmlFor={id}
-          className={`text-base font-semibold ${disabled ? "text-slate-400" : "cursor-pointer text-slate-100"}`}
+          className="cursor-pointer text-base font-semibold text-slate-100"
         >
           {label}
         </label>
@@ -61,9 +60,8 @@ function SettingToggle({
           className="peer sr-only"
           checked={checked}
           onChange={onChange}
-          disabled={disabled}
         />
-        <span className="h-6 w-11 rounded-full bg-slate-700 transition peer-checked:bg-rose-600 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-400/70 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-slate-950 peer-disabled:bg-slate-800" />
+        <span className="h-6 w-11 rounded-full bg-slate-700 transition peer-checked:bg-rose-600 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-400/70 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-slate-950" />
         <span className="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-slate-900 shadow transition peer-checked:translate-x-5" />
       </label>
     </div>
@@ -163,7 +161,6 @@ export default function UserSettings() {
       displayName,
       streamingServices,
       defaultDrawSettings: {
-        enablePreferredWebLaunch: defaultDrawSettings.enablePreferredWebLaunch,
         theaterModeEnabled: defaultDrawSettings.theaterModeEnabled,
         prerollCaptionsEnabled: defaultDrawSettings.prerollCaptionsEnabled,
         rentFrom: defaultDrawSettings.rentFrom,
@@ -507,51 +504,30 @@ export default function UserSettings() {
               )}
             </ServicePicker>
 
-            <div className="mt-6 space-y-4 border-t border-slate-800 pt-5">
-              <h3 className="eyebrow">Playback handoff</h3>
-              <div className="border-t border-slate-800 pt-4">
-                <SettingToggle
-                  id="enable-preferred-web-launch"
-                  name="enable_preferred_web_launch"
-                  ariaLabel="Enable preferred web launch"
-                  label="Open the service's website for a drawn movie"
-                  description="Show a web launch button when a ranked service match supports direct search links."
-                  note={hasServices ? "" : "Pick at least one service to turn this on."}
-                  checked={defaultDrawSettings.enablePreferredWebLaunch}
-                  disabled={!hasServices}
-                  onChange={(event) =>
-                    setDefaultDrawSettings({
-                      ...defaultDrawSettings,
-                      enablePreferredWebLaunch: event.target.checked,
-                    })
-                  }
-                />
-              </div>
-              <div className="border-t border-slate-800 pt-4">
-                <label htmlFor="rent-from" className="text-base font-semibold text-slate-100">Rent from</label>
-                <p id="rent-from-help" className="mt-0.5 text-sm text-slate-400">
-                  When a drawn movie isn&apos;t on any of your services, offer a button to rent it here.
-                </p>
-                <select
-                  id="rent-from"
-                  name="rent_from"
-                  className="input-field mt-3 sm:max-w-xs"
-                  aria-describedby="rent-from-help"
-                  value={defaultDrawSettings.rentFrom}
-                  onChange={(event) =>
-                    setDefaultDrawSettings({
-                      ...defaultDrawSettings,
-                      rentFrom: event.target.value,
-                    })
-                  }
-                >
-                  <option value={RENT_FROM_ANY}>Any store</option>
-                  {RENTAL_STORES.map((store) => (
-                    <option key={store} value={store}>{store}</option>
-                  ))}
-                  <option value={RENT_FROM_OFF}>Don&apos;t offer rentals</option>
-                </select>
-              </div>
+            <div className="mt-6 border-t border-slate-800 pt-5">
+              <label htmlFor="rent-from" className="text-base font-semibold text-slate-100">Rent from</label>
+              <p id="rent-from-help" className="mt-0.5 text-sm text-slate-400">
+                When a drawn movie isn&apos;t on any of your services, offer a button to rent it here.
+              </p>
+              <select
+                id="rent-from"
+                name="rent_from"
+                className="input-field mt-3 sm:max-w-xs"
+                aria-describedby="rent-from-help"
+                value={defaultDrawSettings.rentFrom}
+                onChange={(event) =>
+                  setDefaultDrawSettings({
+                    ...defaultDrawSettings,
+                    rentFrom: event.target.value,
+                  })
+                }
+              >
+                <option value={RENT_FROM_ANY}>Any store</option>
+                {RENTAL_STORES.map((store) => (
+                  <option key={store} value={store}>{store}</option>
+                ))}
+                <option value={RENT_FROM_OFF}>Don&apos;t offer rentals</option>
+              </select>
             </div>
           </section>
 

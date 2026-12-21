@@ -32,7 +32,7 @@ Draw filters now live only in the dashboard overlay and autosave; see
 
 | Section | Question it answers |
 | --- | --- |
-| Streaming services | What can I play, in what order, and should a drawn movie offer a web launch? |
+| Streaming services | What can I play, in what order, and where do I rent the rest? |
 | Previews & playback | What plays before a drawn movie, on the television and in the web app? |
 
 - **Hero summary tiles** read back each section's current state ("3 services •
@@ -52,8 +52,9 @@ Draw filters now live only in the dashboard overlay and autosave; see
   now a single rose line rendered from that.
 - **Checkbox rows became chips** — same `<input type="checkbox">` underneath,
   visually hidden, so the semantics and the label association survive.
-- **Playback handoff stays with services.** The preferred website toggle is
-  disabled with an explanation until a service is picked. Prioritizing services
+- **Rent from stays with services.** The website toggle that sat beside it was
+  retired in December 2026; a drawn movie always offers its Watch button.
+  Prioritizing services
   and following their ranking during a draw are edited in the bowl's Filters
   overlay alongside ratings, genres, and runtime.
 - **`SettingToggle`** remains local to the screen. The removed filter editor's

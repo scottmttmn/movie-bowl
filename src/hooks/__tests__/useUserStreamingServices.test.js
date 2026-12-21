@@ -325,7 +325,7 @@ describe("useUserStreamingServices", () => {
     // below is the fixture without it.
     mocks.state.profileDefaultDrawSettings = {
       ...DEFAULT_DRAW_SETTINGS, theaterModeEnabled: true, theaterTrailerCount: 2,
-      enablePreferredWebLaunch: true, selectedGenres: ["Comedy"], runtimeMaxMinutes: 180,
+      prerollCaptionsEnabled: true, selectedGenres: ["Comedy"], runtimeMaxMinutes: 180,
     };
     const { theaterTrailerCount: _retired, ...withoutRetiredCount } = mocks.state.profileDefaultDrawSettings;
     const { result } = renderHook(() => useUserStreamingServices());
@@ -415,9 +415,9 @@ describe("useUserStreamingServices", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     let pendingSave;
     act(() => { pendingSave = result.current.saveDefaultDrawSettings({ theaterModeEnabled: true }); });
-    act(() => result.current.setDefaultDrawSettings({ ...result.current.defaultDrawSettings, theaterModeEnabled: true, enablePreferredWebLaunch: true }));
+    act(() => result.current.setDefaultDrawSettings({ ...result.current.defaultDrawSettings, theaterModeEnabled: true, prerollCaptionsEnabled: true }));
     await act(async () => { finishSave(); await pendingSave; });
-    expect(result.current.defaultDrawSettings.enablePreferredWebLaunch).toBe(true);
+    expect(result.current.defaultDrawSettings.prerollCaptionsEnabled).toBe(true);
   });
 
   it("refuses to overwrite preferences after a failed load and can retry the load", async () => {

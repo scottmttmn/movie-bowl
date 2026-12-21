@@ -4,7 +4,7 @@ Status: **implemented.**
 
 The bowl dashboard's Filters overlay is the only editor for draw filters. It
 loads the saved values and autosaves changes to `profiles.default_draw_settings`.
-Settings keeps service selection and ranking, preferred web launch, and TV
+Settings keeps service selection and ranking, the rental store, and TV
 playback. There is no separate Draw filter defaults section.
 
 ## Experience
@@ -20,7 +20,7 @@ playback. There is no separate Draw filter defaults section.
   Done; a failure leaves the filters usable for this draw and offers Retry,
   including after the overlay closes.
 - Reset restores the shipped filter values and saves them. It does not reset
-  preferred web launch, theater mode, or trailer count.
+  theater mode, captions, or trailer count.
 - One filter set follows each user across bowls and is read by the TV on load.
   These are not per-bowl or shared group settings, and already-open TV screens
   do not receive live updates.
@@ -31,7 +31,8 @@ playback. There is no separate Draw filter defaults section.
 | --- | --- |
 | `prioritizeStreaming`, `useStreamingRank` | Dashboard Filters |
 | Rating, genre, and runtime selections, including unknown-value toggles | Dashboard Filters |
-| `enablePreferredWebLaunch` | Settings → Streaming services |
+| `rentFrom` | Settings → Streaming services |
+| `enablePreferredWebLaunch` | Retired in December 2026: a drawn movie always offers its Watch button, and the next profile save drops the stale key |
 | `theaterModeEnabled` | Settings → Previews & playback (the televisions' default; every device arms itself from its own theater mode ticket) |
 | `theaterTrailerCount` | Retired from the account entirely on September 19, 2026. The theater mode ticket's stub owns it, per device, and the next profile save drops the stale key |
 
