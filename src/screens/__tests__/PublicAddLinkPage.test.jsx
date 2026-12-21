@@ -74,10 +74,10 @@ describe("PublicAddLinkPage", () => {
     render(<PublicAddLinkPage />);
 
     await waitFor(() => {
-      expect(screen.getByText(/add movies to weekend bowl/i)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Weekend Bowl" })).toBeInTheDocument();
     });
 
-    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "2 movies left to add" })).toBeInTheDocument();
     expect(screen.getByDisplayValue("Dad")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /add via search/i })).toBeInTheDocument();
   });
@@ -89,7 +89,7 @@ describe("PublicAddLinkPage", () => {
       expect(screen.getByRole("button", { name: /add via search/i })).toBeInTheDocument();
     });
 
-    fireEvent.change(screen.getByLabelText(/added by/i), {
+    fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "Uncle Mike" },
     });
     mocks.consumeResult = {
@@ -104,6 +104,16 @@ describe("PublicAddLinkPage", () => {
     });
 
     expect(screen.getByDisplayValue("Uncle Mike")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "1 movie left to add" })).toBeInTheDocument();
+  });
+
+  it("draws at most eight slips and counts the rest", async () => {
+    mocks.metadata = { ...mocks.metadata, remainingAdds: 12 };
+    render(<PublicAddLinkPage />);
+
+    const slips = await screen.findByRole("img", { name: "12 movies left to add" });
+    expect(slips).toHaveTextContent("+4");
+    expect(slips.children).toHaveLength(9);
   });
 
   it("keeps the guest's search and marks what they added", async () => {
@@ -144,7 +154,7 @@ describe("PublicAddLinkPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /add via search/i }));
 
     expect(await screen.findByText("This movie is already in the bowl.")).toBeInTheDocument();
-    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "2 movies left to add" })).toBeInTheDocument();
     expect(screen.queryByText(/movie added as/i)).not.toBeInTheDocument();
   });
 });

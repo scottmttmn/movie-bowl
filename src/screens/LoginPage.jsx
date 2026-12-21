@@ -81,13 +81,13 @@ export default function LoginPage() {
       const { error } = await signIn(email, redirectTo);
 
       if (error) {
-        setErrorMessage(error.message || "Failed to send magic link.");
+        setErrorMessage(error.message || "Could not send the sign-in email.");
         return;
       }
 
       setSent(true);
     } catch (err) {
-      setErrorMessage("Unexpected error sending magic link.");
+      setErrorMessage("Could not send the sign-in email. Please try again.");
       console.error("[LoginPage] signIn failed", err);
     } finally {
       setIsSubmitting(false);
@@ -97,11 +97,11 @@ export default function LoginPage() {
   return (
     <div className="page-container flex min-h-screen items-center py-10">
       <div className="page-hero mx-auto w-full max-w-md text-center">
-        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center">
-          <img src={bowlImage} alt="" aria-hidden="true" className="h-16 w-16 object-contain" />
-        </div>
+        <img src={bowlImage} alt="" aria-hidden="true" className="mx-auto mb-3 h-32 w-32 object-contain" />
         <p className="eyebrow text-rose-300">Movie Bowl</p>
-        <h1 className="mb-5 mt-2 text-3xl font-semibold tracking-tight text-slate-50">Login</h1>
+        <h1 className="mb-5 mt-2 text-3xl font-semibold leading-tight tracking-tight text-slate-50">
+          Stop searching. <br />Start watching.
+        </h1>
 
         {location.state?.accountDeleted && (
           <p className="status-success mb-4 text-left" role="status">
@@ -148,6 +148,8 @@ export default function LoginPage() {
               name="email"
               type="email"
               required
+              aria-label="Email"
+              autoComplete="email"
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -158,7 +160,7 @@ export default function LoginPage() {
               disabled={isSubmitting}
               className="btn btn-primary disabled:opacity-50"
             >
-              {isSubmitting ? "Sending..." : installedApp ? "Email me a code" : "Send Magic Link"}
+              {isSubmitting ? "Sending..." : installedApp ? "Email me a code" : "Email me a sign-in link"}
             </button>
             {errorMessage && (
               <p className="status-error">{errorMessage}</p>
@@ -168,7 +170,7 @@ export default function LoginPage() {
 
         <div className="mt-6 border-t border-slate-800 pt-4">
           <Link to="/about" className="btn btn-ghost w-full text-sm">
-            Learn about Movie Bowl
+            How it works
             <span aria-hidden="true">→</span>
           </Link>
         </div>

@@ -1,7 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
+import bowlImage from "../assets/movie-bowl.webp";
 import MovieSearch from "../components/MovieSearch";
 import { consumeAddLink, getAddLinkMetadata } from "../lib/addLinks";
+
+const MAX_SLIPS_SHOWN = 8;
+const SLIP_TILTS = [-4, 3, -2, 5];
+
+// One blank paper slip for each movie the guest can still add.
+function SlipsLeft({ count }) {
+  const extra = count - MAX_SLIPS_SHOWN;
+  return (
+    <div className="mt-4 flex items-center gap-2" role="img" aria-label={`${count} ${count === 1 ? "movie" : "movies"} left to add`}>
+      {Array.from({ length: Math.min(count, MAX_SLIPS_SHOWN) }, (_, index) => (
+        <span
+          key={index}
+          className="h-5 w-8 rounded-[3px] bg-[#fbf8f1] shadow-md shadow-black/50"
+          style={{ transform: `rotate(${SLIP_TILTS[index % SLIP_TILTS.length]}deg)` }}
+        />
+      ))}
+      {extra > 0 && <span className="ml-1 text-sm font-semibold text-slate-300">+{extra}</span>}
+    </div>
+  );
+}
 
 export default function PublicAddLinkPage() {
   const { token } = useParams();
@@ -99,44 +120,43 @@ export default function PublicAddLinkPage() {
   return (
     <div className="page-container py-8 sm:py-12">
       <main className="page-hero mx-auto max-w-4xl">
-        <p className="eyebrow text-rose-300">Guest add link</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Add movies to {metadata.bowlName}</h1>
-        <p className="mt-3 max-w-2xl text-base leading-7 text-slate-300">
-          Use this link to add movies directly to the bowl. You do not need to sign in.
-        </p>
-
-        <div className="mt-6 inline-flex min-w-44 flex-col rounded-2xl border border-slate-700 bg-slate-950/60 p-4">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-400">Adds remaining</p>
-          <p className="mt-2 text-3xl font-semibold text-slate-100">{metadata.remainingAdds}</p>
+        <div className="flex flex-col items-center text-center">
+          <img src={bowlImage} alt="" className="h-28 w-28 object-contain" />
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">{metadata.bowlName}</h1>
+          {isLinkActive && (
+            <>
+              <p className="mt-1.5 text-slate-300">What should we watch?</p>
+              <SlipsLeft count={metadata.remainingAdds} />
+            </>
+          )}
         </div>
 
         {actionMessage && <div className="status-success mt-4">{actionMessage}</div>}
         {errorMessage && <div className="status-error mt-4">{errorMessage}</div>}
 
         {!isLinkActive ? (
-          <div className="mt-6 rounded-2xl border border-slate-700 bg-slate-950/60 p-5 text-sm text-slate-300">
-            {statusText || "This add link is unavailable."}
-          </div>
+          // The last add's own message already says the link is used up.
+          !actionMessage && (
+            <p className="mt-6 rounded-2xl border border-slate-700 bg-slate-950/60 p-5 text-center text-sm text-slate-300">
+              {statusText || "This add link is unavailable."}
+            </p>
+          )
         ) : (
           <div className="mt-6">
-            <div className="mb-4 rounded-2xl border border-slate-700 bg-slate-950/60 p-4">
-              <label htmlFor="public-add-link-contributor-name" className="mb-1 block text-sm font-medium text-slate-200">
-                Added by
-              </label>
+            <MovieSearch onAddMovie={handleAddMovie} userStreamingServices={[]} keepResultsAfterAdd justAddedIds={addedIds} />
+            <div className="mt-5 flex items-center gap-3 border-t border-slate-800 pt-5">
+              <label htmlFor="public-add-link-contributor-name" className="text-sm text-slate-400">From</label>
               <input
                 id="public-add-link-contributor-name"
                 name="public_add_link_contributor_name"
                 type="text"
+                autoComplete="name"
                 value={contributorName}
                 onChange={(event) => setContributorName(event.target.value)}
-                placeholder="Link Guest"
-                className="input-field"
+                placeholder="Your name"
+                className="input-field max-w-xs"
               />
-              <p className="mt-2 text-sm text-slate-400">
-                You can keep the suggested name, change it, or leave it blank.
-              </p>
             </div>
-            <MovieSearch onAddMovie={handleAddMovie} userStreamingServices={[]} keepResultsAfterAdd justAddedIds={addedIds} />
           </div>
         )}
       </main>

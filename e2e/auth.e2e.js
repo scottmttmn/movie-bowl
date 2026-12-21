@@ -7,10 +7,10 @@ test("a signed-out protected route redirects to login and can request a magic li
   await page.goto("/watch-list");
 
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole("heading", { name: "Login" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Stop searching. Start watching." })).toBeVisible();
 
   await page.getByPlaceholder("Email").fill("smoke@example.com");
-  await page.getByRole("button", { name: "Send Magic Link" }).click();
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
 
   await expect(page.getByText("Check your email. Tap the link, or enter the code.")).toBeVisible();
   await expect
@@ -32,7 +32,7 @@ test("the code from the sign-in email signs in where it was asked for", async ({
   await expect(page).toHaveURL(/\/login$/);
 
   await page.getByPlaceholder("Email").fill("smoke@example.com");
-  await page.getByRole("button", { name: "Send Magic Link" }).click();
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await page.getByPlaceholder("Code").fill("123456");
   await page.getByRole("button", { name: "Sign in" }).click();
 
