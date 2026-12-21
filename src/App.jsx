@@ -83,6 +83,7 @@ const TvApp = lazyScreen(() => import("./tv/TvApp"));
 const TvAuthGate = lazyScreen(() => import("./tv/TvAuthGate"));
 const TvActivationPage = lazyScreen(() => import("./screens/TvActivationPage"));
 const AssistantConsentPage = lazyScreen(() => import("./screens/AssistantConsentPage"));
+const NotFoundPage = lazyScreen(() => import("./screens/NotFoundPage"));
 
 function AppShell({ children }) {
   const { session, signOut } = useAuth();
@@ -392,7 +393,7 @@ function App() {
                   <BowlSettings />
                 </RequireAuth>
               } />
-
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </AppErrorBoundary>

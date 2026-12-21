@@ -1706,8 +1706,11 @@ export default function BowlDashboard() {
 return (
     <BowlKindProvider value={bowlKind} emoji={bowlEmoji}>
     <div className="bowl-dashboard page-container overflow-hidden pb-12 pt-5 sm:pt-7">
-        <header className="mb-5 flex min-w-0 items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
+        <header className="mb-5 flex min-w-0 items-center gap-1">
+                {/* As wide as the two buttons, so the name sits over the bowl;
+                    a name too long for that takes this space before it is cut. */}
+                <span aria-hidden="true" className="min-w-0 flex-[1_1000000_88px]" />
+                <div className="min-w-0 flex-initial">
                   <h1 className="min-w-0">
                     <button
                       type="button"
@@ -1739,7 +1742,7 @@ return (
                   </h1>
                   {isCurrentBowlHome && <p className="sr-only">Home bowl</p>}
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex flex-[1_0_88px] items-center justify-end gap-2">
                   {(!isSlipBowl || tagChoices.length > 1 || isFilterEngaged) && <button
                     id="bowl-filters"
                     type="button"

@@ -254,10 +254,10 @@ this repository's logs are public.
 `/` (HomeRedirect), `/quick-add`, `/bowls`, `/bowl/:bowlId`,
 `/bowl/:bowlId/settings`, `/settings`, `/watch-list`, `/invites`,
 `/about`, `/login`, `/accept-invite/:token`, `/add-to-bowl/:token`, `/w/:token`, `/mix/:token`,
-`/oauth/consent`, `/tv/*`.
+`/oauth/consent`, `/tv/*`, and a catch-all that shows `NotFoundPage`.
 `/solo-draw` only redirects to `/`: solo draw lives in the who's-here sheet now.
 
-Everything except `/login`, `/about`, `/accept-invite/:token`,
+Everything except the catch-all, `/login`, `/about`, `/accept-invite/:token`,
 `/add-to-bowl/:token` and `/w/:token` is wrapped in `RequireAuth`. `/tv/*`,
 `/add-to-bowl/*` and `/w/*` deliberately render without the top nav. Screens are
 `React.lazy` imports — add new ones the same way.
