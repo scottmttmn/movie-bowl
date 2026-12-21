@@ -2387,13 +2387,6 @@ return (
                     ? "Move to Bowl"
                     : null
                 }
-                primaryActionNote={
-                  selectedDetailContext !== "watched"
-                    ? null
-                    : canReturnDrawToBowl(selectedDetailMovie)
-                      ? null
-                      : "Moving a pick back is available for two hours after the draw. Add it again to draw it another time."
-                }
                 onPrimaryAction={
                   selectedDetailContext === "watched" && canReturnDrawToBowl(selectedDetailMovie)
                     ? async (slip) => {
@@ -2445,7 +2438,6 @@ return (
                         }
                       : null
                 }
-                deleteActionLabel={selectedDetailContext === "watched" ? (isSlipBowl ? `Remove from ${kindWords.drawn}` : "Remove from watched") : undefined}
                 deleteActionAriaLabel={
                   selectedDetailContext === "watched"
                     ? `Remove "${selectedDetailMovie.title}" from this bowl's ${isSlipBowl ? `${kindWords.drawn} list` : "watched history"}`
@@ -2478,11 +2470,6 @@ return (
                 }
                 isDetailPrimaryActionLoading={
                   selectedDetailContext === "pack" && claimingPackMovieIds.has(selectedDetailMovie.id)
-                }
-                detailPrimaryActionNote={
-                  selectedDetailContext === "watched" && !canReturnDrawToBowl(selectedDetailMovie)
-                    ? "Moving a pick back is available for two hours after the draw. Add the movie again to watch it another night."
-                    : null
                 }
                 onDetailPrimaryAction={
                   selectedDetailContext === "watched" && canReturnDrawToBowl(selectedDetailMovie)

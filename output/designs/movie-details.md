@@ -30,3 +30,14 @@ comments, returning watched movies, and provider-link permissions are unchanged.
 Validation includes shared component and screen tests, desktop/mobile browser
 smoke tests for persisted pins and comments, and visual checks for normal,
 long-title, long-comment, missing-poster, disabled-pin, and watched states.
+
+## December 2026: the movie leads
+
+- Delete and Remove from watched left the footer for a quiet trash can beside
+  the ✕ (`TrashButton`, on `SlipSheet` too). It opens the same confirmation.
+- The reason sits on a paper slip, as it does right after a draw, with a pencil
+  to edit it. Its heading is spoken, and shown only while editing or where it
+  folds away (Watch History).
+- Dates read "Dec 19", with the year only when it isn't this one
+  (`utils/displayDate.js`).
+- Past the two-hour return, Move to Bowl is simply gone, with no note about it.

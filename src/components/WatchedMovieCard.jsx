@@ -1,16 +1,13 @@
 import PaperSlip from "./PaperSlip";
 import { RatingMark } from "./MovieThumbs";
 import { useBowlKind } from "../context/BowlKindContext";
+import { formatShortDate } from "../utils/displayDate";
 import { isSlipKind } from "../utils/slips";
 import { getMovieAttributionAccent, getMovieAttributionLabel } from "../utils/drawBuckets";
 
 export default function WatchedMovieCard({ movie, onClick, myRating = null, verdict = null }) {
   const drawnDate = movie.drawn_at || movie.drawnAt;
-  const dateOnly = String(drawnDate || "").match(/^\d{4}-\d{2}-\d{2}$/);
-  const displayDate = dateOnly ? new Date(`${dateOnly[0]}T12:00:00`) : new Date(drawnDate);
-  const drawnDateLabel = drawnDate && !Number.isNaN(displayDate.getTime())
-    ? displayDate.toLocaleDateString()
-    : null;
+  const drawnDateLabel = formatShortDate(drawnDate);
   const isSlip = isSlipKind(useBowlKind());
   const isCustomEntry = !isSlip && Boolean(
     movie.isCustomEntry || movie.tmdb_id == null || Number(movie.tmdb_id) <= 0

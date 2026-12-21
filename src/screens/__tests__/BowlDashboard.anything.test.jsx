@@ -286,7 +286,7 @@ describe("BowlDashboard in an anything bowl", () => {
     await waitFor(() => expect(mocks.state.handleReaddMovie).toHaveBeenCalled());
   });
 
-  it("explains the two hours have passed once a pick can no longer go back", async () => {
+  it("withholds the move once a pick can no longer go back", async () => {
     const drawnAt = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
     mocks.state.bowlData = {
       remaining: [slips()[1]],
@@ -298,9 +298,7 @@ describe("BowlDashboard in an anything bowl", () => {
     openDrawn();
     fireEvent.click(await screen.findByRole("button", { name: /Pottery class/ }));
 
-    expect(
-      await screen.findByText("Moving a pick back is available for two hours after the draw. Add it again to draw it another time.")
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Pottery class" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Move to Bowl" })).not.toBeInTheDocument();
   });
 });
