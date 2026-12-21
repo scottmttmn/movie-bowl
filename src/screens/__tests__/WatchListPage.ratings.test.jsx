@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Thumbs on the Watch History cards: one tap rates, a failed save puts the
-// thumbs back, and a failed read leaves them out rather than show a rated
-// movie as unrated.
+// Thumbs on Watch History: a row shows only a rating given, the movie's sheet
+// is where one is given, a failed save puts the rating back, and a failed read
+// leaves the thumbs out rather than show a rated movie as unrated.
 const mocks = vi.hoisted(() => {
   const state = {
     watchedRows: [],
@@ -48,7 +48,7 @@ const mocks = vi.hoisted(() => {
         if (name === "set_my_movie_rating") {
           if (state.rateError) return { data: null, error: state.rateError };
           if (state.rateFailsFor === params.p_watch_event_id) {
-            await new Promise((resolve) => setTimeout(resolve, 20));
+            await new Promise((resolve) => setTimeout(resolve, 300));
             return { data: null, error: { message: "network" } };
           }
           return { data: { rating: params.p_rating }, error: null };
@@ -70,6 +70,12 @@ function renderPage() {
       <WatchListPage />
     </MemoryRouter>
   );
+}
+
+async function openSheet(title, index = 0) {
+  const rows = await screen.findAllByRole("button", { name: title });
+  fireEvent.click(rows[index]);
+  return screen.findByRole("group", { name: `Your rating for ${title}` });
 }
 
 describe("WatchListPage thumbs", () => {
@@ -94,21 +100,22 @@ describe("WatchListPage thumbs", () => {
     vi.useRealTimers();
   });
 
-  it("shows the one rating on every viewing of a movie", async () => {
+  it("marks every viewing of a rated movie, and leaves an unrated one bare", async () => {
     renderPage();
 
-    const groups = await screen.findAllByRole("group", { name: "Your rating for Paris, Texas" });
-    expect(groups).toHaveLength(2);
-    groups.forEach((group) => {
-      expect(within(group).getByRole("button", { name: "Like" })).toHaveAttribute("aria-pressed", "true");
-    });
+    expect(await screen.findAllByRole("img", { name: "You rated it: Like" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Something with Adam Sandler" })).toBeInTheDocument();
+    // No empty thumbs on a row: nothing to tap there that is not the movie.
+    expect(screen.queryByRole("group", { name: /Your rating for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Like" })).not.toBeInTheDocument();
   });
 
-  it("rates in one tap through the entry, and every viewing follows", async () => {
+  it("rates from the movie's sheet, and every viewing follows", async () => {
     renderPage();
 
-    const [first] = await screen.findAllByRole("group", { name: "Your rating for Paris, Texas" });
-    fireEvent.click(within(first).getByRole("button", { name: "Love" }));
+    const sheet = await openSheet("Paris, Texas");
+    expect(within(sheet).getByRole("button", { name: "Like" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Love" }));
 
     await waitFor(() => {
       expect(mocks.state.rpcCalls).toContainEqual({
@@ -116,16 +123,15 @@ describe("WatchListPage thumbs", () => {
         params: { p_watch_event_id: "entry-1", p_rating: 2 },
       });
     });
-    screen.getAllByRole("group", { name: "Your rating for Paris, Texas" }).forEach((group) => {
-      expect(within(group).getByRole("button", { name: "Love" })).toHaveAttribute("aria-pressed", "true");
-    });
+    expect(within(sheet).getByRole("button", { name: "Love" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("img", { name: "You rated it: Love" })).toHaveLength(2);
   });
 
-  it("rates a custom title on its own entry", async () => {
+  it("rates a custom title on its own entry, and its row gains the mark", async () => {
     renderPage();
 
-    const group = await screen.findByRole("group", { name: "Your rating for Something with Adam Sandler" });
-    fireEvent.click(within(group).getByRole("button", { name: "Strong dislike" }));
+    const sheet = await openSheet("Something with Adam Sandler");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Strong dislike" }));
 
     await waitFor(() => {
       expect(mocks.state.rpcCalls).toContainEqual({
@@ -133,18 +139,20 @@ describe("WatchListPage thumbs", () => {
         params: { p_watch_event_id: "entry-3", p_rating: -2 },
       });
     });
+    expect(screen.getByRole("img", { name: "You rated it: Strong dislike" })).toBeInTheDocument();
   });
 
-  it("puts the thumbs back and says so when a save fails", async () => {
+  it("puts the rating back and says so when a save fails", async () => {
     mocks.state.rateError = { message: "network" };
     vi.spyOn(console, "error").mockImplementation(() => {});
     renderPage();
 
-    const [first] = await screen.findAllByRole("group", { name: "Your rating for Paris, Texas" });
-    fireEvent.click(within(first).getByRole("button", { name: "Love" }));
+    const sheet = await openSheet("Paris, Texas");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Love" }));
 
     expect(await screen.findByText("Could not save your rating. Please try again.")).toBeInTheDocument();
-    expect(within(first).getByRole("button", { name: "Like" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(sheet).getByRole("button", { name: "Like" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("img", { name: "You rated it: Like" })).toHaveLength(2);
   });
 
   it("puts back only the movie whose save failed", async () => {
@@ -152,14 +160,15 @@ describe("WatchListPage thumbs", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     renderPage();
 
-    const [first] = await screen.findAllByRole("group", { name: "Your rating for Paris, Texas" });
-    const custom = screen.getByRole("group", { name: "Your rating for Something with Adam Sandler" });
+    const first = await openSheet("Paris, Texas");
     fireEvent.click(within(first).getByRole("button", { name: "Love" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("group", { name: /Your rating for/ })).not.toBeInTheDocument());
+    const custom = await openSheet("Something with Adam Sandler");
     fireEvent.click(within(custom).getByRole("button", { name: "Like", exact: true }));
 
     expect(await screen.findByText("Could not save your rating. Please try again.")).toBeInTheDocument();
-    expect(within(first).getByRole("button", { name: "Like", exact: true })).toHaveAttribute("aria-pressed", "true");
-    expect(within(custom).getByRole("button", { name: "Like", exact: true })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("img", { name: "You rated it: Like" })).toHaveLength(3);
   });
 
   it("leaves the thumbs out when your ratings cannot be read", async () => {
@@ -168,6 +177,9 @@ describe("WatchListPage thumbs", () => {
     renderPage();
 
     expect(await screen.findAllByRole("button", { name: "Paris, Texas" })).toHaveLength(2);
+    expect(screen.queryByRole("img", { name: /You rated it/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Paris, Texas" })[0]);
+    await screen.findByRole("button", { name: "Edit history" });
     expect(screen.queryByRole("group", { name: /Your rating for/ })).not.toBeInTheDocument();
   });
 });

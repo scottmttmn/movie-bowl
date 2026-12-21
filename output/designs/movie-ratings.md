@@ -47,7 +47,7 @@ can show whose taste matches yours and whose picks the group enjoys.
 
 | Surface | What it shows |
 | --- | --- |
-| Watch History card | Four quiet thumbs under the date; one tap rates. Dim until used, so unrated cards are the catch-up list. |
+| Watch History row (list and calendar) | Your thumb at the end of the row, once rated; nothing before. Empty thumbs on every row read as buttons, so the row opens the sheet and the sheet rates (December 2026). |
 | Watch History movie sheet | The same four, under the poster. |
 | Log / Edit watched sheet | The four under the date, saved with the entry. |
 | Bowl Watched strip | Your thumb on the poster's corner, once rated. Nobody else's. |
