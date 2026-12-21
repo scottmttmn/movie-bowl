@@ -230,8 +230,7 @@ export default function StarterPackSection({ bowlId, isOwner, onSummaryChange })
     <section id="starter-pack" tabIndex={-1} className="panel scroll-mt-24" aria-labelledby="starter-pack-heading">
       <h2 id="starter-pack-heading" className="section-title">Starter pack</h2>
       <p className="mt-1 max-w-2xl text-sm text-slate-400">
-        Up to {STARTER_PACK_MAX_SLIPS} titles from a list, to get the bowl to its first draw. They belong to no one:
-        each waits in everybody&apos;s pile, and adding one yourself makes it yours.
+        Up to {STARTER_PACK_MAX_SLIPS} movies to get the bowl going. Each waits in everybody&apos;s pile until someone claims it.
       </p>
 
       {state.isLoading ? (

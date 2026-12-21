@@ -28,12 +28,14 @@ function StatusIcon({ status }) {
   return null;
 }
 
-export default function AutosaveStatus({ status }) {
+// `quiet` keeps the resting line for screen readers only, so the live region is
+// already there when a save has something to announce.
+export default function AutosaveStatus({ status, quiet = false }) {
   return (
     <span
       role="status"
       aria-live="polite"
-      className={`inline-flex items-center gap-1.5 text-sm ${STATUS_TONES[status] || STATUS_TONES.idle}`}
+      className={quiet && status === "idle" ? "sr-only" : `inline-flex items-center gap-1.5 text-sm ${STATUS_TONES[status] || STATUS_TONES.idle}`}
     >
       <StatusIcon status={status} />
       {STATUS_LABELS[status] || STATUS_LABELS.idle}

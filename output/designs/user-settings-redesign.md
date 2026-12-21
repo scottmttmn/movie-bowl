@@ -77,3 +77,12 @@ the account: the other two are checkboxes a few lines above where the button
 stood, so it offered a confirmation dialog to do what unticking them does. A
 reset earns its place when it reaches settings you cannot see from the page you
 are on, and this one no longer did.
+
+## December 2026: less to read
+
+The page had grown to more than four phone screens, most of it sentences. Each
+control now says one thing: section introductions are gone, the header is the
+title, the save status (silent until it has something to say) and Back, and
+"Theater mode" reads **Previews first on TV**, which is what the account value
+decides. Phones and computers turn previews on in the bowl's Filters. Bowl
+Settings had the same edit.

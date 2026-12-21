@@ -758,7 +758,7 @@ export default function BowlSettings() {
               <button onClick={() => navigate(`/bowl/${bowlId}`)} className="btn btn-secondary">
                 <span aria-hidden="true">←</span> Back
               </button>
-              {!isLoading && currentUserId && <AutosaveStatus status={saveStatus} />}
+              {!isLoading && currentUserId && <AutosaveStatus status={saveStatus} quiet />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
@@ -835,17 +835,10 @@ export default function BowlSettings() {
                 exactly the falsehood this setting exists to prevent. */}
             <section id="drawing" tabIndex={-1} className="panel scroll-mt-24" aria-labelledby="drawing-heading">
               <h2 id="drawing-heading" className="section-title">Drawing</h2>
-              <p className="mt-1 text-sm text-slate-400">
-                {inBowlWords(bowlKind, "How this bowl picks a movie, and who is allowed to pick one.")}
-              </p>
-
-              <div className="mt-5">
+              <div className="mt-4">
                 <h3 className="eyebrow">Draw method</h3>
                 {isOwner ? (
                   <>
-                    <p className="mt-1 text-sm text-slate-400">
-                      Every draw from this bowl uses it, no matter who taps Draw.
-                    </p>
                     <div className="mt-3 space-y-2">
                       {DRAW_METHOD_OPTIONS.map((method) => {
                         const inputId = `draw-method-${method.id}`;
@@ -895,7 +888,7 @@ export default function BowlSettings() {
                 <div className="mt-6 border-t border-slate-800 pt-5">
                   <h3 className="eyebrow">Draw access</h3>
                   <p className="mt-1 text-sm text-slate-400">
-                    {inBowlWords(bowlKind, "Set who can draw movies from this bowl. Owner is always allowed.")}
+                    You always can.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
                     <label
@@ -993,11 +986,9 @@ export default function BowlSettings() {
                   {memberSummary}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-slate-400">
-                {isOwner
-                  ? inBowlWords(bowlKind, "Everyone here can add movies to the bowl.")
-                  : "Only the bowl owner can invite or remove members."}
-              </p>
+              {!isOwner && (
+                <p className="mt-1 text-sm text-slate-400">Only the bowl owner can invite or remove members.</p>
+              )}
 
               <div className="mt-4 space-y-2">
                 {members.length === 0 ? (
@@ -1042,9 +1033,6 @@ export default function BowlSettings() {
               {isOwner && (
                 <div className="mt-6 border-t border-slate-800 pt-5">
                   <h3 className="eyebrow">Invite people</h3>
-                  <p className="mt-1 text-sm text-slate-400">
-                    Send or manage invitations for this bowl.
-                  </p>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <Link className="btn btn-secondary" to={`/invites?bowl=${bowlId}#invite-people`}>
                       Invite people
@@ -1065,7 +1053,7 @@ export default function BowlSettings() {
                 <div className="mt-6 border-t border-slate-800 pt-5">
                   <h3 className="eyebrow">Transfer ownership</h3>
                   <p className="mt-1 text-sm text-slate-400">
-                    The new owner can manage members and bowl settings. You will remain a member.
+                    They get these settings. You stay as a member.
                   </p>
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                     <select
@@ -1100,7 +1088,7 @@ export default function BowlSettings() {
               <section id="add-links" tabIndex={-1} className="panel scroll-mt-24" aria-labelledby="add-links-heading">
                 <h2 id="add-links-heading" className="section-title">Add links</h2>
                 <p className="mt-1 text-sm text-slate-400">
-                  A public link that lets anyone add a fixed number of movies without joining the bowl.
+                  Anyone with the link can add a few movies, no account needed.
                 </p>
 
                 <form
