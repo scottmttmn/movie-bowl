@@ -1,4 +1,4 @@
-import MovieThumbs, { RatingMark, ThumbGlyph } from "./MovieThumbs";
+import { RatingMark } from "./MovieThumbs";
 import { ClockGlyph, FilmGlyph } from "./WatchHistoryCalendar";
 import { formatWatchedTime, getWatchedMinutes, isCustomTitle } from "../utils/watchHistoryCalendar";
 
@@ -46,16 +46,16 @@ function MonthTally({ movies }) {
  * day leading the first movie watched on it. The calendar is the other view,
  * so this one is a list and nothing else -- no rail, no cards.
  *
- * Your own page passes `onOpen` and `onRate`, and `showSource` to say which
- * bowl each came from. A share link passes neither: its rows are read-only,
- * carry no bowl names, and show the owner's thumbs (`ratingFor`) and comments
- * only when they chose to share them.
+ * Your own page passes `onOpen`, and `showSource` to say which bowl each came
+ * from. A row shows only a rating given, never empty thumbs to tap: the sheet
+ * `onOpen` opens is where a movie is rated. A share link passes neither: its
+ * rows are read-only, carry no bowl names, and show the owner's thumbs
+ * (`ratingFor`) and comments only when they chose to share them.
  */
 export default function WatchHistoryDiary({
   groups,
   onOpen = null,
   ratingFor = null,
-  onRate = null,
   ratingWhose = "You",
   showSource = false,
   showComments = false,
@@ -122,25 +122,10 @@ export default function WatchHistoryDiary({
                           </p>
                         )}
                       </div>
-                      {onRate ? (
-                        <>
-                          {/* All four thumbs where there is room; a phone shows
-                              the one given, and the sheet rates. */}
-                          <div className="relative z-10 hidden sm:block">
-                            <MovieThumbs title={movie.title} value={rating} onChange={(next) => onRate(movie, next)} size="sm" quiet />
-                          </div>
-                          <span className="relative z-10 shrink-0 sm:hidden">
-                            {rating != null ? (
-                              <RatingMark value={rating} />
-                            ) : (
-                              <span aria-hidden="true" className="flex h-6 items-center px-1.5 text-slate-600">
-                                <ThumbGlyph value={1} className="h-3.5" />
-                              </span>
-                            )}
-                          </span>
-                        </>
-                      ) : (
-                        ratingFor && <RatingMark value={rating} whose={ratingWhose} className="shrink-0" />
+                      {/* Only a rating given shows; the row opens the
+                          sheet, which is where a movie is rated. */}
+                      {ratingFor && rating != null && (
+                        <RatingMark value={rating} whose={ratingWhose} className="shrink-0" />
                       )}
                     </li>
                   );

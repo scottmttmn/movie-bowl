@@ -727,7 +727,6 @@ export default function WatchListPage() {
             groups={hasQuery ? searchGroups : yearGroups}
             onOpen={openMovie}
             ratingFor={ratings ? (movie) => getEntryRating(ratings, movie) : null}
-            onRate={ratings ? handleRate : null}
             showSource
           />
         )}
