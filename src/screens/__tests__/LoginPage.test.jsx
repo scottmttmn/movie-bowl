@@ -55,7 +55,7 @@ describe("LoginPage", () => {
 
   async function sendTo(email) {
     fireEvent.change(screen.getByPlaceholderText("Email"), { target: { value: email } });
-    fireEvent.click(screen.getByRole("button", { name: /send magic link|email me a code/i }));
+    fireEvent.click(screen.getByRole("button", { name: /email me a sign-in link|email me a code/i }));
     return await screen.findByPlaceholderText("Code");
   }
 
@@ -127,7 +127,7 @@ describe("LoginPage", () => {
     fireEvent.change(screen.getByPlaceholderText("Email"), {
       target: { value: "user@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /send magic link/i }));
+    fireEvent.click(screen.getByRole("button", { name: /email me a sign-in link/i }));
 
     await waitFor(() => {
       expect(mocks.signIn).toHaveBeenCalledWith("user@example.com", window.location.origin);
@@ -149,7 +149,7 @@ describe("LoginPage", () => {
     fireEvent.change(screen.getByPlaceholderText("Email"), {
       target: { value: "user@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /send magic link/i }));
+    fireEvent.click(screen.getByRole("button", { name: /email me a sign-in link/i }));
 
     await waitFor(() => {
       expect(mocks.signIn).toHaveBeenCalledWith(
@@ -177,7 +177,7 @@ describe("LoginPage", () => {
     fireEvent.change(screen.getByPlaceholderText("Email"), {
       target: { value: "user@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /send magic link/i }));
+    fireEvent.click(screen.getByRole("button", { name: /email me a sign-in link/i }));
 
     await waitFor(() => {
       expect(screen.getByText("Too many requests")).toBeInTheDocument();
@@ -193,10 +193,10 @@ describe("LoginPage", () => {
     fireEvent.change(screen.getByPlaceholderText("Email"), {
       target: { value: "user@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /send magic link/i }));
+    fireEvent.click(screen.getByRole("button", { name: /email me a sign-in link/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Unexpected error sending magic link.")).toBeInTheDocument();
+      expect(screen.getByText("Could not send the sign-in email. Please try again.")).toBeInTheDocument();
     });
     expect(errorSpy).toHaveBeenCalled();
   });
@@ -215,7 +215,7 @@ describe("LoginPage", () => {
     fireEvent.change(screen.getByPlaceholderText("Email"), {
       target: { value: "user@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /send magic link/i }));
+    fireEvent.click(screen.getByRole("button", { name: /email me a sign-in link/i }));
 
     expect(screen.getByRole("button", { name: /sending/i })).toBeDisabled();
 
@@ -229,7 +229,7 @@ describe("LoginPage", () => {
   it("links signed-out visitors to the public About page", () => {
     renderLoginPage();
 
-    expect(screen.getByRole("link", { name: /learn about movie bowl/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /how it works/i })).toHaveAttribute(
       "href",
       "/about"
     );

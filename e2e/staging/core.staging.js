@@ -185,8 +185,8 @@ test("a guest adds through a link, and a rotation bowl gives the owner and the g
   const guestErrors = [];
   guest.on("pageerror", (error) => guestErrors.push(error.message));
   await guest.goto(`/add-to-bowl/${token}`);
-  await expect(guest.getByRole("heading", { name: `Add movies to ${bowlName}` })).toBeVisible();
-  await expect(guest.getByLabel("Added by")).toHaveValue("Smoke Guest");
+  await expect(guest.getByRole("heading", { name: bowlName })).toBeVisible();
+  await expect(guest.getByLabel("From", { exact: true })).toHaveValue("Smoke Guest");
   await guest.getByPlaceholder("Movie, actor or director").fill("Paddington");
   await guest.getByRole("button", { name: "Details for Paddington", exact: true }).first().click();
   await guest.getByRole("dialog").getByRole("button", { name: "Add Movie", exact: true }).click();

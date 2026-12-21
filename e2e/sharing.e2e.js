@@ -71,16 +71,16 @@ test("a signed-out guest can consume a public add link without production servic
   await page.goto("/add-to-bowl/public-token-smoke");
 
   await expect(
-    page.getByRole("heading", { name: "Add movies to Public Smoke Bowl" })
+    page.getByRole("heading", { name: "Public Smoke Bowl" })
   ).toBeVisible();
-  await expect(page.getByLabel("Added by")).toHaveValue("Movie Night Guest");
+  await expect(page.getByLabel("From", { exact: true })).toHaveValue("Movie Night Guest");
   await page.getByPlaceholder("Movie, actor or director").fill("Guest Pick");
   await page.getByRole("button", { name: 'Add "Guest Pick"' }).click();
 
   await expect(
     page.getByText("Movie added as Movie Night Guest. This link is now used up.")
   ).toBeVisible();
-  await expect(page.getByText("This add link has already been used up.")).toBeVisible();
+  await expect(page.getByPlaceholder("Movie, actor or director")).toHaveCount(0);
   expect(backend.state.addLinks["public-token-smoke"].remainingAdds).toBe(0);
   expect(backend.state.bowl_movies).toEqual([
     expect.objectContaining({

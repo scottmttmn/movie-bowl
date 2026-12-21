@@ -10,7 +10,7 @@ test("the signed-out TV route shows pairing instead of the standard login", asyn
 
   await expect(page.getByRole("heading", { name: "Connect Movie Bowl" })).toBeVisible();
   await expect(page.getByText("ABCD-2345")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Login" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Stop searching. Start watching." })).toHaveCount(0);
   await expect(page.getByRole("navigation")).toHaveCount(0);
   expect(backend.requests).toContainEqual(
     expect.objectContaining({ method: "POST", pathname: "/api/tv-pairing/start" })
