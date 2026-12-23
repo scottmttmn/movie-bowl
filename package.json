@@ -16,6 +16,7 @@
     "eval:search": "node scripts/smart-search-eval/run.mjs",
     "eval:help": "node scripts/help-eval/run.mjs",
     "release": "node scripts/release/run.mjs",
+    "backup": "node scripts/release/backup-run.mjs",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:iphone": "E2E_IPHONE=1 playwright test",

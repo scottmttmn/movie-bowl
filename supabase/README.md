@@ -34,6 +34,38 @@ supabase migration new short_description
    before it moves the `release` branch, and refuses to move it while one is
    still pending. Do not `supabase db push` to production by hand.
 
+## Backups
+
+Supabase's free plan keeps no backups, so `npm run release` takes one before it
+touches production, and `npm run backup` takes one at any time. Each is a
+compressed SQL file in `~/movie-bowl-backups` (or `MOVIE_BOWL_BACKUP_DIR`) on
+the machine that ran it, and the newest ten are kept. It needs the linked
+Supabase login and nothing else, Docker included.
+
+A backup holds every row of `public` except the vendor caches and TV sign-in
+codes listed in `scripts/release/backup.mjs`, plus the accounts themselves. That
+is everyone's email address and watch history: never commit one, attach it to
+an issue or put it in a shared folder. It also outlives an account's deletion
+until ten newer ones push it out, so after a restore, delete again any account
+deleted since the backup was taken.
+
+It holds rows, not schema, which this repository already has. To restore
+everything into a new Supabase project:
+
+1. Apply `baseline/01_schema.sql` and then the migrations, the way
+   `.github/workflows/staging-database.yml` builds a new staging project.
+2. Load the newest file. It is one transaction, so it all lands or none does:
+
+```bash
+gunzip -c ~/movie-bowl-backups/movie-bowl-<ref>-<time>.sql.gz \
+  | psql "<the new project's connection string>" -v ON_ERROR_STOP=1
+```
+
+People sign in again afterwards, because sessions are not in the file. To get
+back only some rows, load the file into a scratch database built the way
+`scripts/pgtap.sh` builds one and copy them from there; never load it over a
+database that still has its rows.
+
 ## Local pgTAP verification
 
 ```bash

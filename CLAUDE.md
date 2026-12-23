@@ -29,6 +29,7 @@ npm run eval:search  # score smart search on known answers; spends Groq quota
 npm run eval:help    # score the help panel's topic choices; spends Groq quota
 npm run build        # production build — run this for any UI/app change
 npm run release      # ship a commit of main to production (Scott only)
+npm run backup       # copy production's data to this machine (Scott only)
 npm run test:staging # the staging smoke suite; needs the STAGING_* variables
 npm run check:deploy -- <url> <commit>  # read-only check of a live deploy
 npm run seed:staging -- <email>  # sample bowls for a staging account (staging service key)
@@ -202,7 +203,9 @@ users. A fix that cannot wait for Wednesday goes as a pull request into
 Migrations follow the same split. `.github/workflows/staging-database.yml`
 applies them to staging on every push to `main` (building a new staging project
 from `supabase/baseline/01_schema.sql` first), using the one staging secret.
-`scripts/release/` pushes them to production before it moves `release`, and
+`scripts/release/` backs up production's data to the machine running it
+(`supabase/README.md`, "Backups"; the free plan keeps none), then pushes them
+to production before it moves `release`, and
 refuses to move it while Supabase still reports one pending: in September a
 change merged before its migration and took bowl creation down. Nothing else
 writes to the production database, and no workflow holds a production

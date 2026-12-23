@@ -16,12 +16,13 @@ function setup({
   checks = [{ name: "Test", status: "completed", conclusion: "success" }],
   plans = [{ migrations: [] }, { migrations: [], upToDate: true }],
   pushOk = true,
+  backupError = null,
   answers = {},
   servedBuildIds = [BUILD_ID],
   linkedRef = "prod-ref",
   env = {},
 } = {}) {
-  const calls = { git: [], supabase: [], push: [], questions: [], fetch: [], log: [] };
+  const calls = { git: [], supabase: [], push: [], backup: [], steps: [], questions: [], fetch: [], log: [] };
   let clock = Date.parse("2026-10-14T18:00:00Z");
   const served = [...servedBuildIds];
 
@@ -66,7 +67,14 @@ function setup({
     git,
     gitOk,
     supabase,
+    backup: (database, projectRef) => {
+      calls.backup.push([database, projectRef]);
+      calls.steps.push("backup");
+      if (backupError) throw backupError;
+      return { path: "/backups/one.sql.gz", bytes: 2048, rows: 12, kept: 3 };
+    },
     pushMigrations: (database) => {
+      calls.steps.push("push");
       calls.push.push(database);
       return pushOk;
     },
@@ -114,6 +122,28 @@ describe("release", () => {
     expect(order.indexOf("switch --quiet main")).toBeLessThan(order.indexOf(`push --quiet origin ${TARGET}:refs/heads/release`));
   });
 
+  it("backs up the database before it pushes migrations", async () => {
+    const { deps, calls } = setup({ plans: [{ migrations: ["one.sql"] }, { upToDate: true }] });
+    await expect(release(deps)).resolves.toBe(0);
+    expect(calls.steps).toEqual(["backup", "push"]);
+    expect(calls.backup).toEqual([[["--linked"], "prod-ref"]]);
+    expect(calls.log.join("\n")).toContain("Backed up 12 rows to /backups/one.sql.gz (2 KB, 3 kept).");
+  });
+
+  it("asks before releasing without a backup, and changes nothing on a no", async () => {
+    const { deps, calls } = setup({ backupError: new Error("disk full"), answers: { "without a backup": false } });
+    await expect(release(deps)).resolves.toBe(0);
+    expect(calls.log.join("\n")).toContain("The backup failed: disk full");
+    expect(calls.supabase).toEqual([]);
+    expect(movedRelease(calls)).toBe(false);
+  });
+
+  it("releases after a failed backup when told to", async () => {
+    const { deps, calls } = setup({ backupError: new Error("disk full") });
+    await expect(release(deps)).resolves.toBe(0);
+    expect(movedRelease(calls)).toBe(true);
+  });
+
   it("uses RELEASE_DB_URL instead of the linked project when it is set", async () => {
     const { deps, calls } = setup({
       env: { RELEASE_DB_URL: "postgres://scratch" },
@@ -123,6 +153,8 @@ describe("release", () => {
     await expect(release(deps)).resolves.toBe(0);
     expect(calls.supabase[0]).toEqual(["db", "push", "--db-url", "postgres://scratch", "--dry-run", "--output-format", "json"]);
     expect(calls.push).toEqual([["--db-url", "postgres://scratch"]]);
+    // Its own name, so rehearsals never push production's backups out.
+    expect(calls.backup).toEqual([[["--db-url", "postgres://scratch"], "rehearsal"]]);
   });
 
   it("stops without moving release when the migration push fails, and restores the checkout", async () => {
