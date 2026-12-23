@@ -7,6 +7,9 @@ import { supabase } from "./supabase";
 // by adding its callback. See output/designs/assistant-connector.md.
 export const ASSISTANT_CALLBACKS = Object.freeze({
   "https://claude.ai/api/mcp/auth_callback": "Claude",
+  // Muse answers on either of Meta's two hosts.
+  "https://agent.meta.ai/api/hatch/oauth/callback": "Meta Muse",
+  "https://muse.ai/api/hatch/oauth/callback": "Meta Muse",
 });
 
 export function getAssistantName(redirectUri) {

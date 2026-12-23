@@ -68,7 +68,7 @@ export default function AssistantConsentPage({ navigateTo = leaveForAssistant })
               Connect {request.assistant}?
             </h1>
             <p className="mx-auto mb-6 max-w-md text-sm text-slate-400">
-              {request.assistant} will see your bowls and add to them as{" "}
+              {request.assistant} will see your bowls, add to them and draw from them as{" "}
               <span className="text-slate-200">{session?.user?.email}</span>.
             </p>
             <div className="flex flex-col gap-3">
