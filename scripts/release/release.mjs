@@ -5,9 +5,9 @@
 // `main` deploys to staging and `release` to production, so releasing is moving
 // `release` forward. What makes that worth a script is the order: production's
 // migrations have to land before the code that needs them, and once they were
-// merged in the wrong order and bowl creation went down. So this pushes pending
-// migrations first, refuses to move `release` while one is still missing, and
-// only then fast-forwards it.
+// merged in the wrong order and bowl creation went down. So this backs up the
+// database (backup.mjs), pushes pending migrations, refuses to move `release`
+// while one is still missing, and only then fast-forwards it.
 
 export const PRODUCTION_URL = "https://moviebowl.app";
 const PASSING = new Set(["success", "skipped", "neutral"]);
@@ -57,10 +57,14 @@ export async function waitForDeploy({ fetch, now, sleep, log, write }, sha) {
   return false;
 }
 
+export function describeBackup({ path, bytes, rows, kept }) {
+  return `Backed up ${rows} rows to ${path} (${Math.ceil(bytes / 1024)} KB, ${kept} kept).`;
+}
+
 // Resolves to the process's exit code. `confirm` answering no is a choice, not
 // a failure, so it exits 0 with nothing changed after it.
 export async function release(deps) {
-  const { git, gitOk, supabase, pushMigrations, confirm, log, env, target: requested, linkedProjectRef } = deps;
+  const { git, gitOk, supabase, pushMigrations, backup, confirm, log, env, target: requested, linkedProjectRef } = deps;
   if (git("status", "--porcelain")) {
     fail("The checkout has uncommitted changes. Commit or stash them first.");
   }
@@ -110,6 +114,17 @@ export async function release(deps) {
     if (!(await confirm("\nCI on this commit is not all green. Release anyway?"))) return 0;
   } else {
     log(`\nCI is green on this commit (${runs.length} checks).`);
+  }
+
+  // Before anything touches the database, because Supabase's free plan keeps no
+  // copy of its own. A failed backup asks rather than stops, so it cannot hold
+  // up a release that fixes something worse.
+  log("\nBacking up the database...");
+  try {
+    log(describeBackup(backup(database, env.RELEASE_DB_URL ? "rehearsal" : projectRef)));
+  } catch (error) {
+    log(`The backup failed: ${error.message}`);
+    if (!(await confirm("Release without a backup?"))) return 0;
   }
 
   // Migrations are pushed from the files of the commit being released, so it

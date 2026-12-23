@@ -16,15 +16,9 @@
 // seen serving the new build: that is "deployment unverified", not a failure
 // to undo.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { ReleaseStopped, release } from "./release.mjs";
-
-const REPO = resolve(import.meta.dirname, "../..");
-// Pinned so a release does not depend on whichever CLI happens to be installed,
-// and so its JSON output stays the shape release.mjs reads.
-const SUPABASE = ["--yes", "supabase@2.119.0"];
+import { REPO, SUPABASE, backup, linkedProjectRef } from "./supabaseCli.mjs";
 
 function git(...args) {
   return execFileSync("git", args, { cwd: REPO, encoding: "utf8" }).trim();
@@ -74,17 +68,13 @@ function pushMigrations(database) {
   return spawnSync("npx", [...SUPABASE, "db", "push", ...database, "--yes"], { cwd: REPO, stdio: "inherit" }).status === 0;
 }
 
-function linkedProjectRef() {
-  const refFile = join(REPO, "supabase/.temp/project-ref");
-  return existsSync(refFile) ? readFileSync(refFile, "utf8").trim() : null;
-}
-
 try {
   process.exitCode = await release({
     git,
     gitOk,
     supabase,
     pushMigrations,
+    backup,
     linkedProjectRef,
     confirm,
     fetch,
