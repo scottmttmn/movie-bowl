@@ -61,10 +61,18 @@ gunzip -c ~/movie-bowl-backups/movie-bowl-<ref>-<time>.sql.gz \
   | psql "<the new project's connection string>" -v ON_ERROR_STOP=1
 ```
 
-People sign in again afterwards, because sessions are not in the file. To get
-back only some rows, load the file into a scratch database built the way
-`scripts/pgtap.sh` builds one and copy them from there; never load it over a
-database that still has its rows.
+People sign in again afterwards, because sessions are not in the file.
+
+To get back only some rows, never load the file over a database that still has
+its rows. Load it into a scratch one and copy the rows from there.
+`PGTAP_KEEP=1 ./scripts/pgtap.sh` builds one and prints its name. It has only a
+stand-in for Supabase's `auth` tables, so leave the accounts out:
+
+```bash
+gunzip -c ~/movie-bowl-backups/movie-bowl-<ref>-<time>.sql.gz \
+  | sed '/^insert into "auth"\./,/;$/d' \
+  | psql "<the scratch database>" -v ON_ERROR_STOP=1
+```
 
 ## Local pgTAP verification
 
