@@ -19,6 +19,7 @@ import AssistantConsentPage from "../AssistantConsentPage";
 import { getAssistantName } from "../../lib/assistantConsent";
 
 const CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
+const MUSE_CALLBACK = "https://agent.meta.ai/api/hatch/oauth/callback";
 
 function renderPage(navigateTo, path = "/oauth/consent?authorization_id=auth-1") {
   return render(
@@ -49,6 +50,27 @@ describe("AssistantConsentPage", () => {
     expect(getAssistantName(CLAUDE_CALLBACK)).toBe("Claude");
     expect(getAssistantName("https://claude.ai.evil.example/api/mcp/auth_callback")).toBeNull();
     expect(getAssistantName("https://claude.ai/api/mcp/auth_callback?x=1")).toBeNull();
+  });
+
+  it("knows Muse only by Meta's two callback addresses", () => {
+    expect(getAssistantName(MUSE_CALLBACK)).toBe("Meta Muse");
+    expect(getAssistantName("https://muse.ai/api/hatch/oauth/callback")).toBe("Meta Muse");
+    expect(getAssistantName("http://agent.meta.ai/api/hatch/oauth/callback")).toBeNull();
+    expect(getAssistantName("https://agent.meta.ai.evil.example/api/hatch/oauth/callback")).toBeNull();
+    expect(getAssistantName("https://agent.meta.ai/api/hatch/oauth/callback/x")).toBeNull();
+  });
+
+  it("asks before connecting Muse, then returns to it with the approval", async () => {
+    mocks.oauth.getAuthorizationDetails.mockResolvedValue(details(MUSE_CALLBACK));
+    mocks.oauth.approveAuthorization.mockResolvedValue({ data: { redirect_url: `${MUSE_CALLBACK}?code=c` }, error: null });
+    const navigateTo = vi.fn();
+    renderPage(navigateTo);
+
+    expect(await screen.findByRole("heading", { name: "Connect Meta Muse?" })).toBeInTheDocument();
+    expect(screen.getByText("Returns to agent.meta.ai")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+
+    await waitFor(() => expect(navigateTo).toHaveBeenCalledWith(`${MUSE_CALLBACK}?code=c`));
   });
 
   it("asks before connecting Claude, then returns to it with the approval", async () => {
