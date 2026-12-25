@@ -436,6 +436,11 @@ The ordering rule: **the About page is the last surface to speak, not the
 first.** It is the only unauthenticated page, so anything it claims is a promise
 made to people who cannot yet check it.
 
+One exception, chosen by Scott on December 25, 2026: the About page carries a
+picture of a phone's draw playing on a television. It shows the app and offers
+nothing. Words about the Google TV app, and any badge, still wait for open
+distribution.
+
 ## The Pairing Seam
 
 One piece of near-term work is worth doing regardless of copy, because the

@@ -34,15 +34,23 @@ describe("AboutPage", () => {
     expect(
       screen.getByRole("heading", { name: /stop searching\. start watching\./i })
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /why there is a bowl/i })).toBeInTheDocument();
-    expect(screen.getByText(/began because of a problem with my girlfriend/i)).toBeInTheDocument();
-    expect(screen.getByText(/chance is not a compromise/i)).toBeInTheDocument();
+    // The story's first sentence is its heading; nothing introduces it.
+    expect(
+      screen.getByRole("heading", { name: /began because of a problem with my girlfriend/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/we watched movies instead of tv/i)).toBeInTheDocument();
   });
 
   it("puts a working draw in the hero rather than describing one", () => {
     renderAboutPage();
 
     expect(screen.getByRole("button", { name: /draw tonight's movie/i })).toBeInTheDocument();
+  });
+
+  it("shows the app itself once, on a phone and a television", () => {
+    renderAboutPage();
+
+    expect(screen.getByRole("img", { name: /playing on the television/i })).toBeInTheDocument();
   });
 
   it("pairs each thing that went wrong with the feature that answers it", () => {

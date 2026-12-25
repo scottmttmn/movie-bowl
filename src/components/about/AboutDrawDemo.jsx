@@ -1,26 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import BowlIllustration from "../BowlIllustration";
+import SoloDrawReveal from "../SoloDrawReveal";
+import { DEFAULT_DRAW_METHOD, getDrawMethod } from "../../utils/drawMethods";
+import { getContributorBucketKey } from "../../utils/drawBuckets";
+import { getDrawReveal, getDrawRevealPreview, getDrawRevealTimeline } from "../../utils/drawReveal";
+import { prefersReducedMotion } from "../../utils/houseLights";
 
+// What a new bowl draws by, so the sample shows the method people start with.
+const SAMPLE_METHOD = getDrawMethod(DEFAULT_DRAW_METHOD);
+
+// The second name is short on purpose: a pile's card on a phone cuts a long one.
 const SAMPLE_BOWL = [
   {
     id: "you",
     chipLabel: "You",
     pickLabel: "your picks",
-    selectedSubject: "You were",
-    moviePronoun: "your",
     movieCount: 47,
     titles: ["Moonlight", "The Nice Guys", "Knives Out"],
   },
   {
-    id: "significant-other",
-    chipLabel: "Significant other",
-    pickLabel: "your significant other's picks",
-    selectedSubject: "Your significant other was",
-    moviePronoun: "their",
+    id: "maya",
+    chipLabel: "Maya",
+    pickLabel: "Maya's picks",
     movieCount: 28,
     titles: ["Arrival", "Spirited Away", "The Thing"],
   },
 ];
+
+// The reveal reads only who each slip belongs to, so the pool is names alone.
+const SAMPLE_POOL = SAMPLE_BOWL.flatMap((person) =>
+  Array.from({ length: person.movieCount }, () => ({ added_by_name: person.chipLabel }))
+);
 
 function pickFromSampleBowl(previousResult) {
   const contributorIndex = Math.floor(Math.random() * SAMPLE_BOWL.length);
@@ -36,15 +46,13 @@ function pickFromSampleBowl(previousResult) {
     id: contributor.id,
     chipLabel: contributor.chipLabel,
     pickLabel: contributor.pickLabel,
-    selectedSubject: contributor.selectedSubject,
-    moviePronoun: contributor.moviePronoun,
     title,
   };
 }
 
 export default function AboutDrawDemo() {
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [drawingTitle, setDrawingTitle] = useState("");
+  const [run, setRun] = useState(null);
+  const bowlRef = useRef(null);
   const [result, setResult] = useState(null);
   const [announcement, setAnnouncement] = useState("");
   const lastResultRef = useRef(null);
@@ -58,20 +66,32 @@ export default function AboutDrawDemo() {
   );
 
   const drawMovie = () => {
-    if (isDrawing) return;
-
+    if (run) return;
     const nextResult = pickFromSampleBowl(lastResultRef.current);
     lastResultRef.current = nextResult;
+    const next = {
+      startedAt: Date.now(),
+      previewAt: 0,
+      resultAt: 0,
+      reducedMotion: prefersReducedMotion(),
+      preview: getDrawRevealPreview({ drawMethod: SAMPLE_METHOD.id, pool: SAMPLE_POOL }),
+      reveal: getDrawReveal({
+        drawMethod: SAMPLE_METHOD.id,
+        pool: SAMPLE_POOL,
+        drawn: { title: nextResult.title, added_by_name: nextResult.chipLabel },
+        turnBucketKey: getContributorBucketKey({ added_by_name: nextResult.chipLabel }),
+      }),
+      title: nextResult.title,
+      originRect: bowlRef.current?.getBoundingClientRect() || null,
+    };
     setResult(null);
-    setDrawingTitle(nextResult.title);
-    setIsDrawing(true);
-    setAnnouncement("Drawing from the sample bowl.");
-
+    setRun(next);
+    setAnnouncement("");
     timerRef.current = window.setTimeout(() => {
       setResult(nextResult);
-      setIsDrawing(false);
+      setRun(null);
       setAnnouncement(`${nextResult.title} was drawn from ${nextResult.pickLabel}.`);
-    }, 1280);
+    }, getDrawRevealTimeline(next).openAt);
   };
 
   return (
@@ -80,15 +100,13 @@ export default function AboutDrawDemo() {
         <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-rose-300">
           A sample bowl
         </h2>
-        <span className="text-xs font-medium text-slate-400">75 movies · 2 members</span>
+        <span className="text-xs font-medium text-slate-400">75 movies</span>
       </div>
 
       <div className="mt-2 flex flex-1 flex-col justify-center">
-        <BowlIllustration
-          drawTitle={drawingTitle}
-          isDrawing={isDrawing}
-          className="mx-auto h-36 w-full max-w-sm sm:h-44"
-        />
+        <div ref={bowlRef}>
+          <BowlIllustration className="mx-auto h-36 w-full max-w-sm sm:h-44" />
+        </div>
 
         <div className="mt-1 flex flex-wrap justify-center gap-1.5" aria-label="Sample contributors">
           {SAMPLE_BOWL.map((group) => (
@@ -109,24 +127,16 @@ export default function AboutDrawDemo() {
             <p className="mt-1 text-xl font-bold tracking-tight text-slate-950">{result.title}</p>
             <p className="mt-1 text-xs font-semibold text-slate-600">From {result.pickLabel}</p>
           </div>
-        ) : (
-          <p className="mx-auto mt-5 max-w-xs text-center text-sm leading-6 text-slate-300">
-            Every option has someone rooting for it. Press the button and one of them wins the night.
-          </p>
-        )}
+        ) : null}
       </div>
 
       <div className="mt-5">
-        <button type="button" className="btn btn-primary w-full" onClick={drawMovie} disabled={isDrawing}>
-          {isDrawing ? "Drawing…" : result ? "Draw again" : "Draw tonight's movie"}
+        <button type="button" className="btn btn-primary w-full" onClick={drawMovie}>
+          {result ? "Draw again" : "Draw tonight's movie"}
         </button>
-        {result && (
-          <p className="mt-3 text-center text-xs leading-5 text-slate-300">
-            {result.selectedSubject} selected first, then one of {result.moviePronoun} movies. Each
-            member had an equal chance — the method every bowl starts with.
-          </p>
-        )}
       </div>
+
+      {run && <SoloDrawReveal run={run} method={SAMPLE_METHOD} intro="Drawing from the sample bowl." />}
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
