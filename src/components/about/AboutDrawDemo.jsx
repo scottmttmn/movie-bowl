@@ -103,7 +103,7 @@ export default function AboutDrawDemo() {
         <span className="text-xs font-medium text-slate-400">75 movies</span>
       </div>
 
-      <div className="mt-2 flex flex-1 flex-col justify-center">
+      <div className="relative mt-2 flex flex-1 flex-col justify-center">
         <div ref={bowlRef}>
           <BowlIllustration className="mx-auto h-36 w-full max-w-sm sm:h-44" />
         </div>
@@ -119,13 +119,18 @@ export default function AboutDrawDemo() {
           ))}
         </div>
 
+        {/* Laid over the bowl's front rather than under it, so a draw never
+            pushes the button off the bottom of a small phone. The position is on
+            a wrapper because the ticket's own class is relative and rotated. */}
         {result ? (
-          <div className="about-paper-ticket mx-auto mt-5 w-full max-w-xs text-center">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-800/70">
-              Tonight&apos;s draw
-            </p>
-            <p className="mt-1 text-xl font-bold tracking-tight text-slate-950">{result.title}</p>
-            <p className="mt-1 text-xs font-semibold text-slate-600">From {result.pickLabel}</p>
+          <div className="absolute inset-x-0 bottom-0 mx-auto max-w-xs">
+            <div className="about-paper-ticket w-full text-center">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-800/70">
+                Tonight&apos;s draw
+              </p>
+              <p className="mt-1 text-xl font-bold tracking-tight text-slate-950">{result.title}</p>
+              <p className="mt-1 text-xs font-semibold text-slate-600">From {result.pickLabel}</p>
+            </div>
           </div>
         ) : null}
       </div>

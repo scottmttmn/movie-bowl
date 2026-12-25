@@ -305,7 +305,7 @@ The demo is a component, not a section — it renders inside the hero grid.
 **Draw result**
 
 - Play the app's own reveal, `DrawRevealStage`, through `SoloDrawReveal`: the bowl lifts out of the card, the slips sort into a pile each, a person lands, then one of their movies. The method is the default a new bowl starts with.
-- Leave the movie in the card on an off-white paper ticket, with title and contributor. Nothing explains the odds, because the piles just showed them.
+- Leave the movie in the card on an off-white paper ticket, with title and contributor. It lies over the front of the bowl, so the button under it does not move. Nothing explains the odds, because the piles just showed them.
 - **Draw again** runs another draw. Sample draws avoid an immediate repeat.
 
 **Representative draw titles**
