@@ -1,5 +1,5 @@
 import { matchUserServices, normalizeServiceName, normalizeStreamingServices } from "./streamingServices.js";
-import { isOwnedService } from "./ownedMovies.js";
+import { getCopyStore, isOwnedService } from "./ownedMovies.js";
 import { RENTAL_STORES, RENT_FROM_OFF, normalizeRentFrom, normalizeRentalStore } from "./rentalStores.js";
 
 const STREAMING_SERVICE_WEB_SEARCH_URLS = {
@@ -59,16 +59,60 @@ export function safeProviderUrl(value, { native = false } = {}) {
   return null;
 }
 
+// Your own copy, opened where you bought it. The store's buy and rent links
+// are the same title page, which shows Play to someone who owns the movie, so
+// either will do; without one, the store's search finds it.
+function resolveOwnedCopyTarget({ place, links, title, acceptLink }) {
+  const storeName = getCopyStore(place);
+  if (!storeName) return null;
+
+  for (const type of ["buy", "rent"]) {
+    for (const entry of links) {
+      if (entry?.type !== type || normalizeRentalStore(entry.service) !== storeName) continue;
+      const url = safeProviderUrl(entry.webUrl);
+      if (!url || !acceptLink({ storeName, url })) continue;
+      return {
+        serviceName: storeName,
+        url,
+        linkType: "title",
+        deepLinks: {
+          ios: safeProviderUrl(entry.iosUrl, { native: true }),
+          android: safeProviderUrl(entry.androidUrl, { native: true }),
+        },
+        isOwnedCopy: true,
+      };
+    }
+  }
+
+  const url = STREAMING_SERVICE_WEB_SEARCH_URLS[normalizeServiceName(storeName)](encodeURIComponent(title));
+  return { serviceName: storeName, url, linkType: "search", deepLinks: { ios: null, android: null }, isOwnedCopy: true };
+}
+
 // A service with no search page we know (Kanopy, Tubi and the other free
 // services) still gets a button when Watchmode names the title itself: the
 // rank order holds either way, and a service with neither is skipped.
-export function resolvePreferredLaunchTarget({ providerLinks = [], userServices = [], movieProviders = [], title = "" }) {
-  if (!String(title || "").trim()) return null;
+export function resolvePreferredLaunchTarget({
+  providerLinks = [],
+  userServices = [],
+  movieProviders = [],
+  title = "",
+  // Where your own copy is, when the movie is marked "I have it".
+  copyPlace = null,
+  // Narrows which store links open your copy; the TV passes isTvAppRentalLink.
+  acceptLink = () => true,
+}) {
+  const searchText = String(title || "").trim();
+  if (!searchText) return null;
   const links = Array.isArray(providerLinks) ? providerLinks : [];
   const providers = new Set(normalizeStreamingServices(movieProviders).map((name) => name.toLowerCase()));
 
   for (const serviceName of normalizeStreamingServices(userServices)) {
     if (!providers.has(serviceName.toLowerCase())) continue;
+    // Your own copy, at the rank you gave it: opened if it is somewhere that
+    // opens, and otherwise nothing, so no service below it jumps the queue.
+    if (isOwnedService(serviceName)) {
+      return resolveOwnedCopyTarget({ place: copyPlace, links, title: searchText, acceptLink });
+    }
     const link = links.find((entry) =>
       normalizeServiceName(entry?.service) === serviceName &&
       ["sub", "free"].includes(entry?.type) && safeProviderUrl(entry?.webUrl)

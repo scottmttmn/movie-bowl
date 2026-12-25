@@ -208,8 +208,8 @@ export const HELP_TOPICS = [
   },
   {
     id: "i_have_it",
-    ask: "I own a movie on DVD, Blu-ray, Apple TV, Prime Video or another app, or it's free somewhere the app doesn't know; count a movie I already have as watchable; it says not on my services but I have it.",
-    answer: "Open the movie and tap “I have it”. It then counts as one of your services, wherever it's drawn.",
+    ask: "I own a movie on DVD, Blu-ray, Apple TV, Prime Video or another app, or it's free somewhere the app doesn't know; count a movie I already have as watchable; it says not on my services but I have it; say where my copy is; open a movie I bought.",
+    answer: "Open the movie and tap “I have it”, then where. It counts as one of your services wherever it's drawn.",
     to: "/bowl/:bowlId",
     target: "my-movies",
     label: "My Movies",

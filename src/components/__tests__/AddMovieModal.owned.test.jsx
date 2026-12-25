@@ -120,6 +120,42 @@ describe("I have it", () => {
     expect(screen.queryByRole("link", { name: /rent on apple tv/i })).not.toBeInTheDocument();
   });
 
+  it("asks where your copy is once you have one, and takes the answer back", async () => {
+    await renderSheet();
+    expect(screen.queryByRole("group", { name: "Where your copy is" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /I have it/ }));
+
+    const places = within(await screen.findByRole("group", { name: "Where your copy is" }));
+    const appleTv = places.getByRole("button", { name: "Apple TV" });
+    await waitFor(() => expect(appleTv).toBeEnabled());
+    expect(places.getAllByRole("button", { pressed: false })).toHaveLength(4);
+
+    fireEvent.click(appleTv);
+    await waitFor(() => expect(appleTv).toBeEnabled());
+    expect(appleTv).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(appleTv);
+    await waitFor(() => expect(appleTv).toHaveAttribute("aria-pressed", "false"));
+    expect(state.rpcCalls.slice(1)).toEqual([
+      ["set_my_movie_copy_place", { p_tmdb_id: 1793, p_place: "apple_tv" }],
+      ["set_my_movie_copy_place", { p_tmdb_id: 1793, p_place: null }],
+    ]);
+  });
+
+  it("does not ask where on a watched movie's sheet", async () => {
+    await renderSheet({ showWhereToWatch: false, showWikipediaLink: true }, [{ tmdb_id: 1793 }]);
+    expect(screen.queryByRole("group", { name: "Where your copy is" })).not.toBeInTheDocument();
+  });
+
+  it("opens your copy from the drawn movie, without naming its store twice", async () => {
+    await renderSheet({
+      tonight: { bowlName: "Friday Night" },
+      webLaunchCandidate: { serviceName: "Apple TV", url: "https://tv.apple.com/movie/1", linkType: "title", isOwnedCopy: true },
+    }, [{ tmdb_id: 1793, place: "apple_tv" }]);
+    expect(screen.getByRole("link", { name: /watch on apple tv/i })).toHaveAttribute("href", "https://tv.apple.com/movie/1");
+    expect(screen.queryByText("You have it")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /where else to watch/i })).not.toBeInTheDocument();
+  });
+
   it("lets a service you rank first still lead the drawn movie", async () => {
     await renderSheet({
       tonight: { bowlName: "Friday Night" },

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { withOwnedProviderNames } from "../utils/ownedMovies";
 import {
+  getCopyPlace,
   getOwnedMoviesVersion,
   isMovieOwned,
   loadOwnedMovies,
+  setCopyPlace,
   setMovieOwned,
   subscribeOwnedMovies,
 } from "../lib/ownedMovies";
@@ -20,23 +22,36 @@ export function useOwnedMoviesVersion() {
   return useSyncExternalStore(subscribeOwnedMovies, getOwnedMoviesVersion);
 }
 
-/** Whether you have one movie, and the toggle for it. */
+/**
+ * Whether you have one movie and where your copy is, with the toggle for each.
+ * Choosing the place already chosen takes the answer back.
+ */
 export default function useOwnedMovie(tmdbId) {
   useOwnedMoviesVersion();
   const owned = isMovieOwned(tmdbId);
+  const place = getCopyPlace(tmdbId);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const toggle = useCallback(async () => {
+  const save = useCallback(async (change) => {
     if (isSaving) return;
     setIsSaving(true);
     setError("");
-    const result = await setMovieOwned(tmdbId, !isMovieOwned(tmdbId));
+    const result = await change();
     setIsSaving(false);
     if (!result.ok) setError(result.message);
-  }, [isSaving, tmdbId]);
+  }, [isSaving]);
 
-  return { owned, toggle, isSaving, error };
+  const toggle = useCallback(
+    () => save(() => setMovieOwned(tmdbId, !isMovieOwned(tmdbId))),
+    [save, tmdbId]
+  );
+  const choosePlace = useCallback(
+    (next) => save(() => setCopyPlace(tmdbId, next === getCopyPlace(tmdbId) ? null : next)),
+    [save, tmdbId]
+  );
+
+  return { owned, place, toggle, choosePlace, isSaving, error };
 }
 
 /**

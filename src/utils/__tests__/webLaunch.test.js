@@ -130,6 +130,55 @@ describe("resolvePreferredLaunchTarget", () => {
   });
 });
 
+describe("your own copy", () => {
+  const buy = { service: "Apple TV", type: "buy", webUrl: "https://tv.apple.com/us/movie/heat/1" };
+  const heat = {
+    providerLinks: [{ ...buy, type: "rent", webUrl: "https://tv.apple.com/us/movie/heat/rent" }, buy],
+    userServices: ["Netflix", "I have it"],
+    movieProviders: ["I have it"],
+    title: "Heat",
+    copyPlace: "apple_tv",
+  };
+
+  it("opens the title page at the store it was bought from", () => {
+    expect(resolvePreferredLaunchTarget(heat)).toMatchObject({
+      serviceName: "Apple TV", url: buy.webUrl, linkType: "title", isOwnedCopy: true,
+    });
+  });
+
+  it("uses that store's rent link when no buy link came back", () => {
+    expect(resolvePreferredLaunchTarget({ ...heat, providerLinks: heat.providerLinks.slice(0, 1) })).toMatchObject({
+      url: "https://tv.apple.com/us/movie/heat/rent", linkType: "title",
+    });
+  });
+
+  it("searches that store without a link, and never opens another store's", () => {
+    expect(resolvePreferredLaunchTarget({ ...heat, copyPlace: "prime_video" })).toMatchObject({
+      serviceName: "Prime Video", url: "https://www.amazon.com/s?k=Heat&i=instant-video", linkType: "search",
+    });
+    expect(resolvePreferredLaunchTarget({ ...heat, providerLinks: [] })).toMatchObject({
+      serviceName: "Apple TV", url: "https://tv.apple.com/search?term=Heat", linkType: "search",
+    });
+  });
+
+  it("falls back to the search when the television cannot open the link", () => {
+    const providerLinks = [{ ...buy, webUrl: "https://itunes.apple.com/us/movie/1" }];
+    expect(resolvePreferredLaunchTarget({ ...heat, providerLinks, acceptLink: isTvAppRentalLink })).toMatchObject({
+      url: "https://tv.apple.com/search?term=Heat", linkType: "search",
+    });
+  });
+
+  it("keeps the rank you gave it, and opens nothing for a disc or an unsaid place", () => {
+    const both = { ...heat, movieProviders: ["I have it", "Netflix"] };
+    expect(resolvePreferredLaunchTarget(both).serviceName).toBe("Netflix");
+    const mineFirst = { ...both, userServices: ["I have it", "Netflix"] };
+    expect(resolvePreferredLaunchTarget(mineFirst).serviceName).toBe("Apple TV");
+    for (const copyPlace of ["disc", "other", null]) {
+      expect(resolvePreferredLaunchTarget({ ...mineFirst, copyPlace })).toBeNull();
+    }
+  });
+});
+
 describe("getAutoStartSurface", () => {
   it("recognises the Google TV app by its user agent tag", () => {
     expect(getAutoStartSurface({

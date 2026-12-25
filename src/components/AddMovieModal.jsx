@@ -428,13 +428,15 @@ export default function AddMovieModal({
         : null;
   // The logos are everywhere else: the service or store already on the
   // primary button is not repeated behind them.
-  const primaryRentStore = !webLaunchCandidate && !isOwnedMovie && rentCandidate?.linkType === "rent" ? rentCandidate.storeName : null;
+  const primaryStore = webLaunchCandidate
+    ? (webLaunchCandidate.isOwnedCopy ? webLaunchCandidate.serviceName : null)
+    : !isOwnedMovie && rentCandidate?.linkType === "rent" ? rentCandidate.storeName : null;
   const tonightProviders = tonight
     ? uniqueProvidersByName([
       ...streamingGroups.flatMap((group) => group.providers)
         .filter((provider) => normalizeStreamingServices([provider.name])[0] !== webLaunchCandidate?.serviceName),
       ...storeGroups.flatMap((group) => group.providers)
-        .filter((provider) => !primaryRentStore || normalizeRentalStore(provider.name) !== primaryRentStore),
+        .filter((provider) => !primaryStore || normalizeRentalStore(provider.name) !== primaryStore),
     ])
     : [];
   const tonightProviderLogos = tonightProviders
