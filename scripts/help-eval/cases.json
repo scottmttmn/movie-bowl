@@ -45,6 +45,8 @@
   { "q": "stop sharing my watch history", "topic": "share_watch_history" },
   { "q": "how do I use this on my TV", "topic": "tv" },
   { "q": "change my name", "topic": "display_name" },
+  { "q": "can I add movies from Claude", "topic": "connect_assistant" },
+  { "q": "hook this up to my AI assistant", "topic": "connect_assistant" },
   { "q": "delete my account", "topic": "delete_account" },
   { "q": "can it pick a restaurant", "topic": "anything_bowl" },
   { "q": "the draw button did nothing the first time I tapped it", "topic": null },

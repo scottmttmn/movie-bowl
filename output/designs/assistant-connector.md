@@ -115,8 +115,17 @@ unheard announcement is logged and the answer is unchanged.
 The functions read `SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (or
 `SUPABASE_ANON_KEY`), which every deployment already has.
 
+## Showing people how
+
+Quiet on purpose, since few people use these assistants yet: nothing on the
+bowl page or the About page. Settings > Account has a **Connect an assistant**
+row (`ConnectAssistantSheet`) with a sample exchange, this deploy's address to
+copy, and Claude's steps in Claude's own button names, linking to its
+connectors page. The ? panel's `connect_assistant` topic points at the row.
+
 ## Not yet
 
-- A help topic in `src/utils/helpTopics.js`.
+- Meta Muse in that sheet, once it has been tried against production. Its
+  setup asks for a client ID, so it would be one message to copy into Muse.
 - A place in Settings to see and disconnect connected assistants
   (`auth.oauth.listGrants` / `revokeGrant`). Until then, disconnect in Claude.

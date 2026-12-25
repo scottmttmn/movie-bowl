@@ -564,4 +564,27 @@ describe("UserSettings", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("shows how to connect an assistant to this deploy, and returns to the row", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    try {
+      renderSettings();
+      const row = screen.getByRole("button", { name: /connect an assistant/i });
+      fireEvent.click(row);
+
+      const sheet = screen.getByRole("dialog", { name: "Connect an assistant" });
+      expect(within(sheet).getByRole("link", { name: /open claude's connectors/i }))
+        .toHaveAttribute("href", "https://claude.ai/customize/connectors");
+      fireEvent.click(within(sheet).getByRole("button", { name: "Copy address" }));
+      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/api/mcp`);
+      expect(await within(sheet).findByText("Copied")).toBeInTheDocument();
+
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(row).toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

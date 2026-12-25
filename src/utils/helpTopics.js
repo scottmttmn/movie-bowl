@@ -299,6 +299,14 @@ export const HELP_TOPICS = [
     label: "Profile",
   },
   {
+    id: "connect_assistant",
+    ask: "Use Movie Bowl from Claude or another AI assistant; connect Claude; have an assistant add a movie or draw for me, by voice or chat.",
+    answer: "Connect Claude, then just ask it to add a movie or draw.",
+    to: "/settings",
+    target: "connect-assistant",
+    label: "Connect an assistant",
+  },
+  {
     id: "delete_account",
     ask: "Delete my account; remove all my data; sign out everywhere.",
     answer: "Delete your account at the bottom of Settings.",

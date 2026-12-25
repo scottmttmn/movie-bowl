@@ -48,3 +48,27 @@ test("a question with no answer goes to Scott as feedback in one tap", async ({ 
     expect.objectContaining({ message: "can it order the pizza for me", page: `/bowl/${BOWL.id}` }),
   ]);
 });
+
+// The sheet is taller than most; a phone needs its address and link on screen.
+test("the ? leads to connecting an assistant, whose steps fit the screen", async ({ page, backend }) => {
+  await seedBowl(backend);
+  backend.state.helpTopics["can I add movies from Claude"] = "connect_assistant";
+  await backend.authenticate(page);
+  await page.goto(`/bowl/${BOWL.id}`);
+
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Help" });
+  await panel.getByRole("textbox", { name: "Question" }).fill("can I add movies from Claude");
+  await panel.getByRole("button", { name: "Ask" }).click();
+  await panel.getByRole("button", { name: "Connect an assistant" }).click();
+
+  const row = page.locator("#connect-assistant");
+  await expect(row).toHaveClass(/help-target/);
+  await row.click();
+  const sheet = page.getByRole("dialog", { name: "Connect an assistant" });
+  await expect(sheet.getByText("127.0.0.1:4173/api/mcp")).toBeInViewport();
+  await expect(sheet.getByRole("link", { name: "Open Claude's connectors" })).toBeInViewport();
+  await expect(sheet.getByText("Tap Connect")).toBeInViewport({ ratio: 1 });
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toHaveCount(0);
+});
