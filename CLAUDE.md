@@ -751,9 +751,10 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   which at two credits each leaves about 100 of the plan's 2,500 monthly credits
   for the scheduled API checks). Add and draw events warm the private cache; public adds do not.
   Rent and buy links are filed under the store that sells them
-  (`utils/rentalStores.js`), not under a streaming service. Only the rent links
-  are used, and only by the rent button a drawn movie offers when none of your
-  services carry it (`resolveRentTarget` drops buy links). The TV
+  (`utils/rentalStores.js`), not under a streaming service. Two buttons on
+  a drawn movie use them: Rent, when none of your services carry it
+  (`resolveRentTarget`, rent links only), and Watch, when your own copy is at
+  that store (`resolvePreferredLaunchTarget`, buy links first). The TV
   offers only Apple TV and Prime Video (`isTvAppRentalLink`), the two stores the
   Google TV app knows how to hand off to; another needs the shell updated first.
 - `api/title-departures/lookup` (through `movie-cache`) is authenticated and
