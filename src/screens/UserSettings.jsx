@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import useUserStreamingServices from "../hooks/useUserStreamingServices";
 import useAutosave, { valuesAreEqual } from "../hooks/useAutosave";
 import AutosaveStatus from "../components/AutosaveStatus";
 import SettingsSectionNav from "../components/SettingsSectionNav";
+import ConnectAssistantSheet from "../components/ConnectAssistantSheet";
 import ServiceLogo from "../components/ServiceLogo";
 import StreamingServiceRanking from "../components/StreamingServiceRanking";
 import { RENTAL_STORES, RENT_FROM_ANY, RENT_FROM_OFF } from "../utils/rentalStores";
@@ -81,6 +83,9 @@ function ServicePicker({ initiallyOpen, children }) {
 export default function UserSettings() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [isConnectingAssistant, setIsConnectingAssistant] = useState(false);
+  const connectAssistantRef = useRef(null);
+  const getConnectAssistantRow = useCallback(() => connectAssistantRef.current, []);
   const [searchTerm, setSearchTerm] = useState("");
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
@@ -577,6 +582,21 @@ export default function UserSettings() {
               <p className="mt-1 break-all text-sm text-slate-200">{accountEmail || "Unavailable"}</p>
             </div>
 
+            <button
+              id="connect-assistant"
+              ref={connectAssistantRef}
+              type="button"
+              onClick={() => setIsConnectingAssistant(true)}
+              className="surface-card mt-3 flex w-full items-center gap-3 px-3.5 py-3 text-left transition hover:border-slate-600 hover:bg-slate-900/60"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-2.7A7.5 7.5 0 1 1 20 11.5z" /><path d="M12.5 8v7M9 11.5h7" /></svg>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold text-slate-100">Connect an assistant</span>
+                <span className="mt-0.5 block text-sm text-slate-400">Add movies and draw from Claude</span>
+              </span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+
             <div className="mt-6 border-t border-rose-900/60 pt-5">
               <h3 className="text-base font-semibold text-rose-300">Delete account</h3>
               <p className="mt-1 text-sm text-slate-400">
@@ -593,6 +613,11 @@ export default function UserSettings() {
           </section>
         </div>
       </div>
+
+      {isConnectingAssistant && createPortal(
+        <ConnectAssistantSheet onClose={() => setIsConnectingAssistant(false)} getInvoker={getConnectAssistantRow} />,
+        document.body,
+      )}
 
       {isDeleteDialogOpen && (
         <div
