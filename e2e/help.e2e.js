@@ -69,6 +69,13 @@ test("the ? leads to connecting an assistant, whose steps fit the screen", async
   await expect(sheet.getByText("127.0.0.1:4173/api/mcp")).toBeInViewport();
   await expect(sheet.getByRole("link", { name: "Open Claude's connectors" })).toBeInViewport();
   await expect(sheet.getByText("Tap Connect")).toBeInViewport({ ratio: 1 });
+
+  // A phone on its side is shorter than the sheet, so the sheet scrolls; the
+  // page behind it is locked and cannot.
+  await page.setViewportSize({ width: 740, height: 360 });
+  await expect(sheet.getByRole("button", { name: "Close" })).toBeInViewport({ ratio: 1 });
+  await sheet.getByText("Tap Connect").scrollIntoViewIfNeeded();
+  await expect(sheet.getByText("Tap Connect")).toBeInViewport({ ratio: 1 });
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(sheet).toHaveCount(0);
 });

@@ -17,7 +17,7 @@ export default function ConnectAssistantSheet({ onClose, getInvoker = null }) {
 
   return (
     <div className="modal-overlay z-50" role="presentation">
-      <div ref={dialog} tabIndex={-1} className="modal-surface max-w-lg p-5 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="assistant-title">
+      <div ref={dialog} tabIndex={-1} className="modal-surface max-h-[92dvh] max-w-lg overflow-y-auto p-5 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="assistant-title">
         <div className="mb-4 flex items-center justify-between">
           <h3 id="assistant-title" className="section-title text-xl">Connect an assistant</h3>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>✕</button>
