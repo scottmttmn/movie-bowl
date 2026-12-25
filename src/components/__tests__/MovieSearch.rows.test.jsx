@@ -18,6 +18,8 @@ vi.mock("../../lib/ownedMovies", () => ({
     return () => mocks.owned.listeners.delete(listener);
   },
   setMovieOwned: async () => ({ ok: true }),
+  getCopyPlace: () => null,
+  setCopyPlace: async () => ({ ok: true }),
 }));
 
 function setOwned(ids) {

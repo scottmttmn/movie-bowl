@@ -42,7 +42,7 @@ test("marking a movie you have keeps it in a draw that favors your services", as
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expect(sheet.getByText("✓ Your services")).toBeVisible();
 
-  expect(backend.state.user_owned_movies).toEqual([{ user_id: "user-smoke", tmdb_id: 1793 }]);
+  expect(backend.state.user_owned_movies).toEqual([{ user_id: "user-smoke", tmdb_id: 1793, place: null }]);
   expect(backend.state.profiles[0].streaming_services).toEqual(["Netflix", "I have it"]);
 
   await sheet.getByRole("button", { name: "Close" }).click();
@@ -58,4 +58,49 @@ test("marking a movie you have keeps it in a draw that favors your services", as
   await watchedToggle.click();
   await expect(watchedToggle).toHaveAttribute("aria-pressed", "false");
   expect(backend.state.user_owned_movies).toEqual([]);
+});
+
+test("a drawn movie you bought opens where you bought it", async ({ page, backend }) => {
+  seed(backend);
+  const { state } = backend;
+  state.bowl_movies = state.bowl_movies.filter((slip) => slip.tmdb_id === 1793);
+  state.providerLinks[1793] = [
+    { service: "Apple TV", type: "buy", webUrl: "https://tv.apple.com/us/movie/the-long-goodbye/1", iosUrl: null, androidUrl: null },
+  ];
+  await backend.authenticate(page);
+  await page.goto(`/bowl/${BOWL}`);
+
+  await page.getByRole("button", { name: /^My Movies/ }).click();
+  await page.getByRole("button", { name: "Details for The Long Goodbye" }).click();
+  const sheet = page.getByRole("dialog", { name: "The Long Goodbye" });
+  await sheet.getByRole("button", { name: /I have it/ }).click();
+  const appleTv = sheet.getByRole("group", { name: "Where your copy is" }).getByRole("button", { name: "Apple TV" });
+  await appleTv.click();
+  await expect(appleTv).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => state.user_owned_movies).toEqual([{ user_id: "user-smoke", tmdb_id: 1793, place: "apple_tv" }]);
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: /Draw movie from bowl\. Press and hold to draw\./ }).press("Enter");
+  await page.getByRole("button", { name: "Reveal Movie" }).click();
+  await expect(page.getByRole("link", { name: /Watch on Apple TV/ })).toHaveAttribute(
+    "href", "https://tv.apple.com/us/movie/the-long-goodbye/1"
+  );
+});
+
+test("the television opens your own copy too", async ({ page, backend }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith("mobile"), "A television is never a phone.");
+  seed(backend);
+  const { state } = backend;
+  state.profiles[0].streaming_services.push("I have it");
+  state.bowl_movies = state.bowl_movies.filter((slip) => slip.tmdb_id === 1793);
+  // No link came back for it, so the store's own search has to do.
+  state.user_owned_movies.push({ user_id: "user-smoke", tmdb_id: 1793, place: "prime_video" });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await backend.authenticate(page);
+  await page.goto(`/tv/bowl/${BOWL}`);
+  await page.getByRole("button", { name: /draw a movie/i }).click();
+  await page.getByRole("button", { name: "Draw", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Watch on Prime Video" })).toHaveAttribute(
+    "href", "https://www.amazon.com/s?k=The%20Long%20Goodbye&i=instant-video", { timeout: 15_000 }
+  );
 });

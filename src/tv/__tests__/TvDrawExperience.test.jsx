@@ -164,6 +164,18 @@ describe("TvRevealScreen", () => {
       expect(screen.getByRole("img", { name: "You have it. Also on Apple TV" })).toBeInTheDocument();
     });
 
+    it("opens your own copy, and does not say again that you have it", () => {
+      renderReveal({ ...movie, streamingProviders: ["I have it"] }, {
+        rentCandidate,
+        webLaunchCandidate: { serviceName: "Apple TV", url: rentCandidate.url, linkType: "title", isOwnedCopy: true },
+      });
+      const watch = screen.getByRole("link", { name: "Watch on Apple TV" });
+      expect(watch).toHaveAttribute("href", rentCandidate.url);
+      expect(watch.querySelector(".tv-rent-mark")).toBeNull();
+      expect(watch.querySelector("img")).not.toBeNull();
+      expect(screen.queryByRole("img", { name: /You have it/ })).not.toBeInTheDocument();
+    });
+
     it("keeps the store's name on the button when its logo fails to load", () => {
       renderReveal(movie, { rentCandidate });
 

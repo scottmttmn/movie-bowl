@@ -1,4 +1,5 @@
 import { describeServicePlace } from "../../utils/ownedMovies";
+import useOwnedMovie from "../../hooks/useOwnedMovies";
 import {
   useCallback,
   useEffect,
@@ -823,6 +824,7 @@ export default function TvTonightScreen({ userId }) {
     rememberReadout(drawReadoutViewKey, userId, JSON.parse(settledDrawReadoutKey));
   }, [drawReadoutViewKey, userId, settledDrawReadoutKey]);
   const shownDrawReadout = settledDrawReadout || heldDrawReadout;
+  const { place: copyPlace } = useOwnedMovie(drawnMovie?.tmdb_id ?? drawnMovie?.id);
   const preferredWebLaunchCandidate = useMemo(() => {
     if (!drawnMovie) return null;
 
@@ -831,8 +833,10 @@ export default function TvTonightScreen({ userId }) {
       userServices: streamingServices,
       movieProviders: drawnMovie.streamingProviders || [],
       title: drawnMovie.title || "",
+      copyPlace,
+      acceptLink: isTvAppRentalLink,
     });
-  }, [drawnMovie, streamingServices, providerLinks]);
+  }, [drawnMovie, streamingServices, providerLinks, copyPlace]);
   // Until the account's services and "Rent from" choice have actually loaded,
   // the defaults would offer a paid rental to someone who streams the movie or
   // turned rentals off, so the TV offers none.

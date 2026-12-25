@@ -81,9 +81,9 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
 
 - I have it: **built December 2026** -- one tap marks a movie you can watch
   without a service (a disc, a bought copy, Google TV Freeplay), and it counts
-  as one more ranked service of yours (`output/designs/i-have-it.md`). Later:
-  open a marked movie bought on Apple TV or Prime Video straight to its title
-  page, from the store buy link the rent lookup already returns. Revisit
+  as one more ranked service of yours (`output/designs/i-have-it.md`). Since
+  December 25, 2026 a mark can say where the copy is, and one on Apple TV or
+  Prime Video opens there from the drawn movie. Revisit
   Freeplay as a real service once JustWatch lists it (it did not on
   December 4, 2026).
 

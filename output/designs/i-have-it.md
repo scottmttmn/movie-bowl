@@ -1,6 +1,6 @@
 # I have it
 
-Status: built (December 2026). The follow-up below is not.
+Status: built (December 2026), with where your copy is added December 25, 2026.
 
 ## Why
 
@@ -26,32 +26,52 @@ the next mark adds it again too. Because it is a service, everything that alread
 "can I watch this?" answers without special cases: favor my services, top
 service first, the count under the bowl, solo draw and the TV.
 
-It does not say how you have the movie. Picking a kind (disc, digital copy,
-Freeplay, elsewhere) was mocked as an option and set aside as one tap more than
-the common case needs.
+## Where your copy is
+
+A drawn movie you own used to say "You have it" and stop there. So once a movie
+is marked, its sheet asks where, with four small tiles: a disc, Apple TV, Prime
+Video, or somewhere else. Marking is still one tap; the tiles start unchosen,
+nothing requires an answer, and pressing the chosen one takes it back. Taking
+the mark off forgets the place with it.
+
+Apple TV and Prime Video are the two that open, on a phone, a computer and the
+television alike. The drawn movie's button becomes "Watch on Apple TV" and goes
+to the movie's page there, which shows Play to someone who bought it. The page
+is the store's buy or rent link, already fetched for the Rent button, so it
+costs no extra lookup; without one the button opens that store's search. A
+disc, somewhere else, or no answer keeps "You have it".
+
+It holds the rank **I have it** holds: a service above it still leads, and it
+leads the ones below. Like any service with a title page, it can open by itself
+when the previews end. That page never charges anyone on its own.
 
 ## Where it shows
 
 - **A movie's sheet**, in Where to watch, as a pill beside your services:
   dashed with a + until pressed, then green with a check.
 - **A watched movie's sheet** (Watch History and a bowl's Watched), beside the
-  Wikipedia pill. That is where you mark a movie you bought after seeing it.
-- **The drawn movie**: "You have it" in place of the Rent button. A service you
+  Wikipedia pill. That is where you mark a movie you bought after seeing it. It
+  does not ask where.
+- **The drawn movie**: "Watch on Apple TV" or "Watch on Prime Video" when your
+  copy is there, otherwise "You have it", in place of the Rent button. A service you
   rank above I have it still leads with its Watch button; ranked below it,
   it starts nothing on its own.
 - **Search results** say "You have it" before the services that carry it.
 - **The count under the bowl** says "2 you have", never "2 on I have it".
 - **The TV** leaves the rental out and leads its logo row with the I have it
-  glyph, named "You have it" to a screen reader. Marking is phone and web only.
+  glyph, named "You have it" to a screen reader, unless its button opens your
+  copy. Marking is phone and web only.
 
-Left alone: the Bowl Settings service chart (paid services only), departure
-notices (nothing to leave), and Watch links (nothing to open).
+Left alone: the Bowl Settings service chart (paid services only), and departure
+notices (nothing to leave).
 
 ## How
 
 - `user_owned_movies` (user, TMDB id), read your own, written only through
   `set_my_movie_owned`, which also appends the service to your list and returns
   the list as saved.
+- `user_owned_movies.place` is written only through `set_my_movie_copy_place`;
+  `resolvePreferredLaunchTarget` turns it into the button.
 - `lib/ownedMovies.js` reads the marks once per account and lays the service
   over provider data: `fetchStreamingProviders` for live lookups, and the
   bowl's daily filter cache in `useBowlFilterMetadata`. Neither cache stores
@@ -59,11 +79,3 @@ notices (nothing to leave), and Watch links (nothing to open).
   on the store's version, so a mark moves the count like adding a service.
 - A marks read that fails or hangs past four seconds counts as nothing marked:
   the app as it was before marks.
-
-## Follow-up, not built
-
-For a movie you bought on Apple TV or Prime Video, the drawn movie could open
-it there. The Watchmode lookup behind the Rent button already returns each
-store's buy link, which is the same title page; an owned movie shows Play there
-instead of Rent. A first cut would turn "You have it" into "Open in [your Rent
-from store]" for a marked movie with that store's link.

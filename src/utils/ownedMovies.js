@@ -6,6 +6,7 @@
 // output/designs/i-have-it.md.
 import { getProviderLogoUrl } from "./getProviderLogoUrl.js";
 import { getServiceLogoPath } from "./providerLogos.js";
+import { normalizeServiceName } from "./streamingServices.js";
 
 export const OWNED_SERVICE = "I have it";
 
@@ -24,10 +25,25 @@ export function describeServicePlace(service) {
   return isOwnedService(service) ? "you have" : `on ${service}`;
 }
 
-// The logo for any service a person can have, ours included.
+// The logo for any service a person can have, ours included. "Apple TV", the
+// store, wears the same logo as the service it shares an app with.
 export function getServiceLogoUrl(service, size = "w92") {
   if (isOwnedService(service)) return OWNED_SERVICE_LOGO_URL;
-  return getProviderLogoUrl(getServiceLogoPath(service), size);
+  return getProviderLogoUrl(getServiceLogoPath(normalizeServiceName(service)), size);
+}
+
+// Where a copy can be, by the id user_owned_movies.place keeps. A place with a
+// `store` can be opened, so a drawn movie leads there; the others are only
+// yours to reach.
+export const COPY_PLACES = [
+  { id: "disc", label: "Disc" },
+  { id: "apple_tv", label: "Apple TV", store: "Apple TV" },
+  { id: "prime_video", label: "Prime Video", store: "Prime Video" },
+  { id: "other", label: "Somewhere else" },
+];
+
+export function getCopyStore(place) {
+  return COPY_PLACES.find((option) => option.id === place)?.store || null;
 }
 
 const OWNED_PROVIDER = Object.freeze({

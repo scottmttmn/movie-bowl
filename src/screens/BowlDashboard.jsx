@@ -106,7 +106,7 @@ import {
   RUNTIME_FILTER_MIN_MINUTES,
 } from "../utils/drawSettings";
 import { DEFAULT_DRAW_METHOD, getDrawMethod, normalizeDrawMethod } from "../utils/drawMethods";
-import { useLiveOwnedProviders } from "../hooks/useOwnedMovies";
+import useOwnedMovie, { useLiveOwnedProviders } from "../hooks/useOwnedMovies";
 
 
 // Stable, so an empty room does not change the pool count's inputs each render.
@@ -1012,6 +1012,7 @@ export default function BowlDashboard() {
       drawnMovie?.tmdb_id ?? drawnMovie?.id,
       drawnMovie?.streamingProviders
     );
+    const { place: drawnMovieCopyPlace } = useOwnedMovie(drawnMovie?.tmdb_id ?? drawnMovie?.id);
     const drawnMovieMatchingProviders = useMemo(
       () => (drawnMovie ? matchUserServices(drawnMovieProviders, userStreamingServices) : []),
       [drawnMovie, drawnMovieProviders, userStreamingServices]
@@ -1025,11 +1026,13 @@ export default function BowlDashboard() {
         userServices: userStreamingServices,
         movieProviders: drawnMovieProviders,
         title: drawnMovie.title || "",
+        copyPlace: drawnMovieCopyPlace,
       });
     }, [
       drawnMovie,
       drawnMovieProviders,
       drawnMovieMatchingProviders,
+      drawnMovieCopyPlace,
       userStreamingServices,
       providerLinks,
     ]);

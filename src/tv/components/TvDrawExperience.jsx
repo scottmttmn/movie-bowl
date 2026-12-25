@@ -5,7 +5,6 @@ import { getDrawMethod } from "../../utils/drawMethods";
 import { getDrawRevealAnnouncement } from "../../utils/drawReveal";
 import ProviderLinksAttribution from "../../components/ProviderLinksAttribution";
 import AvailabilityAttribution from "../../components/AvailabilityAttribution";
-import { getServiceLogoPath } from "../../utils/providerLogos";
 import { getBackdropUrl } from "../../utils/getBackdropUrl";
 import { getPosterUrl } from "../../utils/getPosterUrl";
 import { getProviderLogoUrl } from "../../utils/getProviderLogoUrl";
@@ -13,7 +12,7 @@ import { getMovieAttributionLabel, isStarterPackMovie } from "../../utils/drawBu
 import { getMovieReleaseStatus } from "../../utils/movieReleaseStatus";
 import { normalizeRentalStore } from "../../utils/rentalStores";
 import { isFailedLaunchUrl } from "../../utils/webLaunch";
-import { OWNED_SERVICE_LOGO_URL, isOwnedService } from "../../utils/ownedMovies";
+import { OWNED_SERVICE, OWNED_SERVICE_LOGO_URL, getServiceLogoUrl, isOwnedService } from "../../utils/ownedMovies";
 import TvBrand from "./TvBrand";
 import TvFullscreenTrailer from "./TvFullscreenTrailer";
 
@@ -208,7 +207,12 @@ function TvTonightPick({
   const authorInitial = String(author || "").trim().charAt(0).toUpperCase();
   const primaryStore = offersRent ? rentCandidate.storeName : null;
   const otherLogos = [];
-  const seen = new Set([webLaunchCandidate?.serviceName, primaryStore].filter(Boolean));
+  // A button that opens your own copy already says you have it.
+  const seen = new Set([
+    webLaunchCandidate?.serviceName,
+    webLaunchCandidate?.isOwnedCopy ? OWNED_SERVICE : null,
+    primaryStore,
+  ].filter(Boolean));
   if (showWhereToWatch) {
     providerNames.forEach((name) => {
       if (seen.has(name)) return;
@@ -247,7 +251,7 @@ function TvTonightPick({
     : null;
   const primaryLogoUrl = primary?.rent
     ? rentLogoUrl
-    : primary ? getProviderLogoUrl(getServiceLogoPath(primary.service), "w92") : null;
+    : primary ? getServiceLogoUrl(primary.service) : null;
   // The logo names the service, so beside it the button says only what
   // pressing it does. Until the logo has actually loaded, and for good if it
   // fails, the button keeps the name; the full sentence is always the

@@ -333,7 +333,8 @@ Tables the app touches: `profiles`, `bowls`, `bowl_members`, `bowl_movies`,
 `title_departures`, `title_departure_usage` (the last two are server-only),
 `watch_history_share_links` (sealed; its functions only), `user_movie_ratings`
 (read your own; written through `set_my_movie_rating`), `user_owned_movies`
-(read your own; written through `set_my_movie_owned`), `bowl_mix_links` and
+(read your own; written through `set_my_movie_owned` and
+`set_my_movie_copy_place`), `bowl_mix_links` and
 `bowl_mix_guests` (sealed; the one-night mix's functions only). `bowl_movie_queue` is legacy: sealed, never written to, and nothing promotes from it.
 
 The interface says **home bowl**; the database says **default**, and likewise
@@ -434,7 +435,7 @@ because they are the atomic/permission-checked path:
 `save_my_watch_history_share_link`, `delete_my_watch_history_share_link`,
 `get_shared_watch_history`, `import_my_watch_events`, `undo_my_watch_import`,
 `set_my_movie_rating`, `get_bowl_watched_ratings`,
-`set_my_movie_owned`, `get_bowl_mix`, `get_bowl_mix_link`, `get_bowl_mix_invite`,
+`set_my_movie_owned`, `set_my_movie_copy_place`, `get_bowl_mix`, `get_bowl_mix_link`, `get_bowl_mix_invite`,
 `join_bowl_mix`, `leave_bowl_mix`, `settle_bowl_mix_draw`.
 
 Invitations live at `/invites`, the one surface that sends, accepts, declines,
@@ -666,8 +667,10 @@ sheet and is then carried by one more service of theirs, `I have it`, ranked in
 their list like any other (`utils/ownedMovies.js`, `lib/ownedMovies.js`). The
 mark is laid over provider data where it is read, by `fetchStreamingProviders`
 and over the bowl's filter cache, and never stored in either cache. Nothing in
-the draw knows it is special, which is the point. See
-`output/designs/i-have-it.md`.
+the draw knows it is special, which is the point. A mark can also say where the
+copy is (`user_owned_movies.place`): Apple TV and Prime Video make the drawn
+movie's button open it there, at the rank `I have it` holds, and a disc or an
+unsaid place opens nothing. See `output/designs/i-have-it.md`.
 
 Draw access is per bowl: `bowls.draw_access_mode` is `"all_members"` or
 `"selected_members"`, with the allow-list in `bowl_draw_permissions`, saved
@@ -748,9 +751,10 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   which at two credits each leaves about 100 of the plan's 2,500 monthly credits
   for the scheduled API checks). Add and draw events warm the private cache; public adds do not.
   Rent and buy links are filed under the store that sells them
-  (`utils/rentalStores.js`), not under a streaming service. Only the rent links
-  are used, and only by the rent button a drawn movie offers when none of your
-  services carry it (`resolveRentTarget` drops buy links). The TV
+  (`utils/rentalStores.js`), not under a streaming service. Two buttons on
+  a drawn movie use them: Rent, when none of your services carry it
+  (`resolveRentTarget`, rent links only), and Watch, when your own copy is at
+  that store (`resolvePreferredLaunchTarget`, buy links first). The TV
   offers only Apple TV and Prime Video (`isTvAppRentalLink`), the two stores the
   Google TV app knows how to hand off to; another needs the shell updated first.
 - `api/title-departures/lookup` (through `movie-cache`) is authenticated and

@@ -38,9 +38,11 @@ const { state, supabaseMock } = vi.hoisted(() => {
 vi.mock("../supabase", () => ({ supabase: supabaseMock }));
 
 import {
+  getCopyPlace,
   isMovieOwned,
   loadOwnedMovies,
   resetOwnedMovies,
+  setCopyPlace,
   setMovieOwned,
   subscribeOwnedMovies,
   subscribeOwnedServicesSaved,
@@ -123,6 +125,38 @@ describe("ownedMovies", () => {
     expect(isMovieOwned(1793)).toBe(true);
   });
 
+  it("reads where each copy is, and keeps it when the movie is marked again", async () => {
+    state.rows = [{ tmdb_id: 1793, place: "disc" }, { tmdb_id: 655, place: null }];
+    await loadOwnedMovies();
+    expect([getCopyPlace(1793), getCopyPlace(655), getCopyPlace(42)]).toEqual(["disc", null, null]);
+    await setMovieOwned(1793, true);
+    expect(getCopyPlace(1793)).toBe("disc");
+  });
+
+  it("saves where a copy is, marking the movie too, and takes the answer back", async () => {
+    expect((await setCopyPlace(655, "apple_tv")).ok).toBe(true);
+    expect(isMovieOwned(655)).toBe(true);
+    expect(getCopyPlace(655)).toBe("apple_tv");
+    await setCopyPlace(655, null);
+    expect(isMovieOwned(655)).toBe(true);
+    expect(getCopyPlace(655)).toBeNull();
+    expect(state.rpcCalls).toEqual([
+      ["set_my_movie_copy_place", { p_tmdb_id: 655, p_place: "apple_tv" }],
+      ["set_my_movie_copy_place", { p_tmdb_id: 655, p_place: null }],
+    ]);
+  });
+
+  it("puts the last place back when saving a new one fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    state.rows = [{ tmdb_id: 1793, place: "disc" }];
+    await loadOwnedMovies();
+    state.rpcResult = { data: null, error: { code: "500" } };
+    expect((await setCopyPlace(1793, "apple_tv")).ok).toBe(false);
+    expect(getCopyPlace(1793)).toBe("disc");
+    expect((await setMovieOwned(1793, false)).ok).toBe(false);
+    expect(getCopyPlace(1793)).toBe("disc");
+  });
+
   it("refuses a custom title without asking the database", async () => {
     expect((await setMovieOwned(-7, true)).ok).toBe(false);
     expect(state.rpcCalls).toEqual([]);
@@ -194,6 +228,29 @@ describe("ownedMovies", () => {
     expect(isMovieOwned(655)).toBe(true);
     expect(isMovieOwned(1793)).toBe(true);
     supabaseMock.from.mockImplementation(original);
+  });
+
+  it("keeps what a slow read brings back when a save made meanwhile fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers();
+    let releaseRead;
+    const slowRead = new Promise((resolve) => { releaseRead = resolve; });
+    supabaseMock.from.mockImplementationOnce(() => {
+      const query = {
+        select: () => query,
+        order: () => query,
+        range: async () => { await slowRead; return { data: [{ tmdb_id: 1793, place: "disc" }], error: null }; },
+      };
+      return query;
+    });
+    state.rpcResult = { data: null, error: { code: "500" } };
+    const saving = setCopyPlace(1793, "apple_tv");
+    await vi.advanceTimersByTimeAsync(4000);
+    expect((await saving).ok).toBe(false);
+
+    releaseRead();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getCopyPlace(1793)).toBe("disc");
   });
 
   it("leaves the next account alone when a save from the last one fails late", async () => {

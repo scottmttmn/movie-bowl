@@ -70,6 +70,7 @@ function createInitialState() {
     user_movie_ratings: [],
     // Movies a person has marked "I have it", by TMDB id.
     user_owned_movies: [],
+    providerLinks: {},
     solo_draw_removed_copies: [],
     bowl_invites: [],
     bowl_add_links: [],
@@ -639,14 +640,20 @@ export class FakeBackend {
   async handleRatingRpc(route, rpcName, args) {
     const userId = this.state.currentUser?.id;
 
-    if (rpcName === "set_my_movie_owned") {
+    if (rpcName === "set_my_movie_owned" || rpcName === "set_my_movie_copy_place") {
       const tmdbId = Number(args.p_tmdb_id);
+      const mark = this.state.user_owned_movies.find(
+        (row) => row.user_id === userId && Number(row.tmdb_id) === tmdbId
+      );
+      const isPlacing = rpcName === "set_my_movie_copy_place";
+      const isOwned = isPlacing ? Boolean(args.p_place || mark) : args.p_owned;
+      const place = (isPlacing ? args.p_place : mark?.place) ?? null;
       const profile = this.state.profiles.find((row) => row.id === userId);
       this.state.user_owned_movies = this.state.user_owned_movies.filter(
         (row) => !(row.user_id === userId && Number(row.tmdb_id) === tmdbId)
       );
-      if (args.p_owned) {
-        this.state.user_owned_movies.push({ user_id: userId, tmdb_id: tmdbId });
+      if (isOwned) {
+        this.state.user_owned_movies.push({ user_id: userId, tmdb_id: tmdbId, place });
         const services = profile?.streaming_services || [];
         if (profile && !services.includes("I have it")) profile.streaming_services = [...services, "I have it"];
       }
@@ -1614,7 +1621,7 @@ export class FakeBackend {
     }
 
     if (url.pathname === "/api/provider-links/lookup" && method === "POST") {
-      await fulfillJson(route, { links: [] });
+      await fulfillJson(route, { links: this.state.providerLinks[body.id] || [] });
       return;
     }
     if (url.pathname === "/api/title-departures/lookup" && method === "POST") {
