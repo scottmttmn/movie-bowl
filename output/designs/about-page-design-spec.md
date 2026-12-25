@@ -63,6 +63,28 @@ Three rules came out of the revision and are worth keeping:
 The author's words, as written, are the source for this copy. Edit them for
 length and for obvious slips, never into marketing copy.
 
+## 0.2 Revision three — the top gets out of the way
+
+The bottom of the page sounded like Scott and the top still sounded like an
+advertisement, and the sample draw predated the reveal every bowl now plays.
+Scott chose this from a mockup on December 25, 2026.
+
+| Removed | Why | Replacement |
+| --- | --- | --- |
+| The hero's eyebrow, "the space between endless scrolling…" and "Built for couples, families…" | Three more ways to say the headline, before anyone had drawn anything | One sentence: who fills the bowl, and what picks |
+| The thesis, "chance is not a compromise" | A slogan standing between the hero and the best line on the page | Nothing; the story follows the hero |
+| "How this started" / "Why there is a bowl" | A heading announcing a sentence better than itself | That sentence, "Movie Bowl began because of a problem with my girlfriend.", as the heading |
+| The demo's own slip pop, its idle line and its paragraph explaining the odds | The app shows this now, so the page can too | `DrawRevealStage`, full screen, as a new bowl draws |
+
+The draw is now the hero's one filled button and comes before "Start a bowl" on
+a phone, because two identical red buttons left neither of them first.
+
+The page also shows the app once: a phone and a television mid-draw, under
+"There are quite a few other features…". `tv-web-seam.md` had held the
+television back from this page until the Google TV app could be installed by
+anyone; Scott chose the picture ahead of that. It is a picture and nothing
+more. No sentence here offers the TV app or says how to get it.
+
 ## 1. Product Story
 
 Movie Bowl sits between two common ways of choosing what to watch:
@@ -127,14 +149,13 @@ of it is required to decode the product.
 
 1. Public top navigation
 2. Hero — headline and the live sample draw, side by side
-3. The thesis, set alone
-4. Why there is a bowl — the origin story
-5. Then I started noticing things — the marked list of problems and answers
-6. The paper directions, on paper
-7. Welcome, the signature, and the closing actions
-8. TMDB attribution
+3. The origin story, headed by its own first sentence
+4. Then I started noticing things — the marked list of problems and answers, then the phone and television picture
+5. The paper directions, on paper
+6. Welcome, the signature, and the closing actions
+7. TMDB attribution
 
-Six content blocks, no grid of cards anywhere, and one measure — `max-w-2xl` —
+Five content blocks, no grid of cards anywhere, and one measure — `max-w-2xl` —
 holding every block of prose from the story down, so the second half reads as
 one continuous letter rather than a stack of sections.
 
@@ -144,28 +165,16 @@ one continuous letter rather than a stack of sections.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Movie Bowl                                                   [menu]          │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│  A BETTER WAY TO CHOOSE MOVIE NIGHT      ┌──────────────────────────────────┐ │
-│                                          │ A SAMPLE BOWL   75 movies · 2 mem│ │
-│  Stop searching.                         │                                  │ │
+│                                          ┌──────────────────────────────────┐ │
+│  Stop searching.                         │ A SAMPLE BOWL          75 movies │ │
 │  Start watching.                         │           [bowl image]           │ │
-│                                          │                                  │ │
-│  Movie Bowl is the space between         │    [You · 47] [Significant · 28] │ │
-│  endless scrolling and handing the       │                                  │ │
-│  choice to an algorithm. …               │  Every option has someone rooting│ │
-│                                          │  for it. …                       │ │
-│  Built for couples, families, …          │                                  │ │
+│                                          │      [You · 47] [Maya · 28]      │ │
+│  You and the people you watch with …     │                                  │ │
 │                                          │  [ Draw tonight's movie ]        │ │
 │  [ Start a bowl ]                        └──────────────────────────────────┘ │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│                                                                              │
-│        When every option in the bowl is one somebody wants to watch,         │
-│        chance is not a compromise. It is a clean way to commit.              │
-│                                                                              │
-├──────────────────────────────────────────────────────────────────────────────┤
-│        HOW THIS STARTED                                                      │
-│        Why there is a bowl                                                   │
-│                                                                              │
 │        Movie Bowl began because of a problem with my girlfriend.             │
+│                                                                              │
 │        We watched movies instead of TV because she didn't like TV …          │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │        Then I started noticing things                                        │
@@ -182,6 +191,7 @@ one continuous letter rather than a stack of sections.
 │             So the bowl is wherever you are.                                 │
 │                                                                              │
 │        There are quite a few other features that have come along …           │
+│        [a phone and a television, mid-draw]                                  │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │        It wasn't an easy decision … Here is how we did it.                   │
 │        ┌──────────────────────────────────────────────┐  (paper, −0.5°)      │
@@ -201,36 +211,34 @@ one continuous letter rather than a stack of sections.
 
 ## 7. Mobile Wireframe
 
-The page is linear. The hero stacks headline above the demo card, so the draw is
-roughly one short scroll from the top rather than a section away.
+The page is linear. The whole sample bowl, its button included, fits a phone's
+first screen, and "Start a bowl" comes after it.
 
 ```text
 ┌──────────────────────────┐
 │ Movie Bowl        [menu] │
 ├──────────────────────────┤
-│ A BETTER WAY TO CHOOSE   │
 │ Stop searching.          │
 │ Start watching.          │
-│ Short hero explanation.  │
-│ [ Start a bowl ]         │
+│ One sentence.            │
 │ ┌──────────────────────┐ │
 │ │ A SAMPLE BOWL        │ │
 │ │     [bowl image]     │ │
-│ │ [You·47][Sig other·28]│ │
+│ │  [You·47] [Maya·28]  │ │
 │ │ [ Draw tonight's … ] │ │
 │ └──────────────────────┘ │
+│ [ Start a bowl ]         │
 ├──────────────────────────┤
-│ When every option … is a │
-│ clean way to commit.     │
-├──────────────────────────┤
-│ HOW THIS STARTED         │
-│ Why there is a bowl      │
-│ [five paragraphs]        │
+│ Movie Bowl began because │
+│ of a problem with my     │
+│ girlfriend.              │
+│ [four paragraphs]        │
 ├──────────────────────────┤
 │ Then I started noticing  │
 │ things                   │
 │ ○ problem / answer × 5   │
 │ [other features line]    │
+│ [phone and TV picture]   │
 ├──────────────────────────┤
 │ It wasn't an easy …      │
 │ ┌──────────────────────┐ │
@@ -255,34 +263,25 @@ page gutter absorbs.
 
 ### 8.1 Hero
 
-**Eyebrow**
-
-> A better way to choose movie night
-
 **Heading**
 
 > Stop searching. Start watching.
 
 **Body**
 
-> Movie Bowl is the space between endless scrolling and handing the choice to an algorithm. You and the people you watch with fill the bowl with movies someone wants to see. A fair draw picks tonight's.
-
-**Supporting line**
-
-> Built for couples, families, and anyone tired of asking, "What do you want to watch?"
+> You and the people you watch with fill a bowl with movies someone wants to see. A fair draw picks tonight's.
 
 **Action**
 
 - Signed out: **Start a bowl** → `/login`
 - Signed in: **Open my bowls** → `/`
 
-One button. The draw demo beside it is the second thing to do, and it is a
-control rather than a link to one.
+A secondary button. The draw beside it is the hero's filled one.
 
 **Layout**
 
 - Two columns from `lg`: text left, demo right, vertically centered.
-- Below `lg`: text then demo, text centered.
+- Below `lg`: text, demo, then the action, text centered.
 - The hero keeps the `.about-hero` gradient surface.
 
 ### 8.2 Sample Draw (`AboutDrawDemo`)
@@ -291,13 +290,12 @@ The demo is a component, not a section — it renders inside the hero grid.
 
 **Header**
 
-> A SAMPLE BOWL · 75 movies · 2 members
+> A SAMPLE BOWL · 75 movies
 
 **Idle visual**
 
 - Reuse the shared `BowlIllustration`.
-- Two contributor chips: `You · 47`, `Significant other · 28`.
-- Idle line: *Every option has someone rooting for it. Press the button and one of them wins the night.*
+- Two contributor chips: `You · 47`, `Maya · 28`. The name is short because a pile's card on a phone cuts a long one, and "Significant other" came out "Sign…".
 - No posters, no external images.
 
 **Primary interaction**
@@ -306,9 +304,8 @@ The demo is a component, not a section — it renders inside the hero grid.
 
 **Draw result**
 
-- Reuse the existing bowl shake and paper-slip reveal.
-- Reveal one sample movie on an off-white paper ticket, with title and contributor.
-- Follow with one sentence: *Your significant other was selected first, then one of their movies. Each member had an equal chance — the method every bowl starts with.*
+- Play the app's own reveal, `DrawRevealStage`, through `SoloDrawReveal`: the bowl lifts out of the card, the slips sort into a pile each, a person lands, then one of their movies. The method is the default a new bowl starts with.
+- Leave the movie in the card on an off-white paper ticket, with title and contributor. It lies over the front of the bowl, so the button under it does not move. Nothing explains the odds, because the piles just showed them.
 - **Draw again** runs another draw. Sample draws avoid an immediate repeat.
 
 **Representative draw titles**
@@ -316,44 +313,29 @@ The demo is a component, not a section — it renders inside the hero grid.
 | Contributor | Sample titles |
 | --- | --- |
 | You | *Moonlight*, *The Nice Guys*, *Knives Out* |
-| Your significant other | *Arrival*, *Spirited Away*, *The Thing* |
+| Maya | *Arrival*, *Spirited Away*, *The Thing* |
 
 The displayed bowl contains 75 movies, split 47/28 between its two members. The uneven split reinforces why the member-first draw matters: both members still have an equal chance to be selected. It does not add, draw, or modify real bowl data.
 
-### 8.3 The Thesis
+### 8.3 The Story
 
-One sentence, centered, `text-2xl`/`text-3xl`, no eyebrow, no card, wide margins
-above and below:
+**Heading**, which is the first sentence of the account:
 
-> When every option in the bowl is one somebody wants to watch, **chance is not a compromise.** It is a clean way to commit.
+> Movie Bowl began because of a problem with my girlfriend.
 
-This is the page's only silent beat, and it is what the three philosophy cards
-were trying to say. Do not surround it with supporting copy; the emphasis comes
-from the space.
-
-### 8.4 Why There Is a Bowl
-
-**Eyebrow**
-
-> How this started
-
-**Heading**
-
-> Why there is a bowl
-
-Five paragraphs of the author's account, on the `.about-story` surface (the
+Then four paragraphs of the author's account, on the `.about-story` surface (the
 former `.about-tonight` gradient, renamed when the invented scene left). The
 copy lives in a `STORY` constant in `AboutPage.jsx` the way this screen's copy
 always has.
 
-The paragraphs, in order: the problem with his girlfriend; why they watched
+The paragraphs, in order: why they watched
 movies rather than TV; browsing HBO Max and the trailers that never helped; the
 bright idea; the year it worked. It ends there on purpose — what went wrong is
 the next section's job.
 
 Trim for length and fix a slip. Do not smooth the voice.
 
-### 8.5 Then I Started Noticing Things
+### 8.4 Then I Started Noticing Things
 
 **Heading**
 
@@ -382,7 +364,10 @@ It sits here rather than at the foot of the page. After five concrete features
 "quite a few others" refers to something; at the foot it was a vague promise
 between the paper directions and the sign-off.
 
-### 8.6 The Paper Directions
+Under it, `about-phone-to-tv.webp`: the bowl page and the television, both
+captured from the app in the middle of the same draw. No caption.
+
+### 8.5 The Paper Directions
 
 **Heading** — screen readers only (`sr-only`):
 
@@ -413,7 +398,7 @@ which is deliberate: it is not a product surface. Do not restyle it into a
 panel — once it matches the page it reads as another feature section, and the
 joke, which is that this page will teach you how to not need it, is gone.
 
-### 8.7 Closing
+### 8.6 Closing
 
 > If it starts to fray the way ours did, this is here.
 
@@ -440,26 +425,23 @@ eyebrow and no heading — the signature is the last voice on the page.
 
 | Component | State | Behavior |
 | --- | --- | --- |
-| Draw demo | Idle | Bowl, contributor chips, idle line, and draw button visible |
-| Draw demo | Drawing | Button disabled; bowl animation and polite live status run |
-| Draw demo | Revealed | Paper ticket, contributor explanation, draw-again action |
+| Draw demo | Idle | Bowl, contributor chips, and draw button visible |
+| Draw demo | Drawing | The reveal covers the page, holds focus and scroll, and runs its polite live status |
+| Draw demo | Revealed | Paper ticket, draw-again action; focus is back on the button |
 | Paper directions | Any | Static; no state |
 
 ## 10. Motion
 
 - No section animates simply because it enters the viewport.
-- The bowl draw is the only expressive animation:
-  - Bowl shake: approximately 700 ms.
-  - Slip lift and unfold: approximately 500 ms.
-  - Total response: no more than 1.3 seconds.
-- `prefers-reduced-motion: reduce` removes shake and movement. The result appears immediately with a subtle opacity change or no transition.
+- The sample draw is the only expressive animation, on the schedule every bowl uses (`getDrawRevealTimeline`).
+- `prefers-reduced-motion: reduce` plays that schedule's reduced version.
 
 ## 11. Visual System
 
 ### Color
 
 - Canvas and surfaces: existing slate/near-black tokens.
-- Primary emphasis: existing rose tokens, and spend them sparingly — the hero eyebrow, the demo, the thesis clause, the story eyebrow, the last dot on the marked list, the answers beneath each problem. A rose eyebrow over every section is what flattened the old page.
+- Primary emphasis: existing rose tokens, and spend them sparingly — the demo, the last dot on the marked list, the answers beneath each problem. A rose eyebrow over every section is what flattened the old page.
 - Demo paper: warm off-white, used in the bowl result and again, larger, for the paper directions. Those two are the page's only light surfaces and they use the same paper.
 - Do not introduce a separate "AI blue" or "scrolling warning amber."
 
@@ -468,7 +450,6 @@ eyebrow and no heading — the signature is the last voice on the page.
 - Continue the current Avenir Next / Manrope / Inter stack.
 - Hero heading: `text-4xl` mobile, `text-6xl` desktop, tight tracking.
 - Section heading: `text-3xl` mobile, `text-4xl` desktop.
-- The thesis sits between them in weight: large, but `font-medium`, not `font-semibold`.
 - The paper card sets its own type: slate-800 on paper, rose-800 markers.
 - Body measure: 58–68 characters.
 
@@ -499,7 +480,7 @@ eyebrow and no heading — the signature is the last voice on the page.
 - The bowl illustration remains decorative; meaningful state is announced in text.
 - Drawing uses a polite live region:
   - `Drawing from the sample bowl.`
-  - `Arrival was drawn from your significant other's picks.`
+  - `Arrival was drawn from Maya's picks.`
 - The paper directions are a section without a visible heading, so they carry an `sr-only` one. A section a sighted reader can see the shape of still needs a name in the outline.
 - The marked list's dots are decorative (`aria-hidden`); the list itself is an `ol` with an accessible name.
 - The paper card is the one place on the page with dark text on light, so check its contrast against the app's dark surfaces rather than assuming the token pairs apply.
@@ -514,12 +495,12 @@ eyebrow and no heading — the signature is the last voice on the page.
 - Reuse the existing bowl asset and animation vocabulary.
 - Do not add a carousel library, animation dependency, or analytics dependency for this work.
 - The page should remain functional if CSS motion is unavailable.
-- The demo may use a small pure helper for contributor-first selection, but it should not call the production provider-enrichment flow.
+- The demo picks with a small pure helper and builds its reveal with the app's own `utils/drawReveal.js`, but it should not call the production provider-enrichment flow.
 
 ## 15. Component Structure
 
 ```text
-src/screens/AboutPage.jsx              hero, thesis, story, problems, paper, closing
+src/screens/AboutPage.jsx              hero, story, problems, paper, closing
 src/components/about/AboutDrawDemo.jsx the stateful sample draw
 ```
 
@@ -531,9 +512,10 @@ the screen. `AboutComparison` was deleted with the section it drew.
 
 ### Page tests (`src/screens/__tests__/AboutPage.test.jsx`)
 
-- Renders the hero, the thesis, and the origin story.
+- Renders the hero, and the origin story under its own first sentence.
 - Puts a working draw in the hero.
 - Pairs each thing that went wrong with the feature that answers it.
+- Shows the phone and television picture.
 - Renders all seven paper directions under their `sr-only` heading.
 - Asserts one signature, and that it is the last of the page's voice — the guard against putting it back under the story.
 - Asserts the collect/filter/draw beats and "Where this sits" are gone — the guard against reintroducing onboarding the empty My Bowls screen already does.
@@ -544,7 +526,7 @@ the screen. `AboutComparison` was deleted with the section it drew.
 
 - Presents the sample bowl before anything is drawn.
 - A draw selects a contributor first and then one of their titles.
-- A revealed result offers another draw and replaces the idle line.
+- A revealed result offers another draw.
 - Drawing status and result are exposed through a live region.
 
 ### Visual QA

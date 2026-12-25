@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import AboutDrawDemo from "../components/about/AboutDrawDemo";
+import phoneToTvImage from "../assets/about-phone-to-tv.webp";
 import useAuth from "../hooks/useAuth";
 import { SUPPORT_EMAIL } from "../lib/appConfig";
 
@@ -72,60 +73,41 @@ export default function AboutPage() {
 
   return (
     <main className="page-container pb-12 pt-6 sm:pb-16 sm:pt-8">
-      <section className="about-hero overflow-hidden rounded-[2rem] border border-slate-700/70 px-5 py-10 sm:px-8 sm:py-12 lg:px-12 lg:py-14">
-        <div className="relative z-10 grid items-center gap-10 lg:grid-cols-[1fr_0.82fr] lg:gap-14">
-          <div className="text-center lg:text-left">
-            <p className="eyebrow text-rose-300">A better way to choose movie night</p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-[-0.04em] text-white sm:text-5xl lg:text-6xl">
+      <section className="about-hero overflow-hidden rounded-[2rem] border border-slate-700/70 px-5 py-8 sm:px-8 sm:py-12 lg:px-12 lg:py-14">
+        <div className="relative z-10 grid items-center gap-x-14 gap-y-7 lg:grid-cols-[1fr_0.82fr] lg:grid-rows-[1fr_auto_auto_1fr]">
+          <div className="text-center lg:row-start-2 lg:text-left">
+            <h1 className="text-4xl font-semibold tracking-[-0.04em] text-white sm:text-5xl lg:text-6xl">
               Stop searching. Start watching.
             </h1>
-            <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8 lg:mx-0">
-              Movie Bowl is the space between endless scrolling and handing the choice to an
-              algorithm. You and the people you watch with fill the bowl with movies someone wants
-              to see. A fair draw picks tonight&apos;s.
+            <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8 lg:mx-0">
+              You and the people you watch with fill a bowl with movies someone wants to see. A fair
+              draw picks tonight&apos;s.
             </p>
-            <p className="mx-auto mt-4 max-w-lg text-sm font-medium leading-6 text-slate-400 lg:mx-0">
-              Built for couples, families, and anyone tired of asking, “What do you want to watch?”
-            </p>
-
-            <div className="mt-8 flex justify-center lg:justify-start">
-              <Link to={productAction.to} className="btn btn-primary w-full sm:w-auto">
-                {productAction.label}
-              </Link>
-            </div>
           </div>
-
-          <AboutDrawDemo />
+          <div className="lg:col-start-2 lg:row-span-4 lg:row-start-1">
+            <AboutDrawDemo />
+          </div>
+          <div className="flex justify-center lg:row-start-3 lg:justify-start">
+            <Link to={productAction.to} className="btn btn-secondary w-full sm:w-auto">
+              {productAction.label}
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* The thesis gets a beat to itself. Stated as one line at display size it
-          lands; split across a grid of principle cards it reads as filler. */}
-      <section className="mx-auto mt-20 max-w-3xl text-center sm:mt-24">
-        <p className="text-2xl font-medium leading-9 tracking-tight text-slate-100 sm:text-3xl sm:leading-[2.75rem]">
-          When every option in the bowl is one somebody wants to watch,{" "}
-          <span className="text-rose-300">chance is not a compromise.</span> It is a clean way to
-          commit.
-        </p>
-      </section>
-
-      {/* The page used to open this band with an invented scene — "Tonight, 8:13
-          p.m." — describing a frustration the author had actually lived. The
-          real account is better than the staged one and costs the same room. */}
+      {/* The story opens on its own first sentence. A thesis, an eyebrow and a
+          heading used to stand between the hero and it, and none of the three
+          was as good a reason to keep reading. */}
       <section
         aria-labelledby="story-heading"
-        className="about-story mt-20 overflow-hidden rounded-[2rem] border border-slate-700/70 px-5 py-8 sm:mt-24 sm:px-8 sm:py-10 lg:px-10"
+        className="about-story mt-8 overflow-hidden rounded-[2rem] border border-slate-700/70 px-5 py-8 sm:mt-12 sm:px-8 sm:py-10 lg:px-10"
       >
         <div className="mx-auto max-w-2xl">
-          <p className="eyebrow text-rose-300">How this started</p>
-          <h2
-            id="story-heading"
-            className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl"
-          >
-            Why there is a bowl
+          <h2 id="story-heading" className="text-balance text-2xl font-semibold leading-snug tracking-tight text-slate-50 sm:text-4xl sm:leading-tight">
+            {STORY[0]}
           </h2>
           <div className="mt-6 space-y-4">
-            {STORY.map((paragraph) => (
+            {STORY.slice(1).map((paragraph) => (
               <p key={paragraph.slice(0, 32)} className="text-base leading-7 text-slate-300">
                 {paragraph}
               </p>
@@ -159,6 +141,14 @@ export default function AboutPage() {
             There are quite a few other features that have come along, and I hope more yet to come
             in time.
           </p>
+          <img
+            src={phoneToTvImage}
+            alt="A draw on a phone, playing on the television at the same time"
+            width="1520"
+            height="940"
+            loading="lazy"
+            className="mt-6 h-auto w-full"
+          />
         </div>
       </section>
 

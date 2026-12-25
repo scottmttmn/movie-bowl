@@ -3,10 +3,12 @@ import DrawRevealStage from "./DrawRevealStage";
 import { getDrawRevealAnnouncement } from "../utils/drawReveal";
 import { getSoloDrawRevealMethod } from "../utils/soloDrawReveal";
 
-export default function SoloDrawReveal({ run, presentation = "web" }) {
+// The About page's sample draw plays through here too, with its own method and
+// intro: it has the same full screen to hold and no draw request behind it.
+export default function SoloDrawReveal({ run, presentation = "web", method: givenMethod = null, intro = "Drawing for you." }) {
   const [phase, setPhase] = useState("gather");
   const statusRef = useRef(null);
-  const method = getSoloDrawRevealMethod(run.preview || run.reveal?.title);
+  const method = givenMethod || getSoloDrawRevealMethod(run.preview || run.reveal?.title);
   const announcement = getDrawRevealAnnouncement(run.reveal, phase);
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function SoloDrawReveal({ run, presentation = "web" }) {
   return (
     <>
       <div ref={statusRef} tabIndex={-1} data-blocks-global-add className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        Drawing for you. {announcement || `${method.revealPending}…`}
+        {intro} {announcement || `${method.revealPending}…`}
       </div>
       <DrawRevealStage {...run} method={method} presentation={presentation} onPhaseChange={setPhase} />
     </>
