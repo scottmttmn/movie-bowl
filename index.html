@@ -15,6 +15,13 @@
             "content",
             `width=1920, height=1080, initial-scale=${tvScale}, minimum-scale=${tvScale}, maximum-scale=${tvScale}, user-scalable=no`
           );
+      } else if (/\bAndroid\b/.test(navigator.userAgent)) {
+        // Android's keyboard shortens the page instead of sliding over it, so a
+        // sheet fits above it and there is nothing to pan. Set only there,
+        // because Safari logs an error for a key it does not know.
+        document
+          .querySelector('meta[name="viewport"]')
+          .setAttribute("content", "width=device-width, initial-scale=1.0, interactive-widget=resizes-content");
       }
     </script>
     <meta name="theme-color" content="#02040a" />

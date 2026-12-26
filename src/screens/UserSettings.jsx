@@ -616,7 +616,7 @@ export default function UserSettings() {
 
       {isDeleteDialogOpen && (
         <div
-          className="modal-overlay z-[70]"
+          className="modal-overlay modal-overlay-type z-[70]"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeDeleteDialog();

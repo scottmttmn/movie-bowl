@@ -149,8 +149,12 @@ test("losing the destination preserves the draft and requires an explicit replac
   await page.getByRole("button", { name: "Add a movie", exact: true }).click();
   await page.getByPlaceholder("Movie, actor or director").fill("Saved Draft");
   backend.state.bowls[0].owner_id = "someone-else";
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(page.getByRole("alert")).toContainText("You no longer have access");
+  // Coming back to a tab joins a read already on its way, and one the browser's
+  // own focus event started can carry the answer from before the bowl was lost.
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(page.getByRole("alert")).toContainText("You no longer have access", { timeout: 1000 });
+  }).toPass();
   await expect(page.getByPlaceholder("Movie, actor or director")).toHaveValue("Saved Draft");
   await expect(page.getByRole("button", { name: 'Add "Saved Draft"' })).toBeDisabled();
   await page.getByRole("button", { name: "Use Family Movies" }).click();

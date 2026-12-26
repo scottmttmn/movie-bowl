@@ -64,7 +64,7 @@ export default function TvRequestSheet({ onClose, getInvoker = null, send = requ
   const tvAddress = `${typeof window === "undefined" ? "moviebowl.app" : window.location.host}/tv`;
 
   return (
-    <div className="modal-overlay z-50" role="presentation">
+    <div className="modal-overlay modal-overlay-type z-50" role="presentation">
       <div ref={dialog} tabIndex={-1} className="modal-surface max-w-lg p-5 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="tv-request-title">
         <div className="mb-4 flex items-center justify-between">
           <h3 id="tv-request-title" className="section-title text-xl">On your TV</h3>

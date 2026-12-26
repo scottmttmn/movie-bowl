@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { focusAboveKeyboard } from "../utils/keyboardSpace";
 
 export function SearchGlyph({ className = "h-5 w-5" }) {
   return (
@@ -14,7 +15,7 @@ export function SearchGlyph({ className = "h-5 w-5" }) {
 export function ListSearchField({ value, onChange, onClose, label, className = "" }) {
   const inputRef = useRef(null);
   useEffect(() => {
-    inputRef.current?.focus();
+    focusAboveKeyboard(inputRef.current);
   }, []);
 
   return (

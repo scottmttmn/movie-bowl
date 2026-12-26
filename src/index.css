@@ -2550,6 +2550,31 @@
   .sheet-step-dot { transition: none; }
 }
 
+/* While a list on the page is being searched by touch, the page can scroll far
+   enough to bring that field up beside the header (utils/keyboardSpace.js),
+   however near the foot of the page the list sits. */
+@media (pointer: coarse) {
+  .app-shell:has(.list-search) { padding-bottom: 22rem; }
+}
+
+/* A sheet you type in: on a phone it hangs from the top and ends where the
+   keyboard starts, so the field stays put when the keyboard opens and when the
+   sheet grows under it. The two properties come from utils/keyboardSpace.js. */
+@media (max-width: 639px), (max-height: 500px) {
+  .modal-overlay-type {
+    top: var(--visible-top, 0px);
+    bottom: auto;
+    height: var(--visible-height, 100dvh);
+    align-items: flex-start;
+    padding: 1rem;
+  }
+  .modal-overlay-type .modal-surface {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 /* A sheet you tap rather than type in: on a phone it rises from the bottom
    edge, by the thumb. A sheet that opens on a text field leaves this off, so
    the keyboard never comes up over it. Unlayered, to win over the size
