@@ -1,6 +1,7 @@
 import { createContext, createElement, useContext, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { isPageUnloading } from "../utils/pageLifecycle";
+import { REMEMBERED_BOWLS_KEY, forgetReadout } from "../utils/rememberedReadouts";
 
 // Custom hook to manage Supabase authentication state
 // Handles session retrieval, auth state changes, and login/logout helpers
@@ -127,6 +128,8 @@ export function AuthProvider({ children }) {
   // Return the Supabase response so callers can check for errors.
   const signOut = async () => {
     const res = await supabase.auth.signOut();
+    // Bowl names are kept for a quicker next launch; signing out ends that.
+    forgetReadout(REMEMBERED_BOWLS_KEY);
 
     // Clear local session immediately (onAuthStateChange should also fire).
     setSession(null);

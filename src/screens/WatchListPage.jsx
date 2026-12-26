@@ -4,6 +4,7 @@ import RemoveFromBowlsModal from "../components/RemoveFromBowlsModal";
 import WatchHistoryEntryModal from "../components/WatchHistoryEntryModal";
 import WatchHistoryCalendar from "../components/WatchHistoryCalendar";
 import WatchHistoryDiary from "../components/WatchHistoryDiary";
+import WatchHistorySkeleton from "../components/WatchHistorySkeleton";
 import WatchHistoryViewToggle from "../components/WatchHistoryViewToggle";
 import WatchedYearLine from "../components/WatchedYearLine";
 import { ListSearchField, SearchGlyph, StripNoMatch as StripNoMatchGlyph } from "../components/ListSearch";
@@ -575,6 +576,11 @@ export default function WatchListPage() {
                 }}
               />
             )}
+            {isLoading && !isSearching && (
+              <div aria-hidden="true" className="col-span-2 row-start-2 mt-3 flex h-7 items-center">
+                <div className="skeleton-block h-3.5 w-36 rounded" />
+              </div>
+            )}
             {!isSearching && !isLoading && !errorMessage && rows.length > 0 && (
               <WatchedYearLine
                 className="col-span-2 row-start-2 mt-3"
@@ -686,7 +692,7 @@ export default function WatchListPage() {
         )}
 
         {isLoading ? (
-          <p className="text-sm text-slate-400">Loading your watch history…</p>
+          <WatchHistorySkeleton />
         ) : errorMessage ? (
           <div className="status-error">{errorMessage}</div>
         ) : rows.length === 0 ? (

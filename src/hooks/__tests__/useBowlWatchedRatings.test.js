@@ -28,6 +28,20 @@ describe("useBowlWatchedRatings", () => {
     expect(mocks.fetchBowlWatchedRatings).not.toHaveBeenCalled();
   });
 
+  it("asks once when the watched list arrives, and again when it changes", async () => {
+    mocks.fetchBowlWatchedRatings.mockResolvedValue(FACE_DOWN);
+    const { result, rerender } = renderHook(({ watchedKey }) => useBowlWatchedRatings("bowl-1", watchedKey), {
+      initialProps: { watchedKey: null },
+    });
+    expect(result.current.isSettled).toBe(false);
+    await waitFor(() => expect(result.current.isSettled).toBe(true));
+    rerender({ watchedKey: "d1" });
+    expect(mocks.fetchBowlWatchedRatings).toHaveBeenCalledTimes(1);
+    rerender({ watchedKey: "d2,d1" });
+    expect(mocks.fetchBowlWatchedRatings).toHaveBeenCalledTimes(2);
+    await act(async () => {});
+  });
+
   it("turns the bowl over by reading again once you have rated", async () => {
     mocks.fetchBowlWatchedRatings.mockResolvedValueOnce(FACE_DOWN).mockResolvedValueOnce(TURNED_OVER);
     mocks.saveMyMovieRating.mockResolvedValue({ ok: true, rating: 1 });

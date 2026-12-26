@@ -30,10 +30,28 @@ export default function SettingsSectionNav({
   items,
   ariaLabel = "Settings sections",
   className = "",
+  // The tiles are known before their values are, so they take their places
+  // first and only the readouts arrive.
+  isLoading = false,
 }) {
   if (!items || items.length === 0) return null;
 
   const columns = COLUMN_CLASSES[items.length] || COLUMN_CLASSES[3];
+
+  if (isLoading) {
+    return (
+      <div aria-hidden="true" className={`grid gap-2 ${columns} ${className}`.trim()}>
+        {items.map((item) => (
+          <div key={item.href} className="surface-card min-w-0 py-3 pl-3.5 pr-10">
+            <span className="eyebrow block text-[0.65rem]">{item.label}</span>
+            <span className="mt-1.5 flex h-5 items-center">
+              <span className="skeleton-block h-3 w-24 max-w-full rounded" />
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <nav aria-label={ariaLabel} className={`grid gap-2 ${columns} ${className}`.trim()}>

@@ -8,7 +8,11 @@ import { groupBowlRatings } from "../utils/thumbRatings";
  * rather than a bowl nobody has rated. A null bowl id reads nothing.
  *
  * `watchedKey` changes whenever the watched list does, which is when a draw,
- * a return or a removal can change what there is to rate.
+ * a return or a removal can change what there is to rate. It is null until
+ * that list has been read: the thumbs are asked for beside it, and the list
+ * arriving is not a change to ask again for.
+ *
+ * `isSettled` says the read has answered, even if only to fail.
  */
 export default function useBowlWatchedRatings(bowlId, watchedKey) {
   // Held with the bowl it was read for, so another bowl's thumbs never show
@@ -25,8 +29,12 @@ export default function useBowlWatchedRatings(bowlId, watchedKey) {
     setLoaded({ bowlId, groups: rows ? groupBowlRatings(rows) : null });
   }, [bowlId]);
 
+  const lastRead = useRef({ bowlId: null, watchedKey: null });
   useEffect(() => {
     if (!bowlId) return;
+    const last = lastRead.current;
+    lastRead.current = { bowlId, watchedKey };
+    if (last.bowlId === bowlId && last.watchedKey === null && watchedKey !== null) return;
     const current = ++sequence.current;
     fetchBowlWatchedRatings(bowlId).then((rows) => {
       if (current !== sequence.current) return;
@@ -66,5 +74,5 @@ export default function useBowlWatchedRatings(bowlId, watchedKey) {
     return result;
   }, [loaded, reload]);
 
-  return { groups, rate, reload };
+  return { groups, rate, reload, isSettled: Boolean(bowlId) && loaded.bowlId === bowlId };
 }

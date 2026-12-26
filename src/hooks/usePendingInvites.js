@@ -12,10 +12,13 @@ import { acceptBowlInvite } from "../lib/bowlInvites";
 import { supabase } from "../lib/supabase";
 import { getProfileDisplayName } from "../utils/profileIdentity";
 import { isPageUnloading } from "../utils/pageLifecycle";
+import { getRememberedValueFor, readRememberedReadout, rememberReadout } from "../utils/rememberedReadouts";
 
 // Pending bowl invites are shared state: the top nav shows a count badge while
 // the invites page and My Bowls both list and act on the same rows. Keeping the
 // data in one provider means accepting an invite updates every surface at once.
+
+const REMEMBERED_INVITES_KEY = "pending-invites";
 
 const PendingInvitesContext = createContext(null);
 
@@ -56,7 +59,15 @@ async function loadInviteDetails(invites) {
   }));
 }
 
-export function PendingInvitesProvider({ children }) {
+// Signed out there is nothing to ask for, and asking anyway sent the first read
+// of every launch twice: this provider is keyed by account, so the one mounted
+// before the session was known was thrown away along with its answer.
+export function PendingInvitesProvider({ children, enabled = true, userId = null }) {
+  // How many invitations are on their way: what this device saw last time, then
+  // what the read has counted before it knows whose they are. It only keeps
+  // their place on the page, and is never a badge or a list.
+  const [expectedCount, setExpectedCount] = useState(() =>
+    Number(getRememberedValueFor(readRememberedReadout(REMEMBERED_INVITES_KEY), userId)) || 0);
   const [invites, setInvites] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -106,6 +117,7 @@ export function PendingInvitesProvider({ children }) {
       }
 
       const rows = inviteRows || [];
+      if (isCurrent()) setExpectedCount(rows.length);
       const detailed = rows.length === 0 ? [] : await loadInviteDetails(rows);
       if (!isCurrent()) return;
       setInvites(detailed);
@@ -119,6 +131,7 @@ export function PendingInvitesProvider({ children }) {
   // rather than on the Invitations page: coming back to any screen should not
   // leave a stale count behind.
   useEffect(() => {
+    if (!enabled) return undefined;
     let cancelled = false;
     const refresh = () => { if (!cancelled) void load(); };
     const onForeground = () => {
@@ -132,7 +145,7 @@ export function PendingInvitesProvider({ children }) {
       window.removeEventListener("focus", onForeground);
       document.removeEventListener("visibilitychange", onForeground);
     };
-  }, [load]);
+  }, [load, enabled]);
 
   // Acting on an invitation has to invalidate reads that started before it.
   // Those reads carry a list that still contains this row, and without the bump
@@ -180,9 +193,18 @@ export function PendingInvitesProvider({ children }) {
     return { error: null };
   }, [dropInvite]);
 
+  // Only a settled count is worth keeping, and accepting or declining settles
+  // one just as a read does.
+  useEffect(() => {
+    if (!userId || isLoading || error) return;
+    rememberReadout(REMEMBERED_INVITES_KEY, userId, invites.length);
+  }, [userId, isLoading, error, invites.length]);
+
+  const heldInviteCount = isLoading && invites.length === 0 ? expectedCount : 0;
   const value = useMemo(
     () => ({
       invites,
+      heldInviteCount,
       pendingInviteCount: invites.length,
       isLoading,
       error,
@@ -190,7 +212,7 @@ export function PendingInvitesProvider({ children }) {
       acceptInvite,
       declineInvite,
     }),
-    [invites, isLoading, error, load, acceptInvite, declineInvite]
+    [invites, heldInviteCount, isLoading, error, load, acceptInvite, declineInvite]
   );
 
   return createElement(PendingInvitesContext.Provider, { value }, children);

@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import HoldToDrawButton from "../components/HoldToDrawButton";
 import BowlStatLine from "../components/BowlStatLine";
 import WatchedMoviesStrip from "../components/WatchedMoviesStrip";
-import StarterPackOffer from "../components/StarterPackOffer";
+import StarterPackOffer, { StarterPackOfferPlaceholder } from "../components/StarterPackOffer";
 import { getProfileDisplayName } from "../utils/profileIdentity";
 import { STARTER_PACK_SHELF_HASH } from "../utils/starterPacks";
 import { fetchStarterPackPeople } from "../lib/starterPacks";
@@ -80,7 +80,7 @@ import useBowlAdd from "../hooks/useBowlAdd";
 import { fetchOwnDrawWatchEntry, updateOwnWatchComment } from "../lib/watchComments";
 import useBowlWatchedRatings from "../hooks/useBowlWatchedRatings";
 import useHowWasIt from "../hooks/useHowWasIt";
-import HowWasItCard from "../components/HowWasItCard";
+import HowWasItCard, { HowWasItPlaceholder } from "../components/HowWasItCard";
 import { notifyBowlChange } from "../lib/bowlChanges";
 import useBowlLiveDraw from "../hooks/useBowlLiveDraw";
 import useSlipDrops from "../hooks/useSlipDrops";
@@ -220,7 +220,11 @@ export default function BowlDashboard() {
     const [bowlOwnerId, setBowlOwnerId] = useState(null);
     const [drawAccessMode, setDrawAccessMode] = useState(DRAW_ACCESS_MODE_ALL);
     const [drawAllowedUserIds, setDrawAllowedUserIds] = useState([]);
-    const [currentUserId, setCurrentUserId] = useState(null);
+    // The app already knows who is signed in. Starting without it opened the
+    // page as a stranger's for a moment -- sections closed, nothing remembered --
+    // and then moved everything when the access read said the same name.
+    const { userId: signedInUserId } = useUserBowls();
+    const [currentUserId, setCurrentUserId] = useState(signedInUserId || null);
     // A tap that lands before the account is known still counts: it is kept,
     // and saved for that account once it arrives.
     if (currentUserId && sections.userId !== currentUserId) {
@@ -360,6 +364,7 @@ export default function BowlDashboard() {
     // global Add; the picker is another reader of it, never a second query.
     const {
       bowls: accountBowls,
+      isRemembered: isBowlContextRemembered,
       defaultBowlId,
       loading: isBowlContextLoading,
       error: bowlContextError,
@@ -371,7 +376,8 @@ export default function BowlDashboard() {
     const pickerTriggerRef = useRef(null);
     const [homeMessage, setHomeMessage] = useState(null);
     const [homeError, setHomeError] = useState(null);
-    const currentBowlMemberCount = accountBowls.find((entry) => entry.id === bowlId)?.memberCount ?? null;
+    const accountBowl = accountBowls.find((entry) => entry.id === bowlId) || null;
+    const currentBowlMemberCount = accountBowl?.memberCount ?? null;
     // The kind is fixed at creation. The bowl's own access read is the answer
     // the draw waits for; the account's bowl list only lets the page dress
     // itself before that read lands.
@@ -446,10 +452,12 @@ export default function BowlDashboard() {
     const isCurrentUserOwner = Boolean(currentUserId && bowlOwnerId && currentUserId === bowlOwnerId);
     // Slip draws write no personal history, so there is nothing to rate.
     const watchedRatingsKey = useMemo(
-      () => (bowl.watched || []).map((movie) => movie.drawEventId ?? movie.id).join(","),
-      [bowl.watched]
+      () => (bowlRowsBowlId === bowlId
+        ? (bowl.watched || []).map((movie) => movie.drawEventId ?? movie.id).join(",")
+        : null),
+      [bowl.watched, bowlRowsBowlId, bowlId]
     );
-    const { groups: watchedRatings, rate: rateWatchedMovie } = useBowlWatchedRatings(
+    const { groups: watchedRatings, rate: rateWatchedMovie, isSettled: areWatchedRatingsSettled } = useBowlWatchedRatings(
       isSlipBowl ? null : bowlId,
       watchedRatingsKey
     );
@@ -618,8 +626,9 @@ export default function BowlDashboard() {
     // has no draw to narrow.
     // The account context carries the count, but the bowl's own roster read
     // answers too: a slow or failed context must not make a full room look
-    // like a one-person bowl and quietly drop tonight's absences.
-    const roomMemberCount = currentBowlMemberCount
+    // like a one-person bowl and quietly drop tonight's absences. A count this
+    // device only remembers gives way to that read too.
+    const roomMemberCount = (isBowlContextRemembered && isAccessKnown && memberIds.length ? null : currentBowlMemberCount)
       ?? (memberIds.length ? new Set([...memberIds, bowlOwnerId].filter(Boolean)).size : null);
     // Tonight's friends (the one-night mix): their movies join the draw while
     // they are here, and they make a room of the bowl's one person.
@@ -841,11 +850,20 @@ export default function BowlDashboard() {
     // its settled isLoading until the new read starts, and those rows are not
     // this bowl's.
     const isFirstLoad = bowlRowsBowlId !== bowlId;
+    // What the page shows while it is not settled: this visit's last settled
+    // answer, else the one this device remembered from the previous visit.
+    const [lastSettledBowlView, setLastSettledBowlView] = useState(null);
+    const rememberedBowlViewEntry = useMemo(() => readRememberedReadout(`bowl:${bowlId}`), [bowlId]);
+    const heldBowlView = lastSettledBowlView?.bowlId === bowlId
+      ? lastSettledBowlView.value
+      : getRememberedValueFor(rememberedBowlViewEntry, currentUserId);
     const howWasIt = useHowWasIt({
       enabled: !isSlipBowl && !isFirstLoad,
       userId: currentUserId,
       watched: bowl.watched,
       ratings: watchedRatings,
+      ratingsSettled: areWatchedRatingsSettled,
+      heldDraw: isFirstLoad && !isSlipBowl ? heldBowlView?.unansweredDraw : null,
     });
     const [howWasItError, setHowWasItError] = useState("");
 
@@ -929,6 +947,20 @@ export default function BowlDashboard() {
       isPrioritized: isDrawFilteredByServices,
       useServiceRank: useStreamingRank,
     };
+    // Only theaterModeEnabled comes from the device layer. prioritizeStreaming
+    // and useStreamingRank are overridable too, but on this screen they are
+    // local state that the filter panel saves back to the account -- a device
+    // override sitting on top of a control that writes the account would make
+    // the panel look broken, and would leak a television's choice into the
+    // account the next time somebody saved filters here. A setting can have a
+    // device override or an account-writing control on a surface, not both.
+    const {
+      settings: deviceDrawSettings,
+      setOverride: setDeviceDrawSetting,
+    } = useDeviceDrawSettings(currentUserId, defaultDrawSettings, WEB_SURFACE_DEFAULTS);
+    // A slip has no trailers, so an anything bowl never plays previews.
+    const isTheaterModeEnabled = !isSlipBowl && Boolean(deviceDrawSettings.theaterModeEnabled);
+    const theaterTrailerCount = clampTheaterTrailerCount(deviceDrawSettings.theaterTrailerCount);
     // Settled means every input the readout depends on has answered: the
     // movies, the saved filters (or the failure to load them, which leaves the
     // defaults in force), the bowl's draw method and access, and the count.
@@ -938,31 +970,37 @@ export default function BowlDashboard() {
       isAccessKnown &&
       (didApplyDefaultDrawSettings || Boolean(preferencesLoadError)) &&
       drawPoolStatus !== DRAW_POOL_STATUS.counting;
+    const previewCount = canCurrentUserDraw && isTheaterModeEnabled ? theaterTrailerCount : 0;
     const settledBowlView = isBowlViewSettled
       ? {
           statLine: describeStatLine(statLineInputs),
           myMovieCount: myMovies.length,
           watchedCount: bowl.watched.length,
           canDraw: canCurrentUserDraw,
+          drawMethod,
+          previewCount,
+          unansweredDraw: howWasIt.unansweredDraw,
         }
       : null;
     const settledBowlViewKey = settledBowlView ? JSON.stringify(settledBowlView) : null;
 
-    // What the page shows while it is not settled: this visit's last settled
-    // answer, else the one this device remembered from the previous visit.
-    const [lastSettledBowlView, setLastSettledBowlView] = useState(null);
     if (settledBowlView && (lastSettledBowlView?.bowlId !== bowlId || lastSettledBowlView.key !== settledBowlViewKey)) {
       setLastSettledBowlView({ bowlId, key: settledBowlViewKey, value: settledBowlView });
     }
-    const rememberedBowlViewEntry = useMemo(() => readRememberedReadout(`bowl:${bowlId}`), [bowlId]);
-    const heldBowlView = lastSettledBowlView?.bowlId === bowlId
-      ? lastSettledBowlView.value
-      : getRememberedValueFor(rememberedBowlViewEntry, currentUserId);
 
     useEffect(() => {
       if (!settledBowlViewKey || !currentUserId) return;
       rememberReadout(`bowl:${bowlId}`, currentUserId, JSON.parse(settledBowlViewKey));
     }, [bowlId, currentUserId, settledBowlViewKey]);
+
+    // An empty bowl you own is about to offer a starter pack, and the account's
+    // bowl list already says it is one, so the offer's place is kept from the
+    // start instead of opening under the buttons once two more reads are in.
+    const expectsStarterPackOffer =
+      (isFirstLoad || !isAccessKnown) &&
+      !isSlipBowl &&
+      accountBowl?.role === "Owner" &&
+      accountBowl.remainingCount === 0;
 
     // Counts under the section titles follow the same rule on a first load:
     // the number from last time, or nothing, but never a zero that is only
@@ -984,20 +1022,6 @@ export default function BowlDashboard() {
     // Optimistic until the access read answers: most people in a bowl can
     // draw, and the toggle arriving late pushed everything under it down.
     const showsTheaterToggle = isAccessKnown ? canCurrentUserDraw : heldBowlView?.canDraw ?? true;
-    // Only theaterModeEnabled comes from the device layer. prioritizeStreaming
-    // and useStreamingRank are overridable too, but on this screen they are
-    // local state that the filter panel saves back to the account -- a device
-    // override sitting on top of a control that writes the account would make
-    // the panel look broken, and would leak a television's choice into the
-    // account the next time somebody saved filters here. A setting can have a
-    // device override or an account-writing control on a surface, not both.
-    const {
-      settings: deviceDrawSettings,
-      setOverride: setDeviceDrawSetting,
-    } = useDeviceDrawSettings(currentUserId, defaultDrawSettings, WEB_SURFACE_DEFAULTS);
-    // A slip has no trailers, so an anything bowl never plays previews.
-    const isTheaterModeEnabled = !isSlipBowl && Boolean(deviceDrawSettings.theaterModeEnabled);
-    const theaterTrailerCount = clampTheaterTrailerCount(deviceDrawSettings.theaterTrailerCount);
     const [trailerQueue, setTrailerQueue] = useState([]);
     const [isTheaterPlaying, setIsTheaterPlaying] = useState(false);
     // The queue resolves through several lookups after the reveal is already
@@ -1694,6 +1718,12 @@ export default function BowlDashboard() {
       surface: "web",
       onDraw: playAnnouncedDraw,
     });
+    // Which of its two labels the button will settle on, before the access read
+    // has said whether this person draws here. Only the word: the button stays
+    // disabled until everything behind it has answered.
+    const showsTapToDraw = isAccessKnown
+      ? asksWhoIsHere
+      : !skipAsk && (heldBowlView?.canDraw ?? true) && (roomMemberCount || 0) > 1;
     const drawButtonLabel = asksWhoIsHere
       ? `Draw movie from bowl. Choose who's here first.${televisionPresent ? " It will play on the TV too." : ""}`
       : televisionPresent
@@ -1828,8 +1858,8 @@ return (
                   here={awayMemberCount && roomPeopleCount
                     ? { hereCount: roomPeopleCount - awayMemberCount, totalCount: roomPeopleCount }
                     : null}
-                  drawMethod={drawMethod}
-                  previewCount={showsTheaterToggle && !isSlipBowl && isTheaterModeEnabled ? theaterTrailerCount : 0}
+                  drawMethod={isBowlViewSettled ? drawMethod : heldBowlView?.drawMethod ?? drawMethod}
+                  previewCount={isBowlViewSettled ? previewCount : heldBowlView?.previewCount ?? 0}
                 />
 
                 {/* Side by side, the same size and both filled: adding is as much
@@ -1839,7 +1869,7 @@ return (
                   <HoldToDrawButton
                     id="bowl-draw"
                     onTap={asksWhoIsHere ? () => openPeople("draw") : null}
-                    label={asksWhoIsHere ? "Draw" : undefined}
+                    label={showsTapToDraw ? "Draw" : undefined}
                     onHoldComplete={runDraw}
                     onHoldStateChange={setHoldState}
                     onKeyboardActivate={() => {
@@ -1871,6 +1901,7 @@ return (
                     this one's, which isFirstLoad already rules out. The
                     same goes for ownership: the last bowl's owner is not this
                     bowl's until this bowl's access has been read. */}
+                {expectsStarterPackOffer && <StarterPackOfferPlaceholder />}
                 {!isSlipBowl && !isFirstLoad && !errorMessage && isAccessKnown && isCurrentUserOwner && bowl.remaining.length === 0 && (
                   <StarterPackOffer
                     bowlId={bowlId}
@@ -2153,6 +2184,9 @@ return (
             )}
 
 
+            {howWasIt.isPending && (
+              <HowWasItPlaceholder raterCount={isFirstLoad ? heldBowlView?.unansweredDraw?.raterCount : howWasIt.unansweredDraw?.raterCount} />
+            )}
             {howWasIt.movie && (
               <HowWasItCard
                 movie={howWasIt.movie}

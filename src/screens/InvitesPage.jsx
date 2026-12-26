@@ -39,6 +39,7 @@ export default function InvitesPage() {
   const ownedBowls = useMemo(() => bowls.filter((bowl) => bowl.role === "Owner"), [bowls]);
   const {
     invites: received,
+    heldInviteCount,
     isLoading: isReceivedLoading,
     error: receivedLoadError,
     reloadInvites,
@@ -274,7 +275,16 @@ export default function InvitesPage() {
               </button>
             </div>
           )}
-          {isReceivedLoading && received.length === 0 ? (
+          {heldInviteCount > 0 ? (
+            <div className="mt-4 grid gap-5 sm:grid-cols-2" role="status" aria-label="Checking for invitations…">
+              {Array.from({ length: heldInviteCount }, (_, index) => (
+                <div key={index} className="invite-slip-card" aria-hidden="true">
+                  <div className="tonight-slip invite-slip opacity-20"><h3>&nbsp;</h3></div>
+                  <div className="h-11" />
+                </div>
+              ))}
+            </div>
+          ) : isReceivedLoading && received.length === 0 ? (
             <p className="mt-1 text-sm text-slate-400" role="status">Checking for invitations…</p>
           ) : received.length === 0 && !receivedLoadError ? (
             // Naming the address answers "why isn't my invitation here?" -- it
