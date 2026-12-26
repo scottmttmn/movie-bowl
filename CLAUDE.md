@@ -882,6 +882,15 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   should move nothing unless the answer changed; a zero that only means "not
   loaded yet" is a wrong answer, not a placeholder. Remembered values are
   display only and never reach a draw.
+- Nothing already on screen moves because something else arrived. Anything that
+  lands late above other content keeps its place from the first paint, with a
+  placeholder built from the real thing's own parts or measured against it
+  (`HowWasItPlaceholder`, `StarterPackOfferPlaceholder`, the `isLoading` tiles
+  in `SettingsSectionNav`), and gives the place up only if there turns out to be
+  nothing to show. `useUserBowls` opens on the bowl list this device last read,
+  still `loading` and marked `isRemembered`; `/` never follows it, and waits for
+  the live answer. `e2e/loadingStability.e2e.js` slows every read and fails if a
+  section moves: add a page there when you add something that loads late.
 
 ## Testing
 

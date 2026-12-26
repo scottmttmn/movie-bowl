@@ -5,6 +5,7 @@ import useUserStreamingServices from "../hooks/useUserStreamingServices";
 import useAutosave, { valuesAreEqual } from "../hooks/useAutosave";
 import AutosaveStatus from "../components/AutosaveStatus";
 import SettingsSectionNav from "../components/SettingsSectionNav";
+import SettingsSkeleton from "../components/SettingsSkeleton";
 import ConnectAssistantSheet from "../components/ConnectAssistantSheet";
 import ServiceLogo from "../components/ServiceLogo";
 import StreamingServiceRanking from "../components/StreamingServiceRanking";
@@ -281,15 +282,6 @@ export default function UserSettings() {
     navigate("/login", { replace: true, state: { accountDeleted: true } });
   };
 
-  // Show loading indicator while fetching data
-  if (loading) {
-    return (
-      <div className="page-container py-8">
-        <div className="panel text-sm text-slate-400" role="status">Loading...</div>
-      </div>
-    );
-  }
-
   if (loadError) {
     return (
       <div className="page-container py-8">
@@ -309,7 +301,7 @@ export default function UserSettings() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Settings</h1>
             <div className="flex items-center gap-3">
-              <AutosaveStatus status={saveStatus} quiet />
+              {!loading && <AutosaveStatus status={saveStatus} quiet />}
               <button onClick={() => navigate(-1)} className="btn btn-secondary">
                 Back
               </button>
@@ -318,6 +310,7 @@ export default function UserSettings() {
 
           <SettingsSectionNav
             className="mt-6"
+            isLoading={loading}
             items={[
               { href: "#profile", label: "Profile", value: profileTileSummary },
               { href: "#streaming-services", label: "Streaming", value: streamingTileSummary },
@@ -345,6 +338,7 @@ export default function UserSettings() {
           </div>
         )}
 
+        {loading ? <SettingsSkeleton /> : (
         <div className="space-y-4">
           <section
             id="profile"
@@ -612,6 +606,7 @@ export default function UserSettings() {
             </div>
           </section>
         </div>
+        )}
       </div>
 
       {isConnectingAssistant && createPortal(

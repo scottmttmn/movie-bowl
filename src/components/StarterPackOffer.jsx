@@ -9,6 +9,53 @@ import StarterPackSuggestions from "./StarterPackSuggestions";
 // step the shelf has. The dashboard decides when this appears; this decides
 // what it can offer, which depends on whether the bowl already has a pack.
 
+function OfferIntro() {
+  return (
+    <div className="space-y-1">
+      <h2 id="starter-pack-offer-title" className="text-lg font-extrabold tracking-tight text-slate-50">
+        Nothing to draw yet
+      </h2>
+      <p className="text-sm text-slate-300">Start tonight with a starter pack. Everyone&apos;s own picks can join it later.</p>
+    </div>
+  );
+}
+
+const OFFER_CLASS = "panel-muted mt-4 space-y-4 p-4 text-left sm:p-5";
+const PACKS_HINT = "Choose one to see what goes in. Only you, the owner, see this.";
+
+// Keeps the exact room its children take, showing only a block there.
+function Held({ children, className = "rounded" }) {
+  return (
+    <div className="relative">
+      <div className="invisible">{children}</div>
+      <div className={`skeleton-block absolute inset-0 ${className}`} />
+    </div>
+  );
+}
+
+/**
+ * The offer's outline, while it is not yet known which offer is right. It holds
+ * the room the packs take, so they do not push My Movies off the screen when
+ * they arrive, and shows no pack, because the wrong offer for a moment is worse
+ * than none. The room comes from the offer's own parts, so it wraps where they
+ * do at any width.
+ */
+export function StarterPackOfferPlaceholder() {
+  return (
+    <div className={OFFER_CLASS} aria-hidden="true" inert data-testid="starter-pack-offer-placeholder">
+      <Held><OfferIntro /></Held>
+      <div className="space-y-2">
+        <div className="invisible flex items-baseline"><p className="eyebrow">Starter packs</p><span className="text-sm">&nbsp;</span></div>
+        <Held className="rounded-2xl"><StarterPackSuggestions disabled /></Held>
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <p className="invisible min-w-0 flex-1 text-sm">{PACKS_HINT}</p>
+        <Held className="rounded-xl"><button type="button" className="btn btn-primary w-full sm:w-auto" disabled>Pour into the bowl</button></Held>
+      </div>
+    </div>
+  );
+}
+
 function OfferForBowl({ bowlId, onSeeAll, onInstalled }) {
   const [state, setState] = useState({ isLoading: true, slug: null, heldTmdbIds: [], loadError: null });
   const [people, setPeople] = useState({});
@@ -51,9 +98,7 @@ function OfferForBowl({ bowlId, onSeeAll, onInstalled }) {
     };
   }, [offersPacks]);
 
-  // Nothing until the bowl's pack is known: which offer is right depends on
-  // it, and the wrong one for a moment is worse than none.
-  if (state.isLoading) return null;
+  if (state.isLoading) return <StarterPackOfferPlaceholder />;
 
   // A pack whose titles are all gone, or a read that failed: the shelf in
   // Bowl Settings can say more than this can, so point there.
@@ -97,13 +142,8 @@ function OfferForBowl({ bowlId, onSeeAll, onInstalled }) {
   };
 
   return (
-    <section aria-labelledby="starter-pack-offer-title" className="panel-muted mt-4 space-y-4 p-4 text-left sm:p-5">
-      <div className="space-y-1">
-        <h2 id="starter-pack-offer-title" className="text-lg font-extrabold tracking-tight text-slate-50">
-          Nothing to draw yet
-        </h2>
-        <p className="text-sm text-slate-300">Start tonight with a starter pack. Everyone&apos;s own picks can join it later.</p>
-      </div>
+    <section aria-labelledby="starter-pack-offer-title" className={OFFER_CLASS}>
+      <OfferIntro />
 
       <div className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
@@ -123,7 +163,7 @@ function OfferForBowl({ bowlId, onSeeAll, onInstalled }) {
               <p className="text-sm text-slate-400">{describeStarterPack(selectedPack)}</p>
             </>
           ) : (
-            <p className="text-sm text-slate-400">Choose one to see what goes in. Only you, the owner, see this.</p>
+            <p className="text-sm text-slate-400">{PACKS_HINT}</p>
           )}
         </div>
         <button type="button" className="btn btn-primary sm:w-auto" disabled={!selectedPack || isWorking} onClick={pour}>

@@ -118,7 +118,7 @@ describe("UserSettings", () => {
 
     renderSettings();
 
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeInTheDocument();
   });
 
   it("does not autosave the settings it just finished loading", async () => {

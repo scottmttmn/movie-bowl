@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import AutosaveStatus from "../components/AutosaveStatus";
 import CopyButton from "../components/CopyButton";
 import SettingsSectionNav from "../components/SettingsSectionNav";
+import SettingsSkeleton from "../components/SettingsSkeleton";
 import StarterPackSection from "../components/StarterPackSection";
 import BowlServiceChart from "../components/BowlServiceChart";
 import DrawMethodMark from "../components/DrawMethodMark";
@@ -18,9 +19,15 @@ import {
   getDrawMethod,
   normalizeDrawMethod,
 } from "../utils/drawMethods";
+import { readRememberedBowl } from "../utils/rememberedReadouts";
 import { getDisplayInitial, getProfileDisplayName } from "../utils/profileIdentity";
 import { inBowlWords, isSlipKind, normalizeBowlKind } from "../utils/slips";
 
+const BADGE_CLASS =
+  "rounded-full border border-slate-700 bg-slate-950/60 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-slate-400";
+const NAME_HEADING_CLASS = "mt-2 truncate text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl";
+const NAME_BOX_CLASS =
+  "mt-2 block w-full max-w-lg rounded-xl border border-slate-800 bg-slate-950/40 px-2.5 py-1.5 text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl";
 const DRAW_ACCESS_MODE_ALL = "all_members";
 const DRAW_ACCESS_MODE_SELECTED = "selected_members";
 const ADD_LINK_COLUMNS =
@@ -66,6 +73,10 @@ export default function BowlSettings() {
   const [editingAddLinkNames, setEditingAddLinkNames] = useState({});
 
   const [isLoading, setIsLoading] = useState(true);
+  // What this device last knew of the bowl, so the header takes its final shape
+  // before the read answers: its name, your role, and which tiles it has.
+  // Display only; nothing is editable until the bowl itself has loaded.
+  const heldBowl = useMemo(() => readRememberedBowl(bowlId), [bowlId]);
 
   // The bowl page's "Change" arrives on #drawing. The section only renders once
   // the bowl has loaded, so the browser's own anchor jump has nothing to land on.
@@ -724,6 +735,7 @@ export default function BowlSettings() {
     }
   };
 
+  const hasMovieTiles = !(isLoading ? isSlipKind(heldBowl?.kind) : isSlipBowl);
   const drawMethodDetail = getDrawMethod(drawMethod);
   const drawAccessSummary =
     drawAccessMode === DRAW_ACCESS_MODE_SELECTED
@@ -761,15 +773,24 @@ export default function BowlSettings() {
               {!isLoading && currentUserId && <AutosaveStatus status={saveStatus} quiet />}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
+              <div className="flex min-h-[1.375rem] items-center gap-2">
                 <p className="eyebrow">Bowl settings</p>
-                {!isLoading && currentUserId && (
-                  <span className="rounded-full border border-slate-700 bg-slate-950/60 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                {isLoading ? heldBowl && (
+                  <span className={BADGE_CLASS}>{heldBowl.role}</span>
+                ) : currentUserId && (
+                  <span className={BADGE_CLASS}>
                     {isOwner ? "Owner" : "Member"}
                   </span>
                 )}
               </div>
-              {isOwner ? (
+              {isLoading ? (
+                // The same box the name is edited in, or the plain heading a
+                // member sees, so the name does not move when it becomes one.
+                <h1 className={heldBowl && heldBowl.role !== "Owner" ? NAME_HEADING_CLASS : `${NAME_BOX_CLASS} truncate`}>
+                  {heldBowl?.name || <span className="sr-only">Bowl Settings</span>}
+                  {!heldBowl?.name && <span aria-hidden="true" className="skeleton-block inline-block h-5 w-40 rounded align-middle" />}
+                </h1>
+              ) : isOwner ? (
                 <>
                   {/* The name is the page's heading; owners get to edit it in
                       place rather than in a panel of its own. */}
@@ -782,34 +803,35 @@ export default function BowlSettings() {
                     value={editableBowlName}
                     onChange={(e) => setEditableBowlName(e.target.value)}
                     maxLength={120}
-                    className="mt-2 w-full max-w-lg rounded-xl border border-slate-800 bg-slate-950/40 px-2.5 py-1.5 text-2xl font-semibold tracking-tight text-slate-50 transition hover:border-slate-700 focus:border-rose-500 focus:outline-none sm:text-3xl"
+                    className={`${NAME_BOX_CLASS} transition hover:border-slate-700 focus:border-rose-500 focus:outline-none`}
                   />
                 </>
               ) : (
-                <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
+                <h1 className={NAME_HEADING_CLASS}>
                   {bowlName}
                 </h1>
               )}
             </div>
           </div>
 
-          {!isLoading && currentUserId && (
+          {(isLoading || currentUserId) && (
             <SettingsSectionNav
               className="mt-6"
+              isLoading={isLoading}
               items={[
                 { href: "#drawing", label: "Drawing", value: drawingSummary },
-                ...(isSlipBowl ? [] : [
+                ...(hasMovieTiles ? [
                   { href: "#starter-pack", label: "Starter pack", value: starterPackSummary },
                   { href: "#streaming", label: "Streaming", value: streamingSummary },
-                ]),
+                ] : []),
                 { href: "#people", label: "People", value: peopleSummary },
-                ...(isSlipBowl ? [] : [{ href: "#add-links", label: "Add links", value: addLinkSummary }]),
+                ...(hasMovieTiles ? [{ href: "#add-links", label: "Add links", value: addLinkSummary }] : []),
               ]}
             />
           )}
         </header>
 
-        {isLoading && <div className="panel text-sm text-slate-400" role="status">Loading…</div>}
+        {isLoading && <SettingsSkeleton />}
         {!isLoading && currentUserId && saveStatus === "error" && (
           <div
             role="alert"

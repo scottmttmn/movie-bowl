@@ -26,6 +26,16 @@ describe("HomeRedirect account defaults", () => {
     renderHome();
     expect(await screen.findByText("Bowl a")).toBeInTheDocument();
     expect(mocks.rpc).toHaveBeenCalledWith("get_my_bowl_context");
+    // The provider's lookup and this screen's are one request, not two in a row.
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+  });
+  it("waits for the live answer rather than following a remembered home", async () => {
+    mocks.context = { default_bowl_id: "a", bowls: [{ id: "a", name: "A" }] };
+    renderHome(); await screen.findByText("Bowl a"); cleanup();
+    mocks.context = { default_bowl_id: "b", bowls: [{ id: "b", name: "B" }] };
+    renderHome();
+    expect(screen.queryByText("Bowl a")).not.toBeInTheDocument();
+    expect(await screen.findByText("Bowl b")).toBeInTheDocument();
   });
   it("opens the sole saved bowl", async () => {
     mocks.context = { default_bowl_id: "only", bowls: [{ id: "only", name: "Only" }] };

@@ -72,6 +72,29 @@ export function rememberReadout(key, userId, value) {
   }
 }
 
+// The account's bowl list, kept by useUserBowls.
+export const REMEMBERED_BOWLS_KEY = "account-bowls";
+
+/** One bowl of that list, for a page that wants its name before its own read. */
+export function readRememberedBowl(bowlId) {
+  const bowls = readRememberedReadout(REMEMBERED_BOWLS_KEY)?.value?.bowls;
+  return (Array.isArray(bowls) && bowls.find((bowl) => bowl?.id === bowlId)) || null;
+}
+
+export function forgetReadout(key) {
+  const storage = getStorage();
+  if (!storage || !key) return;
+
+  const entries = readAll(storage);
+  if (!(key in entries)) return;
+  delete entries[key];
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  } catch {
+    // Storage that refuses writes cannot be holding anything new either.
+  }
+}
+
 /**
  * The remembered value if it belongs to this account. An unknown account is
  * given the benefit of the doubt for the moment before the page learns it.

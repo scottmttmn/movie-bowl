@@ -13,13 +13,17 @@ const KEY_PREFIX = "movieBowl.howWasIt.dismissed.v1";
 // Enough to outlast any draw still inside its three days.
 const MAX_REMEMBERED = 30;
 
-/** The draw the card may ask about right now, or null. */
-export function getHowWasItDraw(watched, now = Date.now()) {
-  const newest = (Array.isArray(watched) ? watched : [])
+export function getNewestDraw(watched) {
+  return (Array.isArray(watched) ? watched : [])
     .filter((movie) => movie?.drawn_at && Number.isFinite(Date.parse(movie.drawn_at)))
     .reduce((latest, movie) => (
       !latest || Date.parse(movie.drawn_at) > Date.parse(latest.drawn_at) ? movie : latest
     ), null);
+}
+
+/** The draw the card may ask about right now, or null. */
+export function getHowWasItDraw(watched, now = Date.now()) {
+  const newest = getNewestDraw(watched);
   if (!newest) return null;
 
   const age = now - Date.parse(newest.drawn_at);

@@ -2,6 +2,29 @@ import { BowlThumbs } from "./MovieThumbs";
 import { getPosterUrl } from "../utils/getPosterUrl";
 
 /**
+ * The card's own outline, for the moment before it is known whether there is
+ * anything to ask. The card used to open above My Movies a second after the
+ * page had settled, pushing everything under it down.
+ */
+export function HowWasItPlaceholder({ raterCount = 0 }) {
+  return (
+    <div className="panel how-was-it-card mt-5 w-full max-w-full min-w-0" aria-hidden="true" data-testid="how-was-it-placeholder">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3">
+        <div className="skeleton-block h-20 w-14 rounded-lg sm:row-span-2 sm:h-28 sm:w-[4.7rem]" />
+        <div className="h-11">
+          <div className="skeleton-block mt-1 h-4 w-28 rounded" />
+          <div className="skeleton-block mt-2 h-3.5 w-36 max-w-full rounded" />
+        </div>
+        <div className="col-span-2 min-w-0 space-y-2 sm:col-span-1 sm:col-start-2">
+          <div className="skeleton-block h-11 w-56 max-w-full rounded-full" />
+          {raterCount > 0 && <div className="h-7" />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
  * The bowl's last draw, asking for your thumb. The same thumbs, and the same
  * rate to reveal, as the movie's sheet in Watched: whoever has rated sits face
  * down until you pick. One phrase and the poster say what it is about.

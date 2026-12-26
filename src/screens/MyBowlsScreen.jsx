@@ -15,6 +15,7 @@ export default function MyBowlsScreen() {
   const navigate = useNavigate();
   const {
     invites: pendingInvites,
+    heldInviteCount,
     isLoading: isInvitesLoading,
   } = usePendingInvites();
   const ownedBowlCount = bowls.filter((b) => b.role === "Owner").length;
@@ -130,6 +131,11 @@ export default function MyBowlsScreen() {
           </section>
         ) : (
           <>
+            {/* One is on its way: its slip's place, so the bowls do not slide down
+                under someone's thumb when it lands. */}
+            {heldInviteCount > 0 && (
+              <div aria-hidden="true" className="tonight-slip mx-1 px-5 py-3.5 opacity-20">&nbsp;</div>
+            )}
             {pendingInvites.length > 0 && (
               // An invitation is a slip someone handed you, as it is on Invites.
               <Link to="/invites" className="tonight-slip mx-1 flex items-center justify-between px-5 py-3.5 font-bold transition hover:brightness-105">

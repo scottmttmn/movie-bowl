@@ -50,6 +50,7 @@ vi.mock("../../lib/bowlInvites", () => ({
   acceptBowlInvite: vi.fn(async () => ({ ok: true, bowlId: "bowl-1" })),
 }));
 
+import { supabase } from "../../lib/supabase";
 import usePendingInvites, { PendingInvitesProvider } from "../usePendingInvites";
 
 const ROW = {
@@ -68,6 +69,7 @@ function renderProvider() {
 describe("usePendingInvites", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => {});
+    supabase.auth.getSession.mockClear();
     Object.assign(mocks.state, {
       rows: [ROW],
       releaseQuery: null,
@@ -105,6 +107,34 @@ describe("usePendingInvites", () => {
     await waitFor(() => expect(result.current.invites).toHaveLength(1));
 
     expect(result.current.invites[0].invited_by_name).toBe("Member NER1");
+  });
+
+  it("asks for nothing until someone is signed in", async () => {
+    renderHook(() => usePendingInvites(), {
+      wrapper: ({ children }) => <PendingInvitesProvider enabled={false}>{children}</PendingInvitesProvider>,
+    });
+    await act(async () => {});
+    expect(supabase.auth.getSession).not.toHaveBeenCalled();
+  });
+
+  it("holds a place for last visit's invitations only while they load, and only for that account", async () => {
+    localStorage.clear();
+    const as = (userId) => renderHook(() => usePendingInvites(), {
+      wrapper: ({ children }) => <PendingInvitesProvider userId={userId}>{children}</PendingInvitesProvider>,
+    });
+    const first = as("u1");
+    await waitFor(() => expect(first.result.current.invites).toHaveLength(1));
+    first.unmount();
+
+    mocks.state.holdQuery = true;
+    expect(as("u2").result.current.heldInviteCount).toBe(0);
+    const { result } = as("u1");
+    expect(result.current).toMatchObject({ heldInviteCount: 1, pendingInviteCount: 0, invites: [] });
+    await waitFor(() => expect(mocks.state.releaseQuery).toBeTypeOf("function"));
+    mocks.state.rows = [];
+    await act(async () => { mocks.state.releaseQuery(); });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.heldInviteCount).toBe(0);
   });
 
   it("does not let a read that started earlier resurrect an accepted invite", async () => {

@@ -26,9 +26,11 @@ export default function WatchedMoviesStrip({
   const canSearch = movies.length > LIST_SEARCH_THRESHOLD;
   const shownMovies = isSearching ? filterByListQuery(movies, query) : movies;
   const heading = getBowlKindWords(kind).drawn;
-  const isEmpty = !isLoading && movies.length === 0;
+  // Nothing watched last time is shown the same way while loading: it is the
+  // likeliest answer, and the strip does not open itself a second later.
+  const isEmpty = isLoading ? heldCount === 0 : movies.length === 0;
   // Empty is shown by the empty card, so it carries no "0 watched" either.
-  const watchedCount = isLoading ? heldCount : isEmpty ? null : movies.length;
+  const watchedCount = isEmpty ? null : isLoading ? heldCount : movies.length;
   const watchedCountLabel = typeof watchedCount !== "number"
     ? ""
     : isSlipKind(kind)
@@ -74,7 +76,7 @@ export default function WatchedMoviesStrip({
       {/* An empty list while the bowl is still loading is indistinguishable
           from a bowl nobody has watched from, and it collapses to nothing --
           so the cards arriving push everything below them down. */}
-      {isExpanded && isLoading && (
+      {isExpanded && isLoading && !isEmpty && (
         <div className="pb-3 pt-1">
           <MovieStripSkeleton count={3} label="Loading watched movies…" />
         </div>

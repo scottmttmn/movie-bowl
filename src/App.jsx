@@ -16,6 +16,12 @@ import AppErrorBoundary from "./components/AppErrorBoundary";
 import { recoverFromStaleChunkError } from "./utils/appVersion";
 import { trackRouteLoad } from "./utils/routeLoading";
 import RouteProgressBar from "./components/RouteProgressBar";
+import ScreenLoading from "./components/ScreenLoading";
+// Not lazy like the rest: it is a few lines, and it is where a launch starts.
+// Waiting for its chunk made it miss the bowl lookup already on its way and
+// send a second one, so every launch paid for two round trips before the bowl
+// page could begin.
+import HomeRedirect from "./screens/HomeRedirect";
 
 // Every screen is loaded on demand, which means every navigation can outlive
 // the build it was compiled into: a deploy replaces the hashed chunks, and an
@@ -77,7 +83,6 @@ const PublicAddLinkPage = lazyScreen(() => import("./screens/PublicAddLinkPage")
 const WatchListPage = lazyScreen(() => import("./screens/WatchListPage"));
 const SharedWatchHistoryPage = lazyScreen(() => import("./screens/SharedWatchHistoryPage"));
 const InvitesPage = lazyScreen(() => import("./screens/InvitesPage"));
-const HomeRedirect = lazyScreen(() => import("./screens/HomeRedirect"));
 const QuickAddRedirect = lazyScreen(() => import("./screens/QuickAddRedirect"));
 const TvApp = lazyScreen(() => import("./tv/TvApp"));
 const TvAuthGate = lazyScreen(() => import("./tv/TvAuthGate"));
@@ -117,7 +122,10 @@ function AppShell({ children }) {
   const homeBowlName = bowls.find((bowl) => bowl.id === defaultBowlId)?.name || "";
   // A bowl dashboard already carries the picker in its own header, and /bowls is
   // the list itself; everywhere else the header is the only way back to a bowl.
-  const showBowlSwitcher = Boolean(session) && !isBowlRoute && !isBowlsRoute;
+  // Home is on its way to a bowl, so it wears the header that bowl will: no
+  // switcher and no +, both of which came and went within a second.
+  const isHomeRoute = location.pathname === "/";
+  const showBowlSwitcher = Boolean(session) && !isBowlRoute && !isBowlsRoute && !isHomeRoute;
   // The header + adds to the bowl on screen, so on a bowl page it and "Add to
   // this bowl" agree; away from a bowl there is none, and home is the answer.
   const viewedBowlId = matchPath("/bowl/:bowlId/*", location.pathname)?.params.bowlId || null;
@@ -171,7 +179,7 @@ function AppShell({ children }) {
           homeBowlId={defaultBowlId}
           homeBowlName={homeBowlName}
           showBowlSwitcher={showBowlSwitcher}
-          onAddMovie={handleAddMovie}
+          onAddMovie={isHomeRoute ? undefined : handleAddMovie}
         />
       )}
 
@@ -202,7 +210,7 @@ function Layout({ children }) {
   // Re-key on the signed-in user so invites reload on login, logout, and
   // account switches without the provider needing its own auth subscription.
   return (
-    <PendingInvitesProvider key={session?.user?.id || "anonymous"}>
+    <PendingInvitesProvider key={session?.user?.id || "anonymous"} enabled={Boolean(session)} userId={session?.user?.id || null}>
       <UserBowlsProvider userId={session?.user?.id} enabled={bowlContextEnabled}>
         <BowlAddProvider><AppShell>{children}</AppShell></BowlAddProvider>
       </UserBowlsProvider>
@@ -215,13 +223,7 @@ function RequireAuth({ children }) {
   const location = useLocation();
 
   if (loading) {
-    return (
-      <div className="page-container py-10">
-        <div className="panel mx-auto max-w-lg text-sm text-slate-400" role="status">
-          Loading…
-        </div>
-      </div>
-    );
+    return <ScreenLoading />;
   }
 
   // If user is not logged in, redirect to /login
@@ -322,13 +324,7 @@ function App() {
       <Layout>
         <AppErrorBoundary>
           <Suspense
-            fallback={
-              <div className="page-container py-10">
-                <div className="panel mx-auto max-w-lg text-sm text-slate-400" role="status">
-                  Loading…
-                </div>
-              </div>
-            }
+            fallback={<ScreenLoading />}
           >
             <Routes>
               <Route path="/settings" element={

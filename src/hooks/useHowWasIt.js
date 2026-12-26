@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchOwnDrawWatchEntry } from "../lib/watchComments";
-import { dismissHowWasIt, getHowWasItDraw, readDismissedHowWasIt } from "../utils/howWasIt";
+import { dismissHowWasIt, getHowWasItDraw, getNewestDraw, readDismissedHowWasIt } from "../utils/howWasIt";
 
 /**
  * Whether the bowl page asks "How was it?" about its newest draw, and about
@@ -12,8 +12,13 @@ import { dismissHowWasIt, getHowWasItDraw, readDismissedHowWasIt } from "../util
  *
  * `ratings` is the bowl's grouped thumbs, null until read: until they are
  * known the card cannot tell a rated draw from an unrated one, so it waits.
+ * `ratingsSettled` says that read has answered, even if only to fail.
+ *
+ * While it waits, `isPending` asks the page to keep the card's place.
+ * `heldDraw` is what `unansweredDraw` said last visit, which is how the place
+ * is kept from the first paint rather than once the movies have loaded.
  */
-export default function useHowWasIt({ enabled, userId, watched, ratings }) {
+export default function useHowWasIt({ enabled, userId, watched, ratings, ratingsSettled = true, heldDraw = null }) {
   const draw = useMemo(() => (enabled ? getHowWasItDraw(watched) : null), [enabled, watched]);
   const drawEventId = draw ? String(draw.drawEventId ?? draw.id) : null;
 
@@ -66,7 +71,28 @@ export default function useHowWasIt({ enabled, userId, watched, ratings }) {
     draw && ownEntry && group && !isDismissed && (group.mine == null || ratedHere === drawEventId)
   );
 
+  const isEntryKnown = entry.drawEventId === drawEventId;
+  const candidate = enabled ? draw : getHowWasItDraw(heldDraw ? [heldDraw] : []);
+  const candidateId = candidate ? String(candidate.drawEventId ?? candidate.id) : null;
+  const isPending = Boolean(userId && candidateId) && !show
+    && !savedDismissed.includes(candidateId) && !dismissedHere.includes(`${userId}:${candidateId}`)
+    && (!enabled || (group?.mine == null && !(ratingsSettled && isEntryKnown)));
+
+  // The newest draw, unless this person has already answered for it. Kept even
+  // inside the two hours before the card opens: the next visit is likely the
+  // one that asks.
+  const newest = enabled ? getNewestDraw(watched) : null;
+  const newestId = newest ? String(newest.drawEventId ?? newest.id) : null;
+  const newestGroup = newestId ? ratings?.get(newestId) : null;
+  const isAnswered = newestGroup?.mine != null
+    || savedDismissed.includes(newestId) || dismissedHere.includes(`${userId}:${newestId}`)
+    || (newestId === drawEventId && isEntryKnown && !entry.value);
+
   return {
+    isPending,
+    unansweredDraw: newest && !isAnswered
+      ? { id: newestId, drawn_at: newest.drawn_at, raterCount: newestGroup?.others?.length || 0 }
+      : null,
     movie: show ? draw : null,
     drawEventId: show ? drawEventId : null,
     entry: show ? ownEntry : null,

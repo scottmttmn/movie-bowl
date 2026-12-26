@@ -12,6 +12,7 @@ const context = (id = "a") => ({ data: { default_bowl_id: id, bowls: [
 const wrapper = ({ children }) => <UserBowlsProvider userId="u1">{children}</UserBowlsProvider>;
 beforeEach(() => {
   resetPageLifecycleForTests();
+  localStorage.clear();
   mocks.rpc.mockReset().mockResolvedValue(context());
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -22,6 +23,27 @@ async function loaded() {
   return view;
 }
 describe("shared account bowl context", () => {
+  it("opens on the list this device last read, still loading, until the live one replaces it", async () => {
+    (await loaded()).unmount();
+    let finish;
+    mocks.rpc.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const { result } = renderHook(() => useUserBowls(), { wrapper });
+    expect(result.current.bowls.map((bowl) => bowl.name)).toEqual(["A", "B"]);
+    expect(result.current).toMatchObject({ defaultBowlId: "a", loading: true, isRemembered: true });
+    await waitFor(() => expect(finish).toBeTypeOf("function"));
+    await act(async () => { finish({ data: { default_bowl_id: "b", bowls: [{ id: "b", name: "B", owner_id: "u2" }] }, error: null }); });
+    expect(result.current.bowls.map((bowl) => bowl.name)).toEqual(["B"]);
+    expect(result.current).toMatchObject({ defaultBowlId: "b", loading: false, isRemembered: false });
+  });
+  it("never opens on another account's list, or on one with nobody signed in", async () => {
+    (await loaded()).unmount();
+    mocks.rpc.mockImplementation(() => new Promise(() => {}));
+    const as = (userId) => renderHook(() => useUserBowls(), {
+      wrapper: ({ children }) => <UserBowlsProvider userId={userId}>{children}</UserBowlsProvider>,
+    }).result.current.bowls;
+    expect(as("u2")).toEqual([]);
+    expect(as(undefined)).toEqual([]);
+  });
   it("carries each bowl's kind and emoji, reading an unknown kind as movies", async () => {
     const { result } = await loaded();
     expect(result.current.bowls.map((bowl) => bowl.kind)).toEqual(["movies", "movies"]);

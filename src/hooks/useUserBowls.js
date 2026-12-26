@@ -4,8 +4,13 @@ import { subscribeBowlChanges } from "../lib/bowlChanges";
 import { orderBowlChoices } from "../utils/bowlOrdering";
 import { isSlipKind, normalizeBowlEmoji, normalizeBowlKind } from "../utils/slips";
 import { isPageUnloading } from "../utils/pageLifecycle";
+import { REMEMBERED_BOWLS_KEY, readRememberedReadout, rememberReadout } from "../utils/rememberedReadouts";
 
 const UserBowlsContext = createContext(null);
+// The list as this device last read it, so a launch opens on the bowls' names
+// and counts rather than on gaps that fill in one by one. It stands in exactly
+// as rows from before a refresh do: `loading` stays true and the live answer
+// replaces it. Where Home leads is never taken from it.
 const LOAD_ERROR = "Could not load your bowls. Please try again.";
 
 function normalizeContext(data, userId) {
@@ -25,10 +30,18 @@ function normalizeContext(data, userId) {
   return { bowls, defaultBowlId };
 }
 
+function readRememberedBowls(userId) {
+  const entry = userId ? readRememberedReadout(REMEMBERED_BOWLS_KEY) : null;
+  const value = entry && entry.userId === userId ? entry.value : null;
+  return Array.isArray(value?.bowls)
+    ? { bowls: value.bowls, defaultBowlId: value.defaultBowlId || null, isRemembered: true }
+    : null;
+}
+
 export function UserBowlsProvider({ children, userId, enabled = true }) {
-  const [state, setState] = useState({
-    bowls: [], defaultBowlId: null, loading: true, error: null,
-  });
+  const [state, setState] = useState(() => ({
+    bowls: [], defaultBowlId: null, isRemembered: false, ...readRememberedBowls(userId), loading: true, error: null,
+  }));
   const [savingDefault, setSavingDefault] = useState(false);
   const generation = useRef(0);
   const mounted = useRef(true);
@@ -55,7 +68,8 @@ export function UserBowlsProvider({ children, userId, enabled = true }) {
         if (response.error) throw response.error;
         const context = normalizeContext(response.data, userId);
         if (!mounted.current || request !== generation.current) return null;
-        setState({ ...context, loading: false, error: null });
+        setState({ ...context, isRemembered: false, loading: false, error: null });
+        rememberReadout(REMEMBERED_BOWLS_KEY, userId, context);
         return context;
       } catch (error) {
         if (mounted.current && request === generation.current && !isPageUnloading()) {
@@ -82,7 +96,8 @@ export function UserBowlsProvider({ children, userId, enabled = true }) {
         if (error) throw error;
         const context = normalizeContext(data, userId);
         if (!mounted.current || request !== generation.current) return null;
-        setState({ ...context, loading: false, error: null });
+        setState({ ...context, isRemembered: false, loading: false, error: null });
+        rememberReadout(REMEMBERED_BOWLS_KEY, userId, context);
         return context;
       } catch (error) {
         console.error("[useUserBowls] Failed to change default", error);

@@ -59,6 +59,8 @@ vi.mock("../../lib/supabase", () => ({
   supabase: mocks.supabase,
 }));
 
+import { REMEMBERED_BOWLS_KEY, readRememberedReadout, rememberReadout } from "../../utils/rememberedReadouts";
+
 describe("useAuth", () => {
   beforeEach(() => {
     mocks.state.session = null;
@@ -138,12 +140,15 @@ describe("useAuth", () => {
     });
     expect(pairingResult).toEqual({ error: null });
 
+    rememberReadout(REMEMBERED_BOWLS_KEY, "user-1", { bowls: [{ id: "b", name: "Friday Night" }] });
     let signOutResult;
     await act(async () => {
       signOutResult = await result.current.signOut();
     });
     expect(mocks.supabase.auth.signOut).toHaveBeenCalled();
     expect(signOutResult).toEqual({ error: null });
+    // Bowl names do not stay behind on the device.
+    expect(readRememberedReadout(REMEMBERED_BOWLS_KEY)).toBeNull();
     expect(result.current.session).toBeNull();
 
     unmount();
