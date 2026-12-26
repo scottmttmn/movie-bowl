@@ -5,6 +5,9 @@ import App from './App.jsx'
 import { AuthProvider } from './hooks/useAuth.js'
 import { reloadForNewBuild } from './utils/appVersion.js'
 import { isOffline } from './utils/networkErrors.js'
+import { trackVisibleViewport } from './utils/keyboardSpace.js'
+
+trackVisibleViewport()
 
 // Vite reports a failed module preload here before the import itself rejects.
 // Catching it at the window means a deploy that landed under an open tab is

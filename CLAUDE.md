@@ -891,6 +891,13 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   still `loading` and marked `isRemembered`; `/` never follows it, and waits for
   the live answer. `e2e/loadingStability.e2e.js` slows every read and fails if a
   section moves: add a page there when you add something that loads late.
+- The keyboard moves nothing either. A sheet with a field in it carries
+  `modal-overlay-type`, which on a phone hangs it from the top and ends it where
+  the keyboard starts; `modal-overlay-rise` is for sheets that are tapped.
+  Android shortens the page for its keyboard (`interactive-widget` in
+  `index.html`), an iPhone lays it on top (`utils/keyboardSpace.js`), and a
+  field that opens partway down a page goes through `focusAboveKeyboard`.
+  `e2e/keyboard.e2e.js` holds it.
 
 ## Testing
 

@@ -282,7 +282,7 @@ export default function AddMovieModal({
   if (!movie) {
     return (
       <div
-        className="modal-overlay z-50"
+        className="modal-overlay modal-overlay-type z-50"
         role="presentation"
         aria-hidden={isObscured ? "true" : undefined}
         inert={isObscured}

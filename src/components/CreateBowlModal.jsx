@@ -26,7 +26,7 @@ export default function CreateBowlModal({
   ];
 
   return (
-    <div className="modal-overlay z-50" role="presentation">
+    <div className="modal-overlay modal-overlay-type z-50" role="presentation">
       <div className="modal-surface max-w-xl p-5 sm:p-8" role="dialog" aria-modal="true" aria-labelledby="create-bowl-title">
         <h3 id="create-bowl-title" className="section-title mb-4 text-xl">Create New Bowl</h3>
         {errorMessage && <div className="status-error mb-4" role="alert">{errorMessage}</div>}

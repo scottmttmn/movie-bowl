@@ -84,7 +84,7 @@ export default function WatchHistoryEntryModal({
   };
 
   return (
-    <div className="modal-overlay z-[70]" role="presentation">
+    <div className="modal-overlay modal-overlay-type z-[70]" role="presentation">
       <div
         className="modal-surface max-h-[92vh] max-w-2xl overflow-y-auto p-5 sm:p-6"
         role="dialog"
