@@ -2550,12 +2550,9 @@
   .sheet-step-dot { transition: none; }
 }
 
-/* While a list on the page is being searched by touch, the page can scroll far
-   enough to bring that field up beside the header (utils/keyboardSpace.js),
-   however near the foot of the page the list sits. */
-@media (pointer: coarse) {
-  .app-shell:has(.list-search) { padding-bottom: 22rem; }
-}
+/* Room for a list search opened by touch to come up beside the header, however
+   near the foot of the page it sits. utils/keyboardSpace.js adds and drops it. */
+[data-search-room] .app-shell { padding-bottom: 22rem; }
 
 /* A sheet you type in: on a phone it hangs from the top and ends where the
    keyboard starts, so the field stays put when the keyboard opens and when the

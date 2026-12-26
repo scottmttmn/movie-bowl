@@ -897,6 +897,7 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   Android shortens the page for its keyboard (`interactive-widget` in
   `index.html`), an iPhone lays it on top (`utils/keyboardSpace.js`), and a
   field that opens partway down a page goes through `focusAboveKeyboard`.
+  Closing it moves nothing either: focus goes back without scrolling.
   `e2e/keyboard.e2e.js` holds it.
 
 ## Testing

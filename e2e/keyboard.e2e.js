@@ -103,3 +103,37 @@ test("only Android is told to shorten the page for its keyboard", async ({ page 
   // Safari does not know the key, and logs an error on every page that has it.
   else await expect(viewport).not.toHaveAttribute("content", /interactive-widget/);
 });
+
+const SEARCHES = [
+  { name: "adding to a bowl", url: "/bowl/full", open: (page) => button(page, "Add a movie").click(), close: "Close add movie" },
+  { name: "logging a watched movie", url: "/watch-list", open: (page) => button(page, /^Log/).click(), close: "Close" },
+  { name: "searching My Movies", url: "/bowl/full", section: /^My Movies/, open: (page) => button(page, "Search my movies").click(), close: "Close search" },
+  { name: "searching Watched", url: "/bowl/full", section: /^Watched/, open: (page) => button(page, "Search watched movies").click(), close: "Close search" },
+  { name: "searching Watch History", url: "/watch-list", open: (page) => button(page, "Search watch history").click(), close: "Close search" },
+];
+
+for (const { name, url, section, open, close } of SEARCHES) {
+  test(`the page stays put on leaving ${name}`, async ({ page }) => {
+    await page.goto(url);
+    if (section) await button(page, section).click();
+    await open(page);
+    await page.waitForTimeout(300);
+    const full = page.viewportSize();
+    // Tall enough to cover the button that opened the sheet.
+    await page.setViewportSize({ width: full.width, height: full.height - 380 });
+    await page.waitForTimeout(200);
+    // An open sheet pins the page, holding where it was in the body's offset.
+    const pageTop = () => page.evaluate(() => Math.round(document.body.style.position === "fixed" ? Math.abs(parseFloat(document.body.style.top)) : window.scrollY));
+    const before = await pageTop();
+    await page.getByRole("button", { name: close, exact: true }).click();
+    await page.waitForTimeout(200);
+    expect(await pageTop()).toBe(before);
+    // The keyboard goes away a moment after the search does.
+    await page.setViewportSize(full);
+    await page.waitForTimeout(200);
+    expect(await pageTop()).toBe(before);
+    // Room made at the foot of the page for a search is gone once scrolled off.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.locator("html")).not.toHaveAttribute("data-search-room");
+  });
+}

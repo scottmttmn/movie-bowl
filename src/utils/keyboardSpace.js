@@ -36,6 +36,28 @@ export function focusAboveKeyboard(field, win = window) {
   if (!field) return;
   const isTouch = win.matchMedia?.("(pointer: coarse)")?.matches;
   const { top, bottom } = field.getBoundingClientRect();
-  if (isTouch && bottom > win.innerHeight * 0.45) win.scrollBy({ top: top - HEADER_ROOM_PX, behavior: "instant" });
+  if (isTouch && bottom > win.innerHeight * 0.45) {
+    holdSearchRoom(win);
+    win.scrollBy({ top: top - HEADER_ROOM_PX, behavior: "instant" });
+  }
   field.focus({ preventScroll: Boolean(isTouch) });
+}
+
+// The room outlives the search. Taking it back as the field closes would drop
+// the page out from under whoever closed it, so it goes once they have scrolled
+// to where it cannot be seen.
+function holdSearchRoom(win) {
+  const root = win.document.documentElement;
+  if (root.dataset.searchRoom !== undefined) return;
+  const heightWithout = root.scrollHeight;
+  root.dataset.searchRoom = "";
+  const room = root.scrollHeight - heightWithout;
+  const release = () => {
+    // A sheet over the page pins it, which reads as a scroll to the top.
+    if (win.document.body.style.position === "fixed" || win.document.querySelector(".list-search")) return;
+    if (win.scrollY > 0 && win.scrollY + win.innerHeight > root.scrollHeight - room) return;
+    delete root.dataset.searchRoom;
+    win.removeEventListener("scroll", release);
+  };
+  win.addEventListener("scroll", release, { passive: true });
 }

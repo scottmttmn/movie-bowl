@@ -8,7 +8,10 @@ function fakeWindow({ touch = true, height = 800 } = {}) {
     innerHeight: height,
     visualViewport: viewport,
     matchMedia: () => ({ matches: touch }),
+    scrollY: 0,
     scrollBy: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
   };
 }
 
@@ -24,6 +27,7 @@ const visibleHeight = () => document.documentElement.style.getPropertyValue("--v
 afterEach(() => {
   document.body.innerHTML = "";
   document.documentElement.removeAttribute("style");
+  delete document.documentElement.dataset.searchRoom;
 });
 
 describe("trackVisibleViewport", () => {
@@ -94,5 +98,31 @@ describe("focusAboveKeyboard", () => {
     focusAboveKeyboard(field, win);
     expect(win.scrollBy).not.toHaveBeenCalled();
     expect(field.focus).toHaveBeenCalledWith({ preventScroll: false });
+  });
+
+  it("keeps the room it scrolled into until that is out of sight", () => {
+    const win = fakeWindow();
+    const root = document.documentElement;
+    const height = vi.spyOn(root, "scrollHeight", "get")
+      .mockImplementation(() => (root.dataset.searchRoom === undefined ? 1000 : 1350));
+    focusAboveKeyboard(fieldAt(600), win);
+    const [, onScroll] = win.addEventListener.mock.calls[0];
+    const hasRoom = () => root.dataset.searchRoom !== undefined;
+
+    document.body.innerHTML = '<div class="list-search"></div>';
+    win.scrollY = 0;
+    onScroll();
+    expect(hasRoom()).toBe(true); // still searching
+
+    document.body.innerHTML = "";
+    win.scrollY = 476;
+    onScroll();
+    expect(hasRoom()).toBe(true); // closed, but standing in it
+
+    win.scrollY = 150;
+    onScroll();
+    expect(hasRoom()).toBe(false);
+    expect(win.removeEventListener).toHaveBeenCalledWith("scroll", onScroll);
+    height.mockRestore();
   });
 });
