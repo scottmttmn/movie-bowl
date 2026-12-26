@@ -94,3 +94,12 @@ test("a comment being written stays in sight above the keyboard", async ({ page 
   await openKeyboard(page);
   await expect(field).toBeInViewport({ ratio: 0.95 });
 });
+
+test("only Android is told to shorten the page for its keyboard", async ({ page }) => {
+  await page.goto("/bowls");
+  const isAndroid = /Android/.test(await page.evaluate(() => navigator.userAgent));
+  const viewport = page.locator('meta[name="viewport"]');
+  if (isAndroid) await expect(viewport).toHaveAttribute("content", /interactive-widget=resizes-content/);
+  // Safari does not know the key, and logs an error on every page that has it.
+  else await expect(viewport).not.toHaveAttribute("content", /interactive-widget/);
+});
