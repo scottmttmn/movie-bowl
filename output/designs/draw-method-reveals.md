@@ -111,7 +111,7 @@ rotation pack slip now has a person stage.
 
 `getDrawRevealTimeline` is the one schedule. The stage plays it; the dashboard
 opens the movie when it ends. With a quick result, person-first and rotation
-open at about 4.95 s, a pinned pick at 4.55 s and title-first at 4.1 s. A slow
+open at about 5.5 s, a pinned pick at 5.1 s and title-first at 4.65 s. A slow
 result spends its wait on the in-flight stages and lands one sweep after it
 arrives. A result with no reveal opens as before, at 1.5 s.
 
@@ -160,12 +160,29 @@ desktop and television layouts.
 
 `useSoloDrawReveal` gives both screens one schedule. Details load during the
 animation, then the result and theater previews open after the title has
-unfolded. A quick full reveal takes about 4.1 seconds. Reduced motion keeps
+unfolded. A quick full reveal takes about 4.65 seconds. Reduced motion keeps
 the stages in place and takes 1.6 seconds on web; TV retains its 1.8-second
 minimum. Slow saves stay on the waiting stages. Leaving the route ignores
 delayed callbacks, and closing the result restores focus to the draw control.
 
+## The Ending (December 28, 2026)
+
+After five seconds of build-up the opened title was readable for a quarter of a
+second before the screen cut to the movie. `unfold` now runs 1250 ms, which
+leaves the title about 0.8 s, and the slip then lands: the movie opens, the
+dark stage fades off it, and the slip shrinks onto the poster.
+
+The landing (`utils/drawnSlipLanding.js`) plays on a copy of the stage's last
+frame, left behind when `DrawRevealStage` unmounts after its `openAt`. The
+movie is open, focused and usable from the same moment it always was, so no
+screen waits for the slip, and every surface gets it: a bowl's draw, a draw
+announced from another screen, drawing for yourself, and the television. The
+target is whatever carries `data-drawn-slip-target`. If it is missing or covered, by
+previews for one, or on the About page, which opens a ticket rather than a
+movie, the slip fades where it is. Reduced motion has no landing and its
+timing is unchanged.
+
 ## Still Open
 
-- Whether four and a half seconds still feels like an event on the fifth draw
+- Whether five and a half seconds still feels like an event on the fifth draw
   of a night, or wants a tap to skip.

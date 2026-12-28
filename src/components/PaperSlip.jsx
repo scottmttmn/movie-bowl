@@ -11,6 +11,7 @@ export default function PaperSlip({ slip, size = "card", className = "", style }
     <div
       className={`paper-slip ${big ? "paper-slip-big" : "h-40 w-28"} ${className}`}
       style={style}
+      data-drawn-slip-target={big ? "" : undefined}
     >
       <BowlEmoji emoji={normalizeBowlEmoji(emoji)} className={big ? "h-9 w-9" : "h-6 w-6"} />
       <p className={`paper-slip-name ${big ? "text-xl sm:text-2xl" : "text-[0.95rem]"}`}>{slip.title}</p>

@@ -266,7 +266,7 @@ describe("getDrawRevealTimeline", () => {
     expect(late.phases.find((phase) => phase.name === "arrange").at).toBe(1400);
   });
 
-  it("plays person-first whole, and opens just under five seconds after a quick result", () => {
+  it("plays person-first whole, and opens five and a half seconds after a quick result", () => {
     const timeline = getDrawRevealTimeline({ preview, previewAt: 50, reveal: personReveal, resultAt: 300 });
     expect(timeline.phases).toEqual([
       { name: "gather", at: 0 },
@@ -279,13 +279,13 @@ describe("getDrawRevealTimeline", () => {
       { name: "pick", at: 3850 },
       { name: "unfold", at: 4250 },
     ]);
-    expect(timeline.openAt).toBe(4950);
+    expect(timeline.openAt).toBe(5500);
   });
 
   it("never lands before the result, however slow it is", () => {
     const timeline = getDrawRevealTimeline({ preview, previewAt: 50, reveal: personReveal, resultAt: 3200 });
     expect(timeline.phases.find((phase) => phase.name === "sweep").at).toBe(3200);
-    expect(timeline.openAt).toBe(3200 + 1300 + 450 + 500 + 400 + 700);
+    expect(timeline.openAt).toBe(3200 + 1300 + 450 + 500 + 400 + 1250);
   });
 
   it("lifts a pinned pick straight off the pile, and a lone movie without a fan", () => {
@@ -333,7 +333,7 @@ describe("getDrawRevealTimeline", () => {
     });
     expect(timeline.stage).toBe("bowl");
     expect(names(timeline)).toEqual(["gather", "rise", "arrange", "loop", "flicker", "pluck", "unfold"]);
-    expect(timeline.openAt).toBe(1600 + 1300 + 500 + 700);
+    expect(timeline.openAt).toBe(1600 + 1300 + 500 + 1250);
   });
 
   it("opens as it always did when the result has nothing to replay", () => {

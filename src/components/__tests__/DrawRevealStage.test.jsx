@@ -2,7 +2,10 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DrawRevealStage from "../DrawRevealStage";
 import { BowlKindProvider } from "../../context/BowlKindContext";
+import { landDrawnSlip } from "../../utils/drawnSlipLanding";
 import { getDrawMethod } from "../../utils/drawMethods";
+
+vi.mock("../../utils/drawnSlipLanding", () => ({ landDrawnSlip: vi.fn() }));
 
 const people = [
   { key: "user:sam", label: "Sam", count: 3 },
@@ -229,5 +232,26 @@ describe("DrawRevealStage", () => {
 
     update({ drawnBy: "" });
     expect(document.querySelector("[data-testid='draw-reveal-drawn-by']")).toBeNull();
+  });
+
+  it("hands the opened slip to the movie only once the show is over", async () => {
+    const drawn = {
+      methodId: "person_first", preview: preview("person_first"), previewAt: 0,
+      reveal: personReveal("person_first", "random"), resultAt: 0, title: "Heat",
+    };
+    landDrawnSlip.mockClear();
+    const abandoned = renderStage(drawn);
+    await advance(4000);
+    abandoned.unmount();
+    const reduced = renderStage({ ...drawn, reducedMotion: true });
+    await advance(6000);
+    reduced.unmount();
+    expect(landDrawnSlip).not.toHaveBeenCalled();
+
+    const finished = renderStage(drawn);
+    await advance(6000);
+    const root = stage();
+    finished.unmount();
+    expect(landDrawnSlip).toHaveBeenCalledExactlyOnceWith(root);
   });
 });

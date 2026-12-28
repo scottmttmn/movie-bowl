@@ -41,14 +41,14 @@ for (const method of ["person_first", "rotation", "title_first"]) {
       window.tvRevealClosedAt = null;
       let sawHero = false;
       const observer = new MutationObserver(() => {
-        if (sawHero && !document.querySelector(".draw-reveal-hero")) {
+        if (sawHero && !document.querySelector(".draw-reveal-stage:not(.is-landing) .draw-reveal-hero")) {
           window.tvRevealClosedAt = performance.now();
           observer.disconnect();
         }
       });
       observer.observe(document.body, { childList: true, subtree: true });
       const sample = () => {
-        const hero = document.querySelector(".draw-reveal-hero");
+        const hero = document.querySelector(".draw-reveal-stage:not(.is-landing) .draw-reveal-hero");
         if (hero) {
           sawHero = true;
           const rect = hero.getBoundingClientRect();
@@ -91,7 +91,7 @@ for (const method of ["person_first", "rotation", "title_first"]) {
     const readable = frames.filter((frame) => frame.opacity === 1 && frame.finished);
     expect(readable.length, "the ink and folds finish before the TV stage closes").toBeGreaterThan(1);
     // Measure the actual hold, including intervals between sampled frames.
-    expect(closedAt - readable[0].finishedAt, "the TV holds the fully opened title").toBeGreaterThan(150);
+    expect(closedAt - readable[0].finishedAt, "the TV holds the fully opened title").toBeGreaterThan(600);
     for (const frame of readable) {
       expect(frame.width).toBeGreaterThan(viewport.width === 1920 ? 650 : 440);
       expect(frame.top).toBeGreaterThanOrEqual(frame.headerBottom);

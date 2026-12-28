@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import movieBowlImage from "../assets/movie-bowl.webp";
 import { useBowlKind } from "../context/BowlKindContext";
@@ -9,6 +9,7 @@ import {
   getDrawRevealProgress,
   getDrawRevealTimeline,
 } from "../utils/drawReveal";
+import { landDrawnSlip } from "../utils/drawnSlipLanding";
 import { PhoneGlyph } from "./TelevisionGlyph";
 
 // The draw, given the whole screen. The bowl lifts out of the page, the pool
@@ -330,6 +331,20 @@ export default function DrawRevealStage({
     return () => window.clearInterval(id);
   }, [stage, phase, reducedMotion]);
 
+  // Closing once the show is over hands the open slip to the movie. A stage
+  // closed any earlier was abandoned, and leaves nothing behind.
+  const rootRef = useRef(null);
+  const openAtRef = useRef(null);
+  openAtRef.current = reveal && !reducedMotion ? timeline.openAt : null;
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    return () => {
+      const openAt = openAtRef.current;
+      // A timer can fire a hair before the clock it was set by.
+      if (openAt !== null && Date.now() - startedAt >= openAt - 20) landDrawnSlip(root);
+    };
+  }, [startedAt]);
+
   const layout = getLayout(viewport, piles.length, presentation);
   const { slipW, slipH } = layout;
   const heroCenter = { x: layout.hero.x + layout.hero.w / 2, y: layout.hero.y + layout.hero.h / 2 };
@@ -497,6 +512,7 @@ export default function DrawRevealStage({
 
   return createPortal(
     <div
+      ref={rootRef}
       aria-hidden="true"
       className={`draw-reveal-stage ${entered ? "is-entered" : ""} ${layout.compact ? "is-compact" : ""} ${layout.short ? "is-short" : ""} ${presentation === "tv" ? "tv-draw-reveal-stage" : ""}`}
       style={presentation === "tv" ? { "--draw-reveal-scale": layout.scale } : undefined}

@@ -566,6 +566,7 @@ export default function AddMovieModal({
             <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] items-start gap-4 sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-6">
               <div
                 className="relative"
+                data-drawn-slip-target
                 role={onTogglePin ? "group" : undefined}
                 aria-label={onTogglePin ? "Favorite" : undefined}
               >

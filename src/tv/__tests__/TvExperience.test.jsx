@@ -1218,7 +1218,7 @@ describe("Movie Bowl TV experience", () => {
       expect(screen.getByRole("status")).not.toHaveTextContent("Alex, at random");
       await advance(1);
       expect(screen.getByRole("status")).toHaveTextContent("Alex, at random");
-      await advance(2049);
+      await advance(2599);
       expect(stage()).toHaveAttribute("data-phase", "unfold");
       expect(screen.queryByRole("heading", { name: "Alex's pick" })).toBeNull();
       await advance(1);
@@ -1236,7 +1236,7 @@ describe("Movie Bowl TV experience", () => {
       expect(document.querySelector(".draw-reveal-card.is-active")).toBeNull();
       await advance(600);
       expect(screen.getByRole("status")).toHaveTextContent("Alex's turn");
-      await advance(2750);
+      await advance(3300);
       expect(screen.getByRole("heading", { name: "Alex's pick" })).toBeInTheDocument();
     });
 
@@ -1248,7 +1248,7 @@ describe("Movie Bowl TV experience", () => {
       await advance(1900);
       expect(stage()).toHaveAttribute("data-phase", "pluck");
       expect(screen.getByRole("status")).toHaveTextContent("1 of 3 movies in the bowl");
-      await advance(1199);
+      await advance(1749);
       expect(stage()).toHaveAttribute("data-phase", "unfold");
       await advance(1);
       expect(screen.getByRole("heading", { name: "Alex's pick" })).toBeInTheDocument();
@@ -1259,7 +1259,7 @@ describe("Movie Bowl TV experience", () => {
       await advance(3350);
       expect(stage()).toHaveAttribute("data-phase", "pinlift");
       expect(screen.getByRole("status")).toHaveTextContent("Alex's favorite");
-      await advance(1199);
+      await advance(1749);
       expect(stage()).toHaveAttribute("data-phase", "unfold");
       await advance(1);
       expect(screen.getByRole("heading", { name: "Alex's pick" })).toBeInTheDocument();

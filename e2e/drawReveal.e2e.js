@@ -34,14 +34,14 @@ for (const viewport of [null, { width: 844, height: 390 }, { width: 568, height:
       // two of them.
       const observer = new MutationObserver(() => {
         record();
-        if (sawHero && !document.querySelector(".draw-reveal-hero")) {
+        if (sawHero && !document.querySelector(".draw-reveal-stage:not(.is-landing) .draw-reveal-hero")) {
           window.revealClosedAt = performance.now();
           observer.disconnect();
         }
       });
       observer.observe(document.body, { childList: true, subtree: true });
       function record() {
-        const hero = document.querySelector(".draw-reveal-hero");
+        const hero = document.querySelector(".draw-reveal-stage:not(.is-landing) .draw-reveal-hero");
         if (hero) {
           sawHero = true;
           const titleNode = hero.querySelector(".draw-reveal-hero-title");
@@ -79,7 +79,7 @@ for (const viewport of [null, { width: 844, height: 390 }, { width: 568, height:
     }
     const finishedAt = frames.at(-1).finishedAt;
     // Measure the actual hold, including intervals between sampled frames.
-    expect(closedAt - finishedAt, "hold the fully opened title long enough to see it").toBeGreaterThan(150);
+    expect(closedAt - finishedAt, "hold the fully opened title long enough to see it").toBeGreaterThan(600);
     // Where no sample caught the title settled, the last one still has to fit.
     for (const frame of readable.length ? readable : frames.slice(-1)) {
       expect(frame.top).toBeGreaterThanOrEqual(frame.headerBottom);
@@ -87,5 +87,7 @@ for (const viewport of [null, { width: 844, height: 390 }, { width: 568, height:
       expect(frame.left).toBeGreaterThanOrEqual(0);
       expect(frame.right).toBeLessThanOrEqual(frame.width);
     }
+    // The slip lands on the movie and takes the last of the stage with it.
+    await expect(page.locator(".draw-reveal-stage")).toHaveCount(0);
   });
 }

@@ -228,10 +228,11 @@ function getPreviewFromReveal(reveal) {
 
 // Stage lengths in milliseconds. The pending stages claim nothing, so a draw
 // that answers quickly is still shown whole, and one that answers slowly
-// spends the wait on stages that were going to play anyway.
+// spends the wait on stages that were going to play anyway. The slip is open
+// and inked 460ms into `unfold`; the rest is time to read the title.
 const FULL = {
   rise: 450, arrange: 1000, loop: 600, sweep: 1300, lineup: 600, turn: 700,
-  land: 450, fan: 500, pick: 400, pinlift: 500, flicker: 1300, pluck: 500, unfold: 700,
+  land: 450, fan: 500, pick: 400, pinlift: 500, flicker: 1300, pluck: 500, unfold: 1250,
 };
 // With reduced motion nothing flies or sweeps; each stage cross-fades in place
 // and holds long enough to read.

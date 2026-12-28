@@ -49,14 +49,14 @@ for (const scenario of [
       // two of them.
       const observer = new MutationObserver(() => {
         record();
-        if (sawHero && !document.querySelector(".draw-reveal-hero")) {
+        if (sawHero && !document.querySelector(".draw-reveal-stage:not(.is-landing) .draw-reveal-hero")) {
           window.soloRevealClosedAt = performance.now();
           observer.disconnect();
         }
       });
       observer.observe(document.body, { childList: true, subtree: true });
       function record() {
-        const hero = document.querySelector(".draw-reveal-hero");
+        const hero = document.querySelector(".draw-reveal-stage:not(.is-landing) .draw-reveal-hero");
         if (hero) {
           sawHero = true;
           const rect = hero.getBoundingClientRect();
@@ -107,7 +107,7 @@ for (const scenario of [
     if (browserName === "chromium") expect(readable.length).toBeGreaterThan(1);
     // Native animation end times and DOM removal measure the actual hold,
     // even when a busy main thread skips our sampling frames.
-    expect(closedAt - frames.at(-1).finishedAt).toBeGreaterThan(150);
+    expect(closedAt - frames.at(-1).finishedAt).toBeGreaterThan(600);
     // Where no sample caught the title settled, the last one still has to fit.
     for (const frame of readable.length ? readable : frames.slice(-1)) {
       expect(frame.top).toBeGreaterThanOrEqual(frame.headerBottom);

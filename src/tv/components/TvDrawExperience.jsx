@@ -276,7 +276,7 @@ function TvTonightPick({
 
   return (
     <section className="tv-reveal is-kept is-tonight">
-      <div className="tv-poster-wrap">
+      <div className="tv-poster-wrap" data-drawn-slip-target>
         <img
           className="tv-reveal-poster"
           src={getPosterUrl(movie, "w500")}
