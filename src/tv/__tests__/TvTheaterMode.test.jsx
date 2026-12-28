@@ -217,7 +217,7 @@ describe("TV theater mode", () => {
     fireEvent.click(screen.getByRole("button", { name: /draw a movie/i }));
     vi.useFakeTimers();
     fireEvent.click(screen.getByRole("button", { name: /^draw$/i }));
-    await act(async () => { await vi.advanceTimersByTimeAsync(4949); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(5499); });
     expect(document.querySelector(".tv-draw-reveal-stage")).toHaveAttribute("data-phase", "unfold");
     expect(window.YT.Player).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog", { name: /previews before arrival/i })).toBeNull();

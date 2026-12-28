@@ -299,9 +299,9 @@ describe("BowlDashboard draw flow", () => {
     expect(document.querySelector(".draw-reveal-hero-title")).toHaveTextContent("Movie A");
     expect(screen.queryByRole("heading", { name: "Movie A", level: 2 })).not.toBeInTheDocument();
 
-    // The movie opens when the replay is over, just under five seconds in.
+    // The movie opens when the replay is over, five and a half seconds in.
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(699);
+      await vi.advanceTimersByTimeAsync(1249);
     });
     expect(screen.queryByRole("heading", { name: "Movie A", level: 2 })).not.toBeInTheDocument();
     await act(async () => {

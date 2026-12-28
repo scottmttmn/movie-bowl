@@ -609,7 +609,9 @@ drawn, and a stage the client cannot verify is left out rather than guessed.
 Rotation's line-up comes from `draw_bowl_movie_by_rotation`'s own
 `rotation_queue`, never from the client's history. `getDrawRevealTimeline` is
 the one schedule: the stage plays it and both surfaces open the movie when it
-ends. The TV uses `presentation="tv"` to scale the scene and text together from
+ends. The opened slip then lands on the movie's poster
+(`utils/drawnSlipLanding.js`): a copy of the stage's last frame, left behind
+over a result that is already usable, so no screen waits on it. The TV uses `presentation="tv"` to scale the scene and text together from
 720p, independently of its root font size. Theater previews start only after
 the reveal finishes. See `output/designs/draw-method-reveals.md`.
 
