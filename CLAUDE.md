@@ -436,7 +436,8 @@ because they are the atomic/permission-checked path:
 `get_shared_watch_history`, `import_my_watch_events`, `undo_my_watch_import`,
 `set_my_movie_rating`, `get_bowl_watched_ratings`,
 `set_my_movie_owned`, `set_my_movie_copy_place`, `get_bowl_mix`, `get_bowl_mix_link`, `get_bowl_mix_invite`,
-`join_bowl_mix`, `leave_bowl_mix`, `settle_bowl_mix_draw`.
+`join_bowl_mix`, `leave_bowl_mix`, `settle_bowl_mix_draw`,
+`get_bowl_mix_seen_movie_ids`.
 
 Invitations live at `/invites`, the one surface that sends, accepts, declines,
 and revokes them. Bowl Settings keeps the member roster and links into the hub
@@ -720,6 +721,15 @@ friends the draw in their Watch History and, where two or more people from the
 drawn slip's own bowl were here, records it in that bowl too
 (`bowl_draw_events.mix_parent_event_id`); returning undoes both. See
 `output/designs/one-night-mix.md`.
+
+**Skip seen.** While a friend is checked in, and only then, the draw leaves out
+what someone in the room watched in the past year, though never your own slip
+for your own viewing. It is on by default, with one switch in the who's-here
+sheet and the TV panel (`useSkipSeen`). `get_bowl_mix_seen_movie_ids` decides,
+because Watch History is private: it returns slip ids and never who or when,
+and the interface shows only how many. My Movies must not dim those slips,
+which would say which. The draw asks again as it runs, and stops rather than
+not skip. See `output/designs/skip-seen.md`.
 
 ## Serverless routes (`api/`)
 

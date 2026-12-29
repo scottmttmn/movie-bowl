@@ -760,6 +760,21 @@ export class FakeBackend {
       })));
       return true;
     }
+    if (rpcName === "get_bowl_mix_seen_movie_ids") {
+      const away = new Set(args.p_away_user_ids || []);
+      const guests = this.state.mixGuests.filter((g) => g.bowl_id === args.p_bowl_id && !away.has(g.user_id));
+      const members = this.state.bowl_members.filter((m) => m.bowl_id === args.p_bowl_id).map((m) => m.user_id);
+      const room = new Set([...members.filter((id) => !away.has(id)), ...guests.map((g) => g.user_id), userId]);
+      const since = new Date();
+      since.setFullYear(since.getFullYear() - 1);
+      const from = since.toISOString().slice(0, 10);
+      await fulfillJson(route, guests.length === 0 ? [] : this.state.bowl_movies
+        .filter((row) => row.bowl_id === args.p_bowl_id && !row.drawn_at)
+        .filter((row) => this.state.user_watch_events.some((event) => room.has(event.user_id)
+          && event.user_id !== row.added_by && event.tmdb_id === row.tmdb_id && event.watched_on >= from))
+        .map((row) => row.id));
+      return true;
+    }
     if (rpcName === "get_bowl_mix_link") {
       this.state.mixLinks[args.p_bowl_id] ||= `mix-${args.p_bowl_id}`;
       await fulfillJson(route, [{ token: this.state.mixLinks[args.p_bowl_id], expires_at: later() }]);

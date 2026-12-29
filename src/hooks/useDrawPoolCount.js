@@ -100,6 +100,7 @@ export default function useDrawPoolCount(
   const genreFilter = filters?.genreFilter ?? null;
   const runtimeFilter = filters?.runtimeFilter ?? null;
   const tagFilter = filters?.tagFilter ?? null;
+  const seenFilter = filters?.seenFilter ?? null;
   const prioritizeByServices = Boolean(filters?.prioritizeByServices);
   const prioritizeByServiceRank = filters?.prioritizeByServiceRank !== false;
   const userStreamingServices = filters?.userStreamingServices || [];
@@ -112,6 +113,7 @@ export default function useDrawPoolCount(
     genreFilter,
     runtimeFilter,
     tagFilter,
+    seenFilter,
     prioritizeByServices,
     prioritizeByServiceRank,
     userStreamingServices,
@@ -124,8 +126,8 @@ export default function useDrawPoolCount(
   // for every title in the bowl.
   const ratingFilterForCount = isRatingFilterExhaustive(ratingFilter) ? null : ratingFilter;
   const locallyFilteredPoolMovies = useMemo(
-    () => getLocallyFilteredCandidates(poolMovies, { genreFilter, runtimeFilter, tagFilter }),
-    [poolMovies, genreFilter, runtimeFilter, tagFilter]
+    () => getLocallyFilteredCandidates(poolMovies, { genreFilter, runtimeFilter, tagFilter, seenFilter }),
+    [poolMovies, genreFilter, runtimeFilter, tagFilter, seenFilter]
   );
   const lookupEligibleTitleCount = countLookupEligibleTitles(locallyFilteredPoolMovies);
   // What the count costs is the titles the persistent snapshot cannot answer
@@ -216,6 +218,7 @@ export default function useDrawPoolCount(
         genreFilter,
         runtimeFilter,
         tagFilter,
+        seenFilter,
         fetchMovieDetails: movieDetailsFetcher,
         ratingLast: true,
       });

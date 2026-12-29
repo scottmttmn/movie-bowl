@@ -1,6 +1,10 @@
 # Guest Night
 
-Status: idea, recorded for later. Phase 1 is specified closely enough to build;
+Status: superseded. Phase 3 was built as `one-night-mix.md`, and the
+recently-watched filter as `skip-seen.md`, for draws with a friend only. What
+follows is the thinking before either.
+
+Original status: idea, recorded for later. Phase 1 is specified closely enough to build;
 phases 2 and 3 are not. Nothing here is implemented. Open questions in each
 phase are genuinely open.
 

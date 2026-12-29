@@ -36,6 +36,7 @@ import useUserBowls from "../hooks/useUserBowls";
 import useBowl from "../hooks/useBowl";
 import useBowlPeople from "../hooks/useBowlPeople";
 import useBowlMix from "../hooks/useBowlMix";
+import useSkipSeen from "../hooks/useSkipSeen";
 import { filterActiveMixMovies, mixGuestKey } from "../utils/bowlMix";
 import useRotationQueue from "../hooks/useRotationQueue";
 import { getRotationTurns } from "../utils/rotationTurns";
@@ -668,6 +669,19 @@ export default function BowlDashboard() {
       () => filterActiveMixMovies(filterPresentMovies(bowl.remaining, awayKeys), bowlMix.guestIds),
       [awayKeys, bowl.remaining, bowlMix.guestIds]
     );
+    // With a friend here the draw also skips what someone in the room has seen
+    // in the past year. Kept apart from the saved filters: it is the room's.
+    const skipSeen = useSkipSeen({
+      bowlId,
+      userId: currentUserId,
+      movies: presentRemaining,
+      guestIds: bowlMix.guestIds,
+      awayKeys,
+    });
+    const roomDrawFilters = useMemo(
+      () => (skipSeen.seenFilter ? { ...drawFilters, seenFilter: skipSeen.seenFilter } : drawFilters),
+      [drawFilters, skipSeen.seenFilter]
+    );
     const {
       status: drawPoolStatus,
       poolCount: drawPoolCount,
@@ -677,7 +691,7 @@ export default function BowlDashboard() {
       eligibleMovieIds: drawPoolEligibleMovieIds,
       lookupProgress: drawPoolLookupProgress,
       runLookups: runDrawPoolLookups,
-    } = useDrawPoolCount(presentRemaining, drawFilters, filterMetadataFetchers);
+    } = useDrawPoolCount(presentRemaining, roomDrawFilters, filterMetadataFetchers);
     const drawPoolLookupCompleted = drawPoolLookupProgress?.completed || 0;
     const drawPoolLookupTotal = drawPoolLookupProgress?.total || 0;
     const drawPoolLookupPercent = drawPoolLookupTotal > 0
@@ -690,7 +704,9 @@ export default function BowlDashboard() {
     } = useMyMovieEligibility(bowl.remaining, myMovies, drawFilters, {
       enabled: didApplyDefaultDrawSettings && myMovies.length > 0,
       ...filterMetadataFetchers,
-      sharedEligibleMovieIds: drawPoolEligibleMovieIds,
+      // Your own cards answer for the saved filters only: dimming the ones
+      // someone here has seen would say which.
+      sharedEligibleMovieIds: skipSeen.seenFilter ? null : drawPoolEligibleMovieIds,
       isSharedEligibilityPending: drawPoolStatus === DRAW_POOL_STATUS.counting,
     });
     // The strip a movie's sheet was opened from, in the order it was showing
@@ -969,7 +985,8 @@ export default function BowlDashboard() {
       !isLoading &&
       isAccessKnown &&
       (didApplyDefaultDrawSettings || Boolean(preferencesLoadError)) &&
-      drawPoolStatus !== DRAW_POOL_STATUS.counting;
+      drawPoolStatus !== DRAW_POOL_STATUS.counting &&
+      !skipSeen.isPending;
     const previewCount = canCurrentUserDraw && isTheaterModeEnabled ? theaterTrailerCount : 0;
     const settledBowlView = isBowlViewSettled
       ? {
@@ -1557,6 +1574,7 @@ export default function BowlDashboard() {
           prioritizeByServiceRank: useStreamingRank,
           userStreamingServices,
           ...drawFilters,
+          fetchSkippedIds: skipSeen.fetchSkippedIds,
           // The pool is known before the draw is sent, so the reveal can rise
           // and sort it while the request is in flight.
           onPoolResolved: (pool) => updateRun({
@@ -2311,7 +2329,7 @@ return (
                 memberCount={currentBowlMemberCount}
                 reach={drawMethodBucketsByContributor ? drawPoolContributorReach : null}
                 showLeftOut={drawMethodBucketsByContributor}
-                showCounts={drawPoolStatus === DRAW_POOL_STATUS.ready || drawPoolStatus === DRAW_POOL_STATUS.unfiltered}
+                showCounts={!skipSeen.isPending && (drawPoolStatus === DRAW_POOL_STATUS.ready || drawPoolStatus === DRAW_POOL_STATUS.unfiltered)}
                 isOwner={isCurrentUserOwner}
                 onInvite={() => navigate(`/invites?bowl=${bowlId}#invite-people`)}
                 onClose={() => { setShowPeople(false); setPeopleMode("list"); }}
@@ -2331,6 +2349,13 @@ return (
                   now: finishBy.now,
                   endsAt: limitEndsAt,
                   onChange: chooseFinishBy,
+                } : null}
+                skipSeen={skipSeen.isOffered && canCurrentUserDraw && !drawsForMyself ? {
+                  on: skipSeen.on,
+                  count: skipSeen.count,
+                  failed: skipSeen.failed,
+                  onChange: skipSeen.setOn,
+                  onRetry: skipSeen.retry,
                 } : null}
                 forMyself={drawsForMyself ? {
                   scope: drawForMyself.scope,

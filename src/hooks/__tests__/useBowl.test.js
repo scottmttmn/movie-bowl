@@ -430,6 +430,39 @@ describe("useBowl handleDraw integration", () => {
     });
   });
 
+  it("leaves out what someone here has seen, asked for at the moment of the draw", async () => {
+    const seen = { id: "m1", tmdb_id: 11, title: "Heat", added_by: "u1" };
+    const fresh = { id: "m2", tmdb_id: 12, title: "Ronin", added_by: "u1" };
+    mocks.remainingQueue.push([seen, fresh], []);
+    mocks.watchedQueue.push([], [{ ...fresh, drawn_at: "2026-12-29T23:30:00.000Z" }]);
+    mocks.fetchStreamingProviders.mockResolvedValue({ providers: [], region: "US", fetchedAt: "x" });
+    const fetchSkippedIds = vi.fn().mockResolvedValue(["m1"]);
+
+    const { result } = renderHook(() => useBowl("bowl-1"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () => {
+      await result.current.handleDraw({ awayKeys: ["user:u3"], mixGuestIds: ["sam"], fetchSkippedIds });
+    });
+
+    expect(fetchSkippedIds).toHaveBeenCalledWith(["user:u3"]);
+    expectDrawRpc("m2");
+  });
+
+  it("stops the draw, and says so, when it cannot check what has been seen", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.remainingQueue.push([{ id: "m1", tmdb_id: 11, title: "Heat", added_by: "u1" }]);
+    mocks.watchedQueue.push([]);
+
+    const { result } = renderHook(() => useBowl("bowl-1"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () => {
+      await result.current.handleDraw({ mixGuestIds: ["sam"], fetchSkippedIds: vi.fn().mockRejectedValue(new Error("down")) });
+    });
+
+    expect(result.current.errorMessage).toMatch(/Couldn't check what's been seen/);
+    expect(mocks.rpcCalls.map(({ name }) => name)).not.toContain("draw_bowl_movie");
+  });
+
   it("does not settle a mix when no friend is visiting", async () => {
     const movie = { id: "m1", tmdb_id: 11, title: "Heat", added_by: "u1" };
     mocks.remainingQueue.push([movie], []);
