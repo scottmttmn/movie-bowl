@@ -665,14 +665,14 @@ describe("useBowl handleDraw integration", () => {
         region: "US",
         certification: "PG",
         providers: ["Netflix"],
-        fetched_at: "2026-08-28T08:00:00.000Z",
+        fetched_at: new Date().toISOString(),
       },
       {
         tmdb_id: 9402,
         region: "US",
         certification: "R",
         providers: ["Max"],
-        fetched_at: "2026-08-28T08:00:00.000Z",
+        fetched_at: new Date().toISOString(),
       },
     ];
 

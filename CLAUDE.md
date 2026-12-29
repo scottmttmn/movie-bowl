@@ -792,6 +792,11 @@ then a generic 500. They run in Node and are excluded from coverage; they are
 - `api/cron/refresh-filter-metadata` maintains the private daily certification
   and provider cache. It requires `CRON_SECRET`, uses the service role, and must
   remain compatible with Vercel Hobby's once-daily schedule and 60-second cap.
+  It covers up to 500 titles a night, only those in a bowl with an add or draw
+  in the last 30 days. A quiet bowl is refreshed when someone opens it: a cache
+  row over 26 hours old (`utils/filterMetadataAge.js`) makes `readBowlMetadata`,
+  and the assistant's draw, ask `warm-filter-metadata` for the whole bowl and
+  wait for it before counting or drawing.
   In the time left it keeps the TMDB details saved on `bowl_movies`,
   `bowl_draw_events`, `user_watch_events` and `solo_draw_removed_copies`
   inside TMDB's six-month cache limit, through the service-role

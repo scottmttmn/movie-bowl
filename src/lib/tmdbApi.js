@@ -230,3 +230,8 @@ export async function warmTmdbMovieFilterMetadata(id, bowlId, accessToken) {
     accessToken
   );
 }
+
+// The whole bowl rather than one title: for a bowl the nightly refresh skipped.
+export async function refreshTmdbBowlFilterMetadata(bowlId, accessToken) {
+  return apiPost("/api/tmdb/movie/warm-filter-metadata", { bowlId }, accessToken);
+}

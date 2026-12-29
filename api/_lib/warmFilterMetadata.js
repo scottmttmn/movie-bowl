@@ -1,6 +1,7 @@
 import {
   FILTER_METADATA_STALE_MS,
   claimFilterMetadataRefreshes,
+  refreshBowlFilterMetadata,
   refreshFilterMetadataClaim,
 } from "./filterMetadataRefresh.js";
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
@@ -18,9 +19,11 @@ export default async function handler(req, res) {
     return;
   }
 
+  // With no title, the whole bowl: a quiet one the nightly run passed over.
+  const isWholeBowl = req.body?.id === undefined;
   const tmdbId = Number(req.body?.id);
   const bowlId = String(req.body?.bowlId || "");
-  if (!Number.isInteger(tmdbId) || tmdbId <= 0 || !UUID_PATTERN.test(bowlId)) {
+  if ((!isWholeBowl && (!Number.isInteger(tmdbId) || tmdbId <= 0)) || !UUID_PATTERN.test(bowlId)) {
     res.status(400).json({ error: "Invalid movie or bowl id" });
     return;
   }
@@ -37,6 +40,12 @@ export default async function handler(req, res) {
     const user = authData?.user;
     if (authError || !user) {
       res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    if (isWholeBowl) {
+      const { claimed, succeeded, failed } = await refreshBowlFilterMetadata(supabaseAdmin, { bowlId, userId: user.id });
+      res.status(200).json({ status: claimed ? "refreshed" : "current", succeeded, failed });
       return;
     }
 

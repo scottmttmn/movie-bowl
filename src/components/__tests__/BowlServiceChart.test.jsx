@@ -35,7 +35,7 @@ import { supabase } from "../../lib/supabase";
 function row(tmdbId, subscription, { fetched = true } = {}) {
   return {
     tmdb_id: tmdbId,
-    fetched_at: fetched ? "2026-09-30T00:00:00.000Z" : null,
+    fetched_at: fetched ? new Date().toISOString() : null,
     providers: subscription,
     provider_availability: { subscription: subscription.map((name) => ({ name })) },
     region: "US",

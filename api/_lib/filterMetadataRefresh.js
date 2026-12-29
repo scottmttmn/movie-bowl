@@ -9,8 +9,10 @@ export const FILTER_METADATA_STALE_MS = 24 * 60 * 60 * 1000;
 export const FILTER_METADATA_DAILY_REFRESH_AGE_MS = 22 * 60 * 60 * 1000;
 export const FILTER_METADATA_REFRESH_CONCURRENCY = 6;
 export const FILTER_METADATA_REFRESH_BATCH_SIZE = 12;
-export const FILTER_METADATA_DAILY_MAX_TITLES = 300;
+export const FILTER_METADATA_DAILY_MAX_TITLES = 500;
 export const FILTER_METADATA_DAILY_BUDGET_MS = 45 * 1000;
+// Someone is waiting on this one, so it stops well short of the nightly run.
+export const FILTER_METADATA_BOWL_BUDGET_MS = 20 * 1000;
 
 function toIsoString(value) {
   if (value instanceof Date) return value.toISOString();
@@ -164,20 +166,23 @@ function createRequestSignal(timeoutMs) {
   return AbortSignal.timeout(Math.max(1, timeoutMs));
 }
 
-export async function runDailyFilterMetadataRefresh(
+async function refreshDueTitles(
   supabaseAdmin,
   {
+    staleMs,
+    scope = {},
+    label,
     nowFn = Date.now,
     fetchMetadata = fetchTmdbFilterMetadata,
     maxTitles = FILTER_METADATA_DAILY_MAX_TITLES,
-    budgetMs = FILTER_METADATA_DAILY_BUDGET_MS,
+    budgetMs,
     batchSize = FILTER_METADATA_REFRESH_BATCH_SIZE,
     concurrency = FILTER_METADATA_REFRESH_CONCURRENCY,
   } = {}
 ) {
   const startedAt = nowFn();
   const deadline = startedAt + budgetMs;
-  const staleBefore = new Date(startedAt - FILTER_METADATA_DAILY_REFRESH_AGE_MS).toISOString();
+  const staleBefore = new Date(startedAt - staleMs).toISOString();
   const stats = { claimed: 0, succeeded: 0, failed: 0, exhausted: false };
 
   try {
@@ -185,6 +190,7 @@ export async function runDailyFilterMetadataRefresh(
       const claims = await claimFilterMetadataRefreshes(supabaseAdmin, {
         limit: Math.min(batchSize, maxTitles - stats.claimed),
         staleBefore,
+        ...scope,
       });
       if (claims.length === 0) {
         stats.exhausted = true;
@@ -208,14 +214,14 @@ export async function runDailyFilterMetadataRefresh(
     }
   } finally {
     // One record for the whole run rather than one per title: the counter is a
-    // meter, and 300 extra round trips inside a 60-second budget would make it a
+    // meter, and 500 extra round trips inside a 60-second budget would make it a
     // cost of its own. Claims rather than successes, because a claim is the TMDB
     // request whether or not it came back. In a finally, because a batch that
     // fails to claim ends the run after earlier batches already spent requests;
     // recordServiceUsage never throws, so it cannot mask that failure.
     await recordServiceUsage("tmdb_request", stats.claimed, {
       client: supabaseAdmin,
-      label: "cron/refresh-filter-metadata",
+      label,
     });
   }
 
@@ -223,4 +229,27 @@ export async function runDailyFilterMetadataRefresh(
     ...stats,
     elapsedMs: Math.max(0, nowFn() - startedAt),
   };
+}
+
+// Every due title in a bowl with an add or draw in the last 30 days; the claim
+// RPC passes the quiet ones over.
+export function runDailyFilterMetadataRefresh(supabaseAdmin, options = {}) {
+  return refreshDueTitles(supabaseAdmin, {
+    budgetMs: FILTER_METADATA_DAILY_BUDGET_MS,
+    ...options,
+    staleMs: FILTER_METADATA_DAILY_REFRESH_AGE_MS,
+    label: "cron/refresh-filter-metadata",
+  });
+}
+
+// One bowl's stale titles, for the member who opened it after the nightly run
+// had been skipping it. The claim RPC checks that they belong to the bowl.
+export function refreshBowlFilterMetadata(supabaseAdmin, { bowlId, userId, ...options }) {
+  return refreshDueTitles(supabaseAdmin, {
+    budgetMs: FILTER_METADATA_BOWL_BUDGET_MS,
+    ...options,
+    scope: { bowlId, userId },
+    staleMs: FILTER_METADATA_STALE_MS,
+    label: "warm-filter-metadata/bowl",
+  });
 }

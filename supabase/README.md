@@ -332,6 +332,15 @@ records attempted, successful, and failed title counts, duration, completion
 status, and the remaining stale backlog. Only the service role can read or
 record reports. Recording a run prunes history older than 90 days.
 
+`20261229230000_skip_quiet_bowls_in_nightly_refresh.sql` limits the nightly run
+to titles in a bowl with an add or a draw in the last 30 days
+(`get_nightly_filter_metadata_titles`), plus any never fetched or older than
+150 days. The run report and the health read count stale titles from the same
+list, as it stood when the run started. A quiet bowl's titles are refreshed when
+a member opens it or draws from it: a cached row over 26 hours old makes the
+client call `/api/tmdb/movie/warm-filter-metadata` with only a bowl id, which
+claims that bowl's stale titles after checking membership.
+
 `20260917022736_add_tmdb_provider_availability.sql` extends the cache with
 structured US availability groups (`subscription`, `free`, `ads`, `rent`, and
 `buy`) plus TMDB's regional watch URL. The existing flat provider list remains
@@ -345,6 +354,7 @@ Rollback is available via:
 - `supabase/rollback/20260828120000_remove_tmdb_filter_metadata_cache.sql`
 - `supabase/rollback/20260829010000_remove_filter_metadata_refresh_run_history.sql`
 - `supabase/rollback/20260917022736_remove_tmdb_provider_availability.sql`
+- `supabase/rollback/20261229230000_skip_quiet_bowls_in_nightly_refresh.sql`
 
 ## Departure notices
 

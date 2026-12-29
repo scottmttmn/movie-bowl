@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchMovieFilterMetadata } from "../lib/movieFilterMetadata";
 import { fetchStreamingProviders } from "../lib/streamingProviders";
 import { withOwnedMovie } from "../lib/ownedMovies";
+import { refreshQuietBowl } from "../lib/bowlMetadataRefresh";
 import { supabase } from "../lib/supabase";
 import { getTmdbMovieDetails } from "../lib/tmdbApi";
+import { hasSkippedFilterMetadata } from "../utils/filterMetadataAge";
 import { normalizeMpaaRating } from "../utils/movieRatings";
 import { normalizeStoredProviderData } from "../utils/tmdbWatchProviders";
 
@@ -67,12 +69,23 @@ function normalizeCacheRows(rows) {
 // about than a stale one.
 const OPENING_READ_MAX_AGE_MS = 15000;
 
+async function readCacheRows(supabaseClient, bowlId) {
+  const read = () => supabaseClient.rpc("get_bowl_filter_metadata", {
+    p_bowl_id: bowlId,
+    p_region: "US",
+  });
+  const first = await read();
+  if (first.error || !hasSkippedFilterMetadata(first.data)) return first;
+  // The nightly refresh passes quiet bowls over, so the first one in brings it
+  // up to date. Everything waits for that rather than counting, or drawing, on
+  // services a movie may have left weeks ago.
+  if (!(await refreshQuietBowl(supabaseClient, bowlId))) return first;
+  const second = await read();
+  return second.error ? first : second;
+}
+
 export function readBowlMetadata(supabaseClient, bowlId) {
-  return supabaseClient
-    .rpc("get_bowl_filter_metadata", {
-      p_bowl_id: bowlId,
-      p_region: "US",
-    })
+  return readCacheRows(supabaseClient, bowlId)
     .then(({ data, error }) => ({
       metadataByTmdbId: error ? new Map() : normalizeCacheRows(data),
       total: error ? 0 : (data || []).length,

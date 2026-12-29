@@ -4,6 +4,7 @@ import {
   claimFilterMetadataRefreshes,
   recordFilterMetadataRefreshRun,
   refreshFilterMetadataClaim,
+  refreshBowlFilterMetadata,
   runDailyFilterMetadataRefresh,
 } from "../_lib/filterMetadataRefresh.js";
 
@@ -24,8 +25,8 @@ describe("filter metadata refresh worker", () => {
     supabaseAdmin = { rpc };
   });
 
-  it("allows up to 300 due titles per daily run by default", () => {
-    expect(FILTER_METADATA_DAILY_MAX_TITLES).toBe(300);
+  it("allows up to 500 due titles per daily run by default", () => {
+    expect(FILTER_METADATA_DAILY_MAX_TITLES).toBe(500);
   });
 
   it("claims due titles with the requested membership scope", async () => {
@@ -288,6 +289,34 @@ describe("filter metadata refresh worker", () => {
     });
     expect(maxActive).toBeLessThanOrEqual(2);
     expect(claimCallCount).toBe(2);
+  });
+
+  it("refreshes one bowl's stale titles for the member who opened it", async () => {
+    let claimed = false;
+    rpc.mockImplementation(async (name) => {
+      if (name !== "claim_tmdb_filter_metadata_refreshes") return { data: true, error: null };
+      if (claimed) return { data: [], error: null };
+      claimed = true;
+      return { data: [claim(10), claim(20)], error: null };
+    });
+    const now = Date.parse("2026-12-30T12:00:00.000Z");
+
+    const stats = await refreshBowlFilterMetadata(supabaseAdmin, {
+      bowlId: "bowl-1",
+      userId: "user-1",
+      nowFn: () => now,
+      fetchMetadata: vi.fn(async () => ({ certification: null, providers: [], fetchedAt: "2026-12-30T12:00:00.000Z" })),
+    });
+
+    expect(stats).toMatchObject({ claimed: 2, succeeded: 2, failed: 0, exhausted: true });
+    const claims = rpc.mock.calls.filter(([name]) => name === "claim_tmdb_filter_metadata_refreshes");
+    expect(claims).toHaveLength(2);
+    claims.forEach(([, params]) => expect(params).toMatchObject({
+      p_bowl_id: "bowl-1",
+      p_user_id: "user-1",
+      p_tmdb_id: null,
+      p_stale_before: "2026-12-29T12:00:00.000Z",
+    }));
   });
 
   it("meters the run once rather than once per title", async () => {
