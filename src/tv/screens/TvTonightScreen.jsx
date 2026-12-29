@@ -1201,7 +1201,7 @@ export default function TvTonightScreen({ userId }) {
       );
       const drawPromise = handleDraw({
         ...drawOptions,
-        fetchSkippedIds: skipSeen.fetchSkippedIds,
+        fetchSkippedIds: skipSeen.getDrawCheck(),
         awayKeys: drawAwayKeys,
         mixGuestIds: bowlMix.guestIds,
         onPoolResolved: (pool) => updateRun({

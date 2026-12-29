@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("../../lib/supabase", () => ({ supabase: { rpc: mocks.rpc } }));
 
 import useSkipSeen from "../useSkipSeen";
+import { AWAY_TTL_MS } from "../../utils/whoIsHere";
 
 const NONE = [];
 const MOVIES = [{ id: "m1" }, { id: "m2" }, { id: "m3" }];
@@ -29,7 +30,8 @@ describe("useSkipSeen", () => {
   it("leaves the bowl's own draws alone: no friend, or the only one marked away", () => {
     for (const props of [{ guestIds: NONE }, { guestIds: null }, { awayKeys: ["user:sam"] }]) {
       const { result } = renderHook((next) => useSkipSeen(next), { initialProps: { ...base, ...props } });
-      expect(result.current).toMatchObject({ isOffered: false, on: false, isPending: false, seenFilter: null, fetchSkippedIds: null });
+      expect(result.current).toMatchObject({ isOffered: false, on: false, isPending: false, seenFilter: null });
+      expect(result.current.getDrawCheck()).toBeNull();
     }
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
@@ -38,7 +40,8 @@ describe("useSkipSeen", () => {
     const first = renderHook(() => useSkipSeen(base));
     await waitFor(() => expect(first.result.current.count).toBe(1));
     act(() => first.result.current.setOn(false));
-    expect(first.result.current).toMatchObject({ on: false, seenFilter: null, fetchSkippedIds: null });
+    expect(first.result.current).toMatchObject({ on: false, seenFilter: null });
+    expect(first.result.current.getDrawCheck()).toBeNull();
     first.unmount();
 
     const again = renderHook((props) => useSkipSeen(props), { initialProps: base });
@@ -46,6 +49,25 @@ describe("useSkipSeen", () => {
     again.rerender({ ...base, guestIds: ["riley"] });
     expect(again.result.current.on).toBe(true);
     await waitFor(() => expect(again.result.current.isPending).toBe(false));
+  });
+
+  it("comes back on when the evening is over, on a page left open", () => {
+    vi.useFakeTimers();
+    try {
+      const chosen = renderHook(() => useSkipSeen(base));
+      act(() => chosen.result.current.setOn(false));
+      const reopened = renderHook(() => useSkipSeen(base));
+      // The device slept through the timer: the draw still asks the clock.
+      vi.setSystemTime(Date.now() + AWAY_TTL_MS + 1);
+      for (const { result } of [chosen, reopened]) {
+        expect(result.current.on).toBe(false);
+        expect(result.current.getDrawCheck()).toBeTypeOf("function");
+      }
+      act(() => vi.advanceTimersByTime(AWAY_TTL_MS + 1));
+      for (const { result } of [chosen, reopened]) expect(result.current.on).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the last answer while a new one is on its way", async () => {

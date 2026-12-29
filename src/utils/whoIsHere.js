@@ -94,8 +94,12 @@ export function writeSeenSkipOff(userId, bowlId, guestIds, now = Date.now()) {
   write(userId, bowlId, { seenOffFor: guestIds, seenOffAt: now });
 }
 
-export function isSeenSkipOff(userId, bowlId, guestIds, now = Date.now()) {
+export function readSeenSkipOff(userId, bowlId) {
   const { seenOffFor, seenOffAt } = read(userId, bowlId);
-  if (!Array.isArray(seenOffFor) || !Number.isFinite(seenOffAt) || now - seenOffAt > AWAY_TTL_MS) return false;
-  return (guestIds || []).some((id) => seenOffFor.includes(id));
+  return { offFor: Array.isArray(seenOffFor) ? seenOffFor : [], offAt: Number.isFinite(seenOffAt) ? seenOffAt : 0 };
+}
+
+export function isSeenSkipOff({ offFor, offAt }, guestIds, now = Date.now()) {
+  if (now - offAt > AWAY_TTL_MS) return false;
+  return (guestIds || []).some((id) => offFor.includes(id));
 }

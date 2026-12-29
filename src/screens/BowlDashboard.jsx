@@ -1574,7 +1574,7 @@ export default function BowlDashboard() {
           prioritizeByServiceRank: useStreamingRank,
           userStreamingServices,
           ...drawFilters,
-          fetchSkippedIds: skipSeen.fetchSkippedIds,
+          fetchSkippedIds: skipSeen.getDrawCheck(),
           // The pool is known before the draw is sent, so the reveal can rise
           // and sort it while the request is in flight.
           onPoolResolved: (pool) => updateRun({
