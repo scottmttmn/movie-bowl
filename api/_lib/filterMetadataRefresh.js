@@ -242,14 +242,55 @@ export function runDailyFilterMetadataRefresh(supabaseAdmin, options = {}) {
   });
 }
 
+// A title's fetch is cut off at ten seconds, so an older lease was abandoned
+// and is not worth waiting for.
+const IN_FLIGHT_LEASE_MS = 30 * 1000;
+const IN_FLIGHT_POLL_MS = 500;
+
+async function hasRefreshInFlight(supabaseAdmin, bowlId, now) {
+  const { data: leased, error } = await supabaseAdmin
+    .from("tmdb_filter_metadata")
+    .select("tmdb_id")
+    .eq("region", FILTER_METADATA_REGION)
+    .gt("refresh_started_at", new Date(now - IN_FLIGHT_LEASE_MS).toISOString());
+  if (error) throw error;
+  if (!leased?.length) return false;
+  const { data: inBowl, error: bowlError } = await supabaseAdmin
+    .from("bowl_active_tmdb_movies")
+    .select("tmdb_id")
+    .eq("bowl_id", bowlId)
+    .in("tmdb_id", leased.map((row) => row.tmdb_id))
+    .limit(1);
+  if (bowlError) throw bowlError;
+  return inBowl.length > 0;
+}
+
 // One bowl's stale titles, for the member who opened it after the nightly run
 // had been skipping it. The claim RPC checks that they belong to the bowl.
-export function refreshBowlFilterMetadata(supabaseAdmin, { bowlId, userId, ...options }) {
-  return refreshDueTitles(supabaseAdmin, {
-    budgetMs: FILTER_METADATA_BOWL_BUDGET_MS,
+//
+// A phone and a television often open a bowl together. Whichever comes second
+// finds titles the first already holds, so it waits for those too rather than
+// sending its reader back to the old answers.
+export async function refreshBowlFilterMetadata(supabaseAdmin, { bowlId, userId, ...options }) {
+  const {
+    nowFn = Date.now,
+    budgetMs = FILTER_METADATA_BOWL_BUDGET_MS,
+    sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }),
+  } = options;
+  const deadline = nowFn() + budgetMs;
+  const stats = await refreshDueTitles(supabaseAdmin, {
     ...options,
+    budgetMs,
     scope: { bowlId, userId },
     staleMs: FILTER_METADATA_STALE_MS,
     label: "warm-filter-metadata/bowl",
   });
+  try {
+    while (nowFn() < deadline && await hasRefreshInFlight(supabaseAdmin, bowlId, nowFn())) {
+      await sleep(IN_FLIGHT_POLL_MS);
+    }
+  } catch (error) {
+    console.error("[filterMetadataRefresh] Failed to check for a refresh in flight", error);
+  }
+  return stats;
 }
