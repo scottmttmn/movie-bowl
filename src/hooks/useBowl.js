@@ -7,6 +7,7 @@ import { subscribeBowlChanges, notifyBowlChange } from "../lib/bowlChanges";
 import { MAX_UNDRAWN_MOVIES_PER_BOWL } from "../utils/appLimits";
 import { getDrawSelection, getResolvedDrawPool } from "../utils/drawSelection";
 import { filterPresentMovies } from "../utils/whoIsHere";
+import { awayUserIds, SKIP_SEEN_FAILED, SKIP_SEEN_LABEL } from "../utils/skipSeen";
 import { filterActiveMixMovies } from "../utils/bowlMix";
 import { getDrawReveal } from "../utils/drawReveal";
 import { DEFAULT_DRAW_METHOD, getDrawMethod } from "../utils/drawMethods";
@@ -332,6 +333,20 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
 
     setErrorMessage(null);
 
+    // With a friend here, what someone in the room has seen this past year
+    // sits out (`useSkipSeen`). Asked again now rather than taken from the
+    // screen, and a draw that cannot check says so instead of not skipping.
+    let seenFilter = null;
+    if (options.fetchSkippedIds) {
+      try {
+        seenFilter = { skippedIds: await options.fetchSkippedIds(options.awayKeys) };
+      } catch (error) {
+        console.error("[useBowl] Failed to check what has been seen", error);
+        setErrorMessage(`${SKIP_SEEN_FAILED} Try again, or turn off "${SKIP_SEEN_LABEL}".`);
+        return null;
+      }
+    }
+
     const activeDrawMethod = options.drawMethod ?? drawMethod;
     const method = getDrawMethod(activeDrawMethod);
     const watchedTimeZone = getBrowserTimeZone();
@@ -345,6 +360,7 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
       genreFilter: options.genreFilter,
       runtimeFilter: options.runtimeFilter,
       tagFilter: options.tagFilter,
+      seenFilter,
       fetchProviders,
       fetchMovieDetails: filterMetadataFetchers.fetchMovieDetails,
       fetchFilterMetadata: filterMetadataFetchers.fetchFilterMetadata,
@@ -461,14 +477,12 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
     // is already saved; if this fails they keep the entry, which they can
     // delete themselves, so the failure is logged and not shown. (A
     // slip draw writes no history, so there it finds nothing to take.)
-    const awayUserIds = (options.awayKeys || [])
-      .filter((key) => typeof key === "string" && key.startsWith("user:"))
-      .map((key) => key.slice("user:".length));
-    if (awayUserIds.length > 0) {
+    const awayIds = awayUserIds(options.awayKeys);
+    if (awayIds.length > 0) {
       try {
         const { error } = await supabase.rpc("leave_away_members_out_of_draw", {
           p_bowl_movie_id: drawn.id,
-          p_away_user_ids: awayUserIds,
+          p_away_user_ids: awayIds,
         });
         if (error) console.error("[useBowl] Failed to leave away members out of the draw", error);
       } catch (error) {
@@ -483,7 +497,7 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
       try {
         const { error } = await supabase.rpc("settle_bowl_mix_draw", {
           p_bowl_movie_id: drawn.id,
-          p_away_user_ids: awayUserIds,
+          p_away_user_ids: awayIds,
         });
         if (error) console.error("[useBowl] Failed to settle the friends' part of the draw", error);
       } catch (error) {

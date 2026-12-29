@@ -217,4 +217,16 @@ describe("getDrawSelection", () => {
     expect(fetchFilterMetadata).not.toHaveBeenCalled();
     expect(fetchProviders).toHaveBeenCalledTimes(1);
   });
+
+  it("leaves out seen slips before streaming priority, whose fallback cannot bring them back", async () => {
+    const fetchProviders = vi.fn(async () => ({ providers: [], region: "US", fetchedAt: null }));
+    const pool = { prioritizeByServices: true, userStreamingServices: ["Netflix"], fetchProviders };
+    const remainingMovies = [{ id: "seen", tmdb_id: 801 }, { id: "fresh", tmdb_id: 802 }];
+
+    const { candidates } = await getResolvedDrawPool({ ...pool, remainingMovies, seenFilter: { skippedIds: ["seen"] } });
+    expect(candidates.map((candidate) => (candidate.movie || candidate).id)).toEqual(["fresh"]);
+
+    const nothing = await getResolvedDrawPool({ ...pool, remainingMovies, seenFilter: { skippedIds: ["seen", "fresh"] } });
+    expect(nothing).toEqual({ candidates: [], errorMessage: "Someone here has seen everything left in the past year." });
+  });
 });

@@ -5,6 +5,7 @@ import BowlCountGlyph from "./BowlCountGlyph";
 import PeopleGlyph from "./PeopleGlyph";
 import DrawMethodMark from "./DrawMethodMark";
 import FinishByPicker from "./FinishByPicker";
+import SkipSeenToggle from "./SkipSeenToggle";
 import { sortRowsByTurn } from "../utils/rotationTurns";
 import { useBowlKind } from "../context/BowlKindContext";
 import { countSlips, inBowlWords } from "../utils/slips";
@@ -208,6 +209,7 @@ export default function BowlPeopleSheet({
   drawsForMyself = false,
   forMyself = null,
   finishBy = null,
+  skipSeen = null,
   mix = null,
 }) {
   const kind = useBowlKind();
@@ -366,6 +368,9 @@ export default function BowlPeopleSheet({
 
         {/* The other question a draw answers: how late the movie may run. */}
         {mode === "draw" && finishBy && !showMixCode && <FinishByPicker className="mt-3" {...finishBy} />}
+
+        {/* In the list too, so it can be reached where Draw no longer asks. */}
+        {skipSeen && !showMixCode && <SkipSeenToggle className="mt-2" {...skipSeen} />}
 
         {mode === "draw" && drawsForMyself && forMyself && !showMixCode && (
           <ForMyselfScope {...forMyself} />

@@ -86,3 +86,20 @@ export function isOnlyMeHere(memberKeys, awayKeys, myKey) {
   return !away.has(myKey) && memberKeys.length > 1
     && memberKeys.every((key) => key === myKey || away.has(key));
 }
+
+// The draw skips what someone here has seen whenever a friend is visiting.
+// Switched off, it is off for the friends who were here then, for the evening:
+// another friend, or another night, starts with it on again.
+export function writeSeenSkipOff(userId, bowlId, guestIds, now = Date.now()) {
+  write(userId, bowlId, { seenOffFor: guestIds, seenOffAt: now });
+}
+
+export function readSeenSkipOff(userId, bowlId) {
+  const { seenOffFor, seenOffAt } = read(userId, bowlId);
+  return { offFor: Array.isArray(seenOffFor) ? seenOffFor : [], offAt: Number.isFinite(seenOffAt) ? seenOffAt : 0 };
+}
+
+export function isSeenSkipOff({ offFor, offAt }, guestIds, now = Date.now()) {
+  if (now - offAt > AWAY_TTL_MS) return false;
+  return (guestIds || []).some((id) => offFor.includes(id));
+}

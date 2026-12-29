@@ -170,6 +170,14 @@ export const HELP_TOPICS = [
     label: "Draw",
   },
   {
+    id: "skip_seen",
+    ask: "Skip movies one of us has already seen or watched recently when friends are over; why were some movies skipped tonight; stop skipping seen movies.",
+    answer: "With a friend here, movies someone saw this past year sit out. Tap Draw to switch it off.",
+    to: "/bowl/:bowlId",
+    target: "bowl-draw",
+    label: "Draw",
+  },
+  {
     id: "starter_pack",
     ask: "The bowl is empty; get movie ideas; add a bunch of movies at once; starter pack.",
     answer: "A starter pack fills the bowl with a set of movies. The owner adds one in Bowl settings.",

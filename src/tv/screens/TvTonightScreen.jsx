@@ -62,6 +62,7 @@ import TvWhosHerePanel from "../components/TvWhosHerePanel";
 import useWhoIsHere from "../../hooks/useWhoIsHere";
 import useBowlPeople from "../../hooks/useBowlPeople";
 import useBowlMix from "../../hooks/useBowlMix";
+import useSkipSeen from "../../hooks/useSkipSeen";
 import { filterActiveMixMovies, mixGuestKey } from "../../utils/bowlMix";
 import { buildBowlPeopleRows } from "../../utils/bowlPeople";
 import { filterPresentMovies, isOnlyMeHere } from "../../utils/whoIsHere";
@@ -681,6 +682,20 @@ export default function TvTonightScreen({ userId }) {
     () => filterActiveMixMovies(filterPresentMovies(bowl.remaining, awayKeys), bowlMix.guestIds),
     [bowl.remaining, awayKeys, bowlMix.guestIds]
   );
+  // With a friend here the draw also skips what someone in the room has seen
+  // in the past year. Kept apart from the saved filters: it is the room's.
+  const skipSeen = useSkipSeen({
+    bowlId,
+    roomId: bowlId ? `tv:${bowlId}` : null,
+    userId: bowlMeta.canDraw ? userId : null,
+    movies: presentRemaining,
+    guestIds: bowlMix.guestIds,
+    awayKeys,
+  });
+  const roomDrawFilters = useMemo(
+    () => (skipSeen.seenFilter ? { ...drawOptions, seenFilter: skipSeen.seenFilter } : drawOptions),
+    [drawOptions, skipSeen.seenFilter]
+  );
   const hasPresentSlips = getDrawablePoolMovies(presentRemaining).length > 0;
   // A draw that leaves anyone out waits for a roster that has answered for
   // now: a reopened panel shows the last answer while it reads again, and
@@ -729,7 +744,7 @@ export default function TvTonightScreen({ userId }) {
     totalCount: drawPoolTotalCount,
     contributorReach: drawPoolContributorReach,
     streamingMatch: drawPoolStreamingMatch,
-  } = useDrawPoolCount(presentRemaining, drawOptions, drawPoolOptions);
+  } = useDrawPoolCount(presentRemaining, roomDrawFilters, drawPoolOptions);
   const isStreamingPrioritized =
     Boolean(drawOptions.prioritizeByServices) && streamingServices.length > 0;
   const hasResolvedPrioritizedPool =
@@ -1186,6 +1201,7 @@ export default function TvTonightScreen({ userId }) {
       );
       const drawPromise = handleDraw({
         ...drawOptions,
+        fetchSkippedIds: skipSeen.getDrawCheck(),
         awayKeys: drawAwayKeys,
         mixGuestIds: bowlMix.guestIds,
         onPoolResolved: (pool) => updateRun({
@@ -1686,6 +1702,13 @@ export default function TvTonightScreen({ userId }) {
             onRetry: drawForMyself.reload,
           } : null}
           rows={memberRows}
+          skipSeen={skipSeen.isOffered && !drawsForMyself ? {
+            on: skipSeen.on,
+            count: skipSeen.count,
+            failed: skipSeen.failed,
+            onChange: skipSeen.setOn,
+            onRetry: skipSeen.retry,
+          } : null}
           awayKeys={awayKeys}
           onToggle={toggleAway}
           skipAsk={skipAsk}

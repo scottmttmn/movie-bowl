@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import BowlIllustration from "../../components/BowlIllustration";
 import FilmStripGlyph from "../../components/FilmStripGlyph";
+import SeenGlyph from "../../components/SeenGlyph";
 import { getMixJoinUrl } from "../../utils/bowlMix";
+import { describeSkipSeen, SKIP_SEEN_FAILED, SKIP_SEEN_LABEL } from "../../utils/skipSeen";
 
 // The one-night mix's code, big enough to scan from the couch. The panel
 // listens for arrivals while it is up, and the first friend in puts it away.
@@ -189,6 +191,43 @@ function TvForMyselfScope({ scope, onScopeChange, counts, bowlName, loadError = 
   );
 }
 
+// The phone's switch, with a friend here: leave out what someone in the room
+// has seen in the past year. How many, never which.
+function TvSkipSeen({ on, count, failed, onChange, onRetry }) {
+  return (
+    <>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={describeSkipSeen(on, count)}
+        className="tv-skip-seen"
+        data-on={on ? "true" : "false"}
+        data-tv-focusable
+        onClick={() => onChange(!on)}
+      >
+        <SeenGlyph className="tv-skip-seen-glyph" />
+        <span>{SKIP_SEEN_LABEL}</span>
+        {on && !failed && (
+          <span className="tv-skip-seen-count" aria-hidden="true">
+            <FilmStripGlyph />
+            {count ?? "\u00a0"}
+          </span>
+        )}
+        <span className="tv-skip-seen-track" aria-hidden="true"><span /></span>
+      </button>
+      {on && failed && (
+        <div className="tv-skip-seen-failed" role="alert">
+          <p className="tv-whos-here-failed">{SKIP_SEEN_FAILED}</p>
+          <button type="button" className="tv-button tv-button-quiet" data-tv-focusable onClick={onRetry}>
+            Try again
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
  * The television's who's-here panel: pressing Draw asks who is in the room
  * before it draws, which is why it replaces the old "Draw a movie?" screen
@@ -210,6 +249,7 @@ export default function TvWhosHerePanel({
   drawsForMyself = false,
   forMyself = null,
   mix = null,
+  skipSeen = null,
 }) {
   const away = new Set(awayKeys || []);
   const [showCode, setShowCode] = useState(false);
@@ -239,6 +279,7 @@ export default function TvWhosHerePanel({
           <TvMixCode {...mix} onDone={() => setShowCode(false)} />
         )}
         {drawsForMyself && forMyself && !loadFailed && !showCode && <TvForMyselfScope {...forMyself} />}
+        {skipSeen && !showCode && !loadFailed && <TvSkipSeen {...skipSeen} />}
         <div className="tv-dialog-actions">
           <button
             type="button"

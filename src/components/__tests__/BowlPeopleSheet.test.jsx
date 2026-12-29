@@ -205,6 +205,25 @@ describe("BowlPeopleSheet", () => {
       expect(setWatching).toHaveBeenLastCalledWith(false);
     });
 
+    it("says how many were skipped and lets the switch turn it off", () => {
+      const onChange = vi.fn();
+      renderSheet({ rows: ROOM, memberCount: 1, mode: "draw", skipSeen: { on: true, count: 6, onChange } });
+      const toggle = screen.getByRole("switch", { name: "Skip seen in the past year, 6 skipped" });
+      expect(toggle).toBeChecked();
+      fireEvent.click(toggle);
+      expect(onChange).toHaveBeenCalledWith(false);
+      cleanup();
+      renderSheet({ rows: ROOM, memberCount: 1, mode: "draw" });
+      expect(screen.queryByRole("switch")).toBeNull();
+    });
+
+    it("offers another try when it could not check", () => {
+      const onRetry = vi.fn();
+      renderSheet({ rows: ROOM, memberCount: 1, skipSeen: { on: true, count: null, failed: true, onChange: vi.fn(), onRetry } });
+      fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Try again" }));
+      expect(onRetry).toHaveBeenCalled();
+    });
+
     it("offers no code where the sheet has no mix to show", () => {
       renderSheet({ rows: ROOM, memberCount: 1 });
       expect(screen.queryByRole("button", { name: "Friends" })).toBeNull();

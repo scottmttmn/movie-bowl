@@ -5,6 +5,7 @@ import {
 import { extractUsMovieRating, MPAA_RATING_OPTIONS, normalizeMpaaRating } from "./movieRatings.js";
 import { createFilterMetadataFetchers } from "./filterMetadataFetchers.js";
 import { filterSlipsByTag } from "./slips.js";
+import { filterSeenMovies } from "./skipSeen.js";
 
 const MOVIE_RATING_CACHE_TTL_MS = 60 * 60 * 1000;
 const movieRatingCache = new Map();
@@ -125,9 +126,10 @@ function filterCandidatesByGenre(movies, genreFilter) {
 // presentation readout cannot drift from selection behavior.
 export function getLocallyFilteredCandidates(
   movies,
-  { genreFilter = null, runtimeFilter = null, tagFilter = null } = {}
+  { genreFilter = null, runtimeFilter = null, tagFilter = null, seenFilter = null } = {}
 ) {
   let candidates = Array.isArray(movies) ? movies : [];
+  if (seenFilter) candidates = filterSeenMovies(candidates, seenFilter);
   if (tagFilter) candidates = filterSlipsByTag(candidates, tagFilter);
   if (genreFilter) candidates = filterCandidatesByGenre(candidates, genreFilter);
   if (runtimeFilter) candidates = filterCandidatesByRuntime(candidates, runtimeFilter);
@@ -166,6 +168,7 @@ export async function getDrawCandidates({
   genreFilter = null,
   runtimeFilter = null,
   tagFilter = null,
+  seenFilter = null,
   fetchMovieDetails,
   ratingLast = false,
 }) {
@@ -178,6 +181,10 @@ export async function getDrawCandidates({
     run: (movies) => filterCandidatesByRating(movies, ratingFilter, fetchMovieDetails),
   };
   const cheapStages = [
+    seenFilter?.skippedIds?.length > 0 && {
+      errorMessage: "Someone here has seen everything left in the past year.",
+      run: (movies) => filterSeenMovies(movies, seenFilter),
+    },
     tagFilter?.excluded?.length > 0 && {
       errorMessage: "Nothing in the bowl matches your filter. Check your filters.",
       run: (movies) => filterSlipsByTag(movies, tagFilter),
@@ -216,6 +223,7 @@ export async function getDrawSelection({
   genreFilter = null,
   runtimeFilter = null,
   tagFilter = null,
+  seenFilter = null,
   fetchProviders,
   fetchMovieDetails,
   fetchFilterMetadata,
@@ -235,6 +243,7 @@ export async function getDrawSelection({
     genreFilter,
     runtimeFilter,
     tagFilter,
+    seenFilter,
     fetchProviders,
     fetchMovieDetails,
     fetchFilterMetadata,
@@ -266,6 +275,7 @@ export async function getResolvedDrawPool({
   genreFilter = null,
   runtimeFilter = null,
   tagFilter = null,
+  seenFilter = null,
   fetchProviders,
   fetchMovieDetails,
   fetchFilterMetadata,
@@ -296,6 +306,7 @@ export async function getResolvedDrawPool({
     genreFilter,
     runtimeFilter,
     tagFilter,
+    seenFilter,
     fetchMovieDetails: movieDetailsFetcher,
   });
   if (errorMessage) return { candidates: [], errorMessage };
