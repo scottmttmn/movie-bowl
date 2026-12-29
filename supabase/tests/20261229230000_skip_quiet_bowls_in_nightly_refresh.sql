@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(15);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000002301', 'quiet-owner@example.com'),
@@ -66,6 +66,20 @@ select is(
   1, 'a stale title in a busy bowl still counts'
 );
 update public.tmdb_filter_metadata set fetched_at = now() where tmdb_id = 230103;
+
+-- A quiet title due for its long renewal is the run's job too, so missing it
+-- shows in both counts.
+update public.tmdb_filter_metadata set fetched_at = now() - interval '151 days' where tmdb_id = 230106;
+select is(
+  (public.get_tmdb_filter_metadata_health() ->> 'stale')::integer,
+  1, 'a renewal the run missed counts as stale'
+);
+select is(
+  (select remaining_stale from public.record_tmdb_filter_metadata_refresh_run(
+    'US', 'completed', now(), now(), 0, 0, 0, false, 900, null)),
+  1, 'and the run reports it as left behind'
+);
+update public.tmdb_filter_metadata set fetched_at = now() where tmdb_id = 230106;
 
 -- The quiet bowl wakes up after the run.
 update public.tmdb_filter_metadata_refresh_runs set started_at = now() - interval '5 hours', completed_at = now() - interval '5 hours';

@@ -336,7 +336,7 @@ record reports. Recording a run prunes history older than 90 days.
 to titles in a bowl with an add or a draw in the last 30 days
 (`get_nightly_filter_metadata_titles`), plus any never fetched or older than
 150 days. The run report and the health read count stale titles from the same
-list, as it stood when the run started. A quiet bowl's titles are refreshed when
+set, as it stood when the run started. A quiet bowl's titles are refreshed when
 a member opens it or draws from it: a cached row over 26 hours old makes the
 client call `/api/tmdb/movie/warm-filter-metadata` with only a bowl id, which
 claims that bowl's stale titles after checking membership.

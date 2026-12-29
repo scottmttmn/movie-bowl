@@ -180,6 +180,7 @@ begin
           select public.get_nightly_filter_metadata_titles(p_started_at)
         )
       )
+      or metadata.fetched_at < p_started_at - interval '150 days'
     )
     and exists (
       select 1
@@ -264,8 +265,12 @@ as $$
       from public.tmdb_filter_metadata metadata
       where metadata.region = 'US'
         and metadata.fetched_at < (select checked_from from last_run) - interval '24 hours'
-        and metadata.tmdb_id in (
-          select public.get_nightly_filter_metadata_titles((select checked_from from last_run))
+        and exists (select 1 from public.bowl_active_tmdb_movies active where active.tmdb_id = metadata.tmdb_id)
+        and (
+          metadata.fetched_at < (select checked_from from last_run) - interval '150 days'
+          or metadata.tmdb_id in (
+            select public.get_nightly_filter_metadata_titles((select checked_from from last_run))
+          )
         )
     ),
     'leases', (
