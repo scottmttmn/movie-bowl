@@ -1131,16 +1131,21 @@ export default function TvTonightScreen({ userId }) {
   };
 
   const performDraw = async () => {
+    // Read again at the moment of the draw: a television left on all week must
+    // not carry an absence past its evening, neither into the bowl's draw nor
+    // into taking a full room for someone watching alone.
+    const liveAwayKeys = getLiveAwayKeys();
+    const drawAwayKeys = awayKeys.filter((key) => liveAwayKeys.includes(key));
     if (
       drawInFlightRef.current ||
       isDrawing ||
       !bowlMeta.canDraw ||
       isPreferencesLoading ||
-      !isRoomSettled
+      (drawAwayKeys.length > 0 && !isRoomSettled)
     ) {
       return;
     }
-    if (drawsForMyself) {
+    if (drawsForMyself && isOnlyMeHere(memberRows.map((row) => row.key), drawAwayKeys, `user:${userId}`)) {
       await performDrawForMyself();
       return;
     }
@@ -1179,12 +1184,9 @@ export default function TvTonightScreen({ userId }) {
       const delay = new Promise((resolve) =>
         window.setTimeout(resolve, MIN_DRAW_ANIMATION_MS)
       );
-      // Read again at the moment of the draw: a television left on all week
-      // must not carry an absence past its evening.
-      const liveAwayKeys = getLiveAwayKeys();
       const drawPromise = handleDraw({
         ...drawOptions,
-        awayKeys: awayKeys.filter((key) => liveAwayKeys.includes(key)),
+        awayKeys: drawAwayKeys,
         mixGuestIds: bowlMix.guestIds,
         onPoolResolved: (pool) => updateRun({
           preview: getDrawRevealPreview({ drawMethod: run.methodId, pool }),

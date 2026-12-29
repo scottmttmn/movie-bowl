@@ -26,7 +26,9 @@ gets the same result.
   opens the same sheet, with the box checked, to undo it.
 - The stat line's people mark turns rose and reads 2/3 while someone is away,
   in the tone filters use. No odds anywhere.
-- Absences are kept on the device, per account and bowl, for twelve hours.
+- Absences are kept on the device, per account and bowl, for twelve hours. A
+  sheet left open past that shows everyone back, and the draw checks the clock
+  again itself, so a lapsed room is never taken for someone watching alone.
   Nobody needs to remember to check last Friday's absentee back in.
 - Only you checked: on a movie bowl the sheet's button becomes "Draw for
   myself", and two tiles appear above it: this bowl and All my bowls, each

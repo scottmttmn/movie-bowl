@@ -169,7 +169,7 @@ vi.mock("../../lib/tmdbApi", () => ({
 import { AUTO_LOOKUP_TITLE_LIMIT } from "../../hooks/useDrawPoolCount";
 import { getDrawReveal } from "../../utils/drawReveal";
 import { getContributorBucketKey } from "../../utils/drawBuckets";
-import { writeAwayKeys } from "../../utils/whoIsHere";
+import { AWAY_TTL_MS, writeAwayKeys } from "../../utils/whoIsHere";
 import TvBowlPicker from "../screens/TvBowlPicker";
 import TvTonightScreen from "../screens/TvTonightScreen";
 
@@ -1020,6 +1020,32 @@ describe("Movie Bowl TV experience", () => {
       await waitFor(() => expect(forMyself.run).toHaveBeenCalledTimes(1));
       expect(mocks.handleDraw).not.toHaveBeenCalled();
       expect(await screen.findByRole("heading", { name: "Heat" })).toBeInTheDocument();
+    });
+
+    it("draws from the bowl when the absences ran out while the panel was up", async () => {
+      seatThree();
+      forMyself.scope = "bowl";
+      forMyself.run = vi.fn(async () => null);
+      mocks.handleDraw.mockReturnValue(new Promise(() => {}));
+      renderTonight();
+
+      fireEvent.click(screen.getByRole("button", { name: /draw a movie/i }));
+      const panel = screen.getByRole("dialog", { name: "Who's here?" });
+      fireEvent.click(within(panel).getByRole("button", { name: "Jordan is here" }));
+      fireEvent.click(within(panel).getByRole("button", { name: "Casey is here" }));
+      const draw = within(panel).getByRole("button", { name: "Draw for myself" });
+
+      // The clock alone, before the screen has had a chance to draw itself again.
+      const later = Date.now() + AWAY_TTL_MS + 1000;
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => later);
+      try {
+        fireEvent.click(draw);
+        await waitFor(() => expect(mocks.handleDraw).toHaveBeenCalledTimes(1));
+      } finally {
+        clock.mockRestore();
+      }
+      expect(mocks.handleDraw.mock.calls[0][0].awayKeys).toEqual([]);
+      expect(forMyself.run).not.toHaveBeenCalled();
     });
 
     it("says when the account's movies could not be read, with a way to read them again", async () => {

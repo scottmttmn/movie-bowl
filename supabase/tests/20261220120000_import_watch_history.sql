@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(23);
+select plan(26);
 
 -- Scott imports his Letterboxd history; Robin tries to reach it.
 insert into auth.users (id, email)
@@ -202,6 +202,32 @@ select is(
   (select rating from public.user_movie_ratings where tmdb_id = 949),
   2::smallint,
   'and a rating given here stays'
+);
+
+-- A late try of an undone import --------------------------------------------
+
+select throws_ok(
+  $$select public.import_my_watch_events('00000000-0000-0000-0000-0000000014b1', '[{"title": "Past Lives", "watched_on": "2026-12-20", "tmdb_id": 666277}]'::jsonb)$$,
+  'P0001',
+  'That import was undone. Import the file again.',
+  'a late try of an undone import saves nothing'
+);
+
+select is(
+  public.import_my_watch_events('00000000-0000-0000-0000-0000000014b2', '[{"title": "Past Lives", "watched_on": "2026-12-20", "tmdb_id": 666277}]'::jsonb),
+  '{"imported": 1, "skipped": 0}'::jsonb,
+  'importing the file again is a new import, and works'
+);
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000001402","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000001402', true);
+select public.undo_my_watch_import('00000000-0000-0000-0000-0000000014b2');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000001401","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000001401', true);
+select is(
+  public.import_my_watch_events('00000000-0000-0000-0000-0000000014b2', '[{"title": "Heat", "watched_on": "2020-01-01", "tmdb_id": 949}]'::jsonb),
+  '{"imported": 1, "skipped": 0}'::jsonb,
+  'someone else undoing an import that is not theirs does not stop it'
 );
 
 select * from finish();

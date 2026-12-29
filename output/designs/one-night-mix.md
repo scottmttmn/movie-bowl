@@ -42,6 +42,9 @@ brings their own movies into this bowl's draw. Nothing merges for good.
 - Friends who were checked in get it in their Watch History
   (`settle_bowl_mix_draw`, called by the drawing phone right after the draw,
   like `leave_away_members_out_of_draw`; a failure leaves an ordinary draw).
+  Checked in means at the moment of the draw: the draw records who was visiting
+  in `bowl_mix_draw_guests`, so a friend who takes their movies home before it
+  is settled still gets it, and one who arrives after does not.
 - The friend's own bowls are untouched, like Draw for myself, **unless two or
   more people from the drawn slip's bowl were checked in** (Sam and Riley from
   the same bowl). Then it counts there too: the slip leaves that bowl and a

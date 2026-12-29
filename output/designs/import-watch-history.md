@@ -72,7 +72,10 @@ down, 2 to 2½ one down, 3 to 3½ one up, 4 and over two up (IMDb: 1-3, 4-5,
 ordinary `manual` entries stamped with `user_watch_events.import_batch_id`.
 The same movie (or custom title) on the same day is skipped, whether it was
 already there or earlier in the file, which is also what makes a retried
-batch harmless. A rating is written only where the movie has none: a file
-never overwrites a thumb given here. `undo_my_watch_import(batch_id)` deletes
-only that import's entries, only the caller's; ratings go with the last entry
-of their movie, as always.
+batch harmless. Imports and undos take turns per person, so that holds for a
+retry sent while the first try is still running, and an undone batch is
+remembered (`undone_watch_imports`) so a late try cannot save it again. A
+rating is written only where the movie has none: a file never overwrites a
+thumb given here. `undo_my_watch_import(batch_id)` deletes only that import's
+entries, only the caller's; ratings go with the last entry of their movie, as
+always.
