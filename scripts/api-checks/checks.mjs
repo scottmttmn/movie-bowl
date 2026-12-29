@@ -7,6 +7,7 @@
 import { getModelProviders, interpretDescription } from "../../api/_lib/describedSearch.js";
 import { normalizeProviderLinks } from "../../api/_lib/providerLinks.js";
 import { departureServiceFor, normalizeTitleDepartures, titleDeparturesUrl } from "../../api/_lib/titleDepartures.js";
+import { normalizeServiceName } from "../../src/utils/streamingServices.js";
 
 const TIMEOUT_MS = 20000;
 
@@ -168,12 +169,12 @@ export async function checkStaging(env, fetchImpl = fetch) {
 // the app does and read the answer through the app's own normalizer, so a
 // change in Watchmode's shape fails here too. Each is a request the app's own
 // budget never counts, and like the app's it costs two credits (one to map the
-// TMDB id): about 35 requests a month, which PROVIDER_LINKS_MONTHLY_BUDGET has
+// TMDB id): about 40 requests a month, which PROVIDER_LINKS_MONTHLY_BUDGET has
 // to leave room for under the plan's limit.
 //
 // The films are ones that should not move: a Netflix original stays on
 // Netflix, and an old studio catalog title stays for rent. Streaming runs
-// daily; rent runs weekly to spend fewer credits.
+// daily; rent and the Hulu link run weekly to spend fewer credits.
 export const WATCHMODE_STREAMING_TITLE = { tmdbId: 661374, title: "Glass Onion", service: "Netflix" };
 export const WATCHMODE_RENT_TITLE = { tmdbId: 278, title: "The Shawshank Redemption" };
 
@@ -221,6 +222,105 @@ export const checkWatchmodeRent = (env, fetchImpl = fetch) => {
 };
 
 const describeLinks = (links) => links.map((entry) => `${entry.service} ${entry.type}`).join(", ") || "nothing";
+
+// Hulu became part of Disney+ on December 1, 2026, with its own app, site and
+// plans carrying on and no end date given. Two things would break here quietly
+// if that changes, and these two weekly checks are what notices.
+//
+// The first is relabelling: TMDB folding Hulu's films into Disney+. People who
+// saved only Hulu would stop matching them, and people with only Disney+ would
+// be offered films their plan may not include. So Hulu has to still be listed
+// under a name the app reads, still have a catalog, and not have most of it
+// listed on Disney+ as well. In December 2026 one in ten of the Hulu films in
+// people's bowls was on both, a long way from half.
+export const HULU_MIN_MOVIES = 100;
+export const HULU_MAX_SHARED = 0.5;
+
+export async function checkHuluListing(env, fetchImpl = fetch) {
+  const name = "Hulu listed apart from Disney+";
+  const token = env.TMDB_READ_ACCESS_TOKEN;
+  if (!token) return missing(name, ["TMDB_READ_ACCESS_TOKEN"]);
+  const read = async (path) => {
+    const response = await fetchImpl(`https://api.themoviedb.org/3${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const { text, json } = await readBody(response);
+    if (!response.ok) throw new Error(`HTTP ${response.status}: ${json?.status_message || text.slice(0, 200)}`);
+    return json;
+  };
+  const count = async (ids) => {
+    const params = new URLSearchParams({
+      watch_region: "US",
+      with_watch_providers: ids.join("|"),
+      with_watch_monetization_types: "flatrate|free|ads",
+      include_adult: "false",
+    });
+    const total = (await read(`/discover/movie?${params}`))?.total_results;
+    if (!Number.isInteger(total)) throw new Error("discover answered without a count");
+    return total;
+  };
+  try {
+    const listed = (await read("/watch/providers/movie?language=en-US&watch_region=US"))?.results || [];
+    const idsFor = (service) => listed
+      .filter((provider) => normalizeServiceName(provider?.provider_name) === service)
+      .map((provider) => provider.provider_id);
+    const hulu = idsFor("Hulu");
+    const disney = idsFor("Disney+");
+    const absent = [["Hulu", hulu], ["Disney+", disney]].filter(([, ids]) => !ids.length).map(([service]) => service);
+    if (absent.length) return { name, ok: false, detail: `TMDB lists no service the app reads as ${absent.join(" or ")}` };
+
+    const onHulu = await count(hulu);
+    if (onHulu < HULU_MIN_MOVIES) return { name, ok: false, detail: `TMDB has only ${onHulu} movies on Hulu` };
+    // Films on both are the ones the two catalogs count twice.
+    const shared = onHulu + (await count(disney)) - (await count([...hulu, ...disney]));
+    const detail = `${shared} of ${onHulu} Hulu movies are also on Disney+`;
+    return { name, ok: shared / onHulu < HULU_MAX_SHARED, detail };
+  } catch (error) {
+    return { name, ok: false, detail: error.message };
+  }
+}
+
+// The second is the link: Watchmode no longer having one for a Hulu original,
+// or its address being gone or sent elsewhere. Two Watchmode credits a week,
+// like the other probes. If Hulu's links do stop working, the same film is at
+// disneyplus.com/browse/entity-<id>, with the id from the Hulu address.
+export const HULU_LINK_TITLE = { tmdbId: 587792, title: "Palm Springs", service: "Hulu" };
+const TITLE_ID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i;
+
+// Hulu shows its pages to browsers and turns scripts away, which is its call,
+// so this never pretends to be one. It does not need the page: a film Hulu
+// does not have answers 404 and a moved one redirects, to a script too, so
+// being turned away at the film's own address still says the address stands.
+async function findHuluPage(url, fetchImpl) {
+  const response = await fetchImpl(url, {
+    headers: { "User-Agent": "scheduled-link-check" },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  await response.body?.cancel();
+  const landed = new URL(response.url || url);
+  if (!/(^|\.)hulu\.com$/.test(landed.hostname)) return { ok: false, detail: `now goes to ${landed.hostname}` };
+  const turnedAway = [401, 403, 406, 429].includes(response.status);
+  if (!response.ok && !turnedAway) return { ok: false, detail: `answered HTTP ${response.status}` };
+  const id = url.match(TITLE_ID)?.[0];
+  if (id && !landed.href.includes(id)) return { ok: false, detail: `now goes to ${landed.href}` };
+  return { ok: true, detail: `still there, HTTP ${response.status}` };
+}
+
+export const checkHuluLink = (env, fetchImpl = fetch) => {
+  const name = "Hulu link";
+  const { tmdbId, title, service } = HULU_LINK_TITLE;
+  return checkWatchmode(name, tmdbId, title, async (links) => {
+    const link = links.find((entry) => entry.type === "sub" && entry.service === service && entry.webUrl);
+    if (!link) return { name, ok: false, detail: `no ${service} link for ${title} (got ${describeLinks(links)})` };
+    let page;
+    // A second try, so one slow answer does not open an issue.
+    for (let attempt = 0; attempt < 2 && !page?.ok; attempt += 1) {
+      page = await findHuluPage(link.webUrl, fetchImpl).catch((error) => ({ ok: false, detail: error.message }));
+    }
+    return { name, ok: page.ok, detail: `${title}: ${link.webUrl} (${page.detail})` };
+  }, env, fetchImpl);
+};
 
 // Departure notices fail quietly by design: a lookup that fails shows no
 // notice, which is also what a film that is not leaving shows. This asks for
@@ -329,7 +429,7 @@ export async function checkFilterMetadata(env, fetchImpl = fetch, { now = new Da
 }
 
 export const CHECKS = [checkTmdb, checkGroq, checkCloudflare, checkResend, checkStaging, checkWatchmodeStreaming, checkFilterMetadata];
-export const WEEKLY_CHECKS = [checkWatchmodeRent, checkMovieOfTheNight];
+export const WEEKLY_CHECKS = [checkWatchmodeRent, checkMovieOfTheNight, checkHuluListing, checkHuluLink];
 
 export async function runChecks(env, fetchImpl = fetch, { weekly = false } = {}) {
   const results = [];
