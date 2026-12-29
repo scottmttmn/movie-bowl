@@ -673,7 +673,7 @@ export default function BowlDashboard() {
     // in the past year. Kept apart from the saved filters: it is the room's.
     const skipSeen = useSkipSeen({
       bowlId,
-      userId: currentUserId,
+      userId: canCurrentUserDraw ? currentUserId : null,
       movies: presentRemaining,
       guestIds: bowlMix.guestIds,
       awayKeys,
