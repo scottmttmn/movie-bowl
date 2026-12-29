@@ -178,7 +178,7 @@ vi.mock("react-router-dom", async () => {
 });
 
 import BowlDashboard from "../BowlDashboard";
-import { writeAwayKeys, writeSkipAsk } from "../../utils/whoIsHere";
+import { AWAY_TTL_MS, writeAwayKeys, writeSkipAsk } from "../../utils/whoIsHere";
 
 const slips = () => [
   { id: "m1", added_by: "u1", tmdb_id: -1, title: "Gran Torino", profiles: { display_name: "Scott" } },
@@ -279,6 +279,26 @@ describe("BowlDashboard asking who's here", () => {
     expect(mocks.state.navigate).not.toHaveBeenCalled();
     expect(await screen.findByText("Saved to your watch history.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Heat" })).toBeInTheDocument();
+  });
+
+  it("draws from the bowl when the absences ran out while the sheet was open", async () => {
+    await renderBowl();
+    tapDraw();
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Jordan is here" }));
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Casey is here" }));
+    const draw = within(sheet()).getByRole("button", { name: "Draw for myself" });
+
+    // The clock alone, before the page has had a chance to draw itself again.
+    const later = Date.now() + AWAY_TTL_MS + 1000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => later);
+    try {
+      fireEvent.click(draw);
+      await waitFor(() => expect(mocks.state.handleDraw).toHaveBeenCalledTimes(1));
+    } finally {
+      clock.mockRestore();
+    }
+    expect(mocks.state.handleDraw.mock.calls[0][0].awayKeys).toEqual([]);
+    expect(forMyself.run).not.toHaveBeenCalled();
   });
 
   it("offers no tiles, and no draw for yourself, until someone else is away", async () => {

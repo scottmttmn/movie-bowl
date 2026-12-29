@@ -30,11 +30,13 @@ select is(
     order by 1
   ),
   array[
+    'bowl_mix_draw_guests',
     'bowl_mix_guests',
     'bowl_mix_links',
     'feedback_reports',
     'service_usage_counters',
     'tv_pairing_rate_limits',
+    'undone_watch_imports',
     'watch_history_share_links'
   ]::text[],
   'only the sealed tables have no row grant to any API role'

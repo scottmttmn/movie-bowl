@@ -1511,11 +1511,16 @@ export default function BowlDashboard() {
     // confirm dialog — both arrive here with intent already established.
     const runDraw = async () => {
       if (isDrawBusy || isFirstLoad || !canCurrentUserDraw) return;
-      if (!isRoomSettled) return;
+      // Read again at the moment of the draw: a page left open all week must
+      // not carry an absence past its evening, neither into the bowl's draw nor
+      // into taking a full room for someone watching alone.
+      const liveAwayKeys = getLiveAwayKeys();
+      const drawAwayKeys = awayKeys.filter((key) => liveAwayKeys.includes(key));
+      if (drawAwayKeys.length > 0 && !isRoomSettled) return;
       setShowDrawConfirm(false);
       // Every way in -- the sheet, the hold, the keyboard's confirm -- lands
       // here, so watching alone draws for yourself however it was started.
-      if (drawsForMyself) {
+      if (drawsForMyself && isOnlyMeHere(memberRowKeys, drawAwayKeys, `user:${currentUserId}`)) {
         await runDrawForMyself();
         return;
       }
@@ -1545,11 +1550,8 @@ export default function BowlDashboard() {
 
       try {
         const minAnimationDelay = new Promise((resolve) => setTimeout(resolve, DRAW_REVEAL_FALLBACK_OPEN_MS));
-        // Read again at the moment of the draw: a page left open all week
-        // must not carry an absence past its evening.
-        const liveAwayKeys = getLiveAwayKeys();
         const drawPromise = handleDraw({
-          awayKeys: awayKeys.filter((key) => liveAwayKeys.includes(key)),
+          awayKeys: drawAwayKeys,
           mixGuestIds: bowlMix.guestIds,
           prioritizeByServices: prioritizeStreaming,
           prioritizeByServiceRank: useStreamingRank,

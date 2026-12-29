@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AWAY_TTL_MS,
   liveAwayKeys,
   readRoomRecord,
   writeAwayKeys,
@@ -16,8 +17,9 @@ function readRoom(scope, userId, bowlId) {
  * draw asks before it draws. The room lives here, in memory; storage only
  * remembers it across visits, so a browser that refuses to store still draws
  * from exactly the people the sheet shows. Absences expire on their own (see
- * utils/whoIsHere.js), checked against the clock whenever they are read, and
- * another tab's newer choice is picked up when the page comes back into view.
+ * utils/whoIsHere.js), checked against the clock whenever they are read and
+ * shown to be over when their time comes, and another tab's newer choice is
+ * picked up when the page comes back into view.
  */
 export default function useWhoIsHere({ bowlId, userId }) {
   const scope = `${userId || ""}|${bowlId || ""}`;
@@ -54,6 +56,17 @@ export default function useWhoIsHere({ bowlId, userId }) {
     document.addEventListener("visibilitychange", reread);
     return () => document.removeEventListener("visibilitychange", reread);
   }, [scope, userId, bowlId]);
+
+  // A sheet left open past the evening shows everyone back when it is over,
+  // so its button never offers a draw the room no longer stands for.
+  useEffect(() => {
+    if (liveAwayKeys(current).length === 0) return undefined;
+    // Capped, because a clock set back would otherwise ask for a wait longer
+    // than a timer can hold, which fires at once.
+    const wait = Math.min(current.awayAt + AWAY_TTL_MS - Date.now(), AWAY_TTL_MS) + 1;
+    const timer = setTimeout(() => setState((previous) => ({ ...previous })), wait);
+    return () => clearTimeout(timer);
+  }, [current]);
 
   const toggleAway = useCallback((key) => {
     const now = Date.now();
