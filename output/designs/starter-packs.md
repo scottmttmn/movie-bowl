@@ -146,7 +146,7 @@ small:
   manufactures that problem on day one.
 - Every pack title is a real TMDB id, so it seeds `tmdb_filter_metadata`
   through the trigger on `bowl_active_tmdb_movies` and enters the daily refresh
-  queue, whose `FILTER_METADATA_DAILY_MAX_TITLES = 300` is spent on distinct
+  queue, whose `FILTER_METADATA_DAILY_MAX_TITLES = 500` is spent on distinct
   titles globally. Fifteen per bowl, from a small fixed catalogue, is the shape
   that cache handles well (see "Where Packs Actually Help the Caches").
 

@@ -1,4 +1,5 @@
 import { fetchTmdbFilterMetadata } from "./tmdbFilterMetadata.js";
+import warmFilterMetadata from "./warmFilterMetadata.js";
 import { getDrawSelection, getResolvedDrawPool } from "../../src/utils/drawSelection.js";
 import { getDrawMethod, normalizeDrawMethod } from "../../src/utils/drawMethods.js";
 import { getMovieAttributionLabel, isStarterPackMovie } from "../../src/utils/drawBuckets.js";
@@ -11,6 +12,7 @@ import { normalizeMpaaRating } from "../../src/utils/movieRatings.js";
 import { normalizeStoredProviderData } from "../../src/utils/tmdbWatchProviders.js";
 import { normalizeStreamingServices } from "../../src/utils/streamingServices.js";
 import { withOwnedService } from "../../src/utils/ownedMovies.js";
+import { hasSkippedFilterMetadata } from "../../src/utils/filterMetadataAge.js";
 import { isSlipKind } from "../../src/utils/slips.js";
 
 // Drawing from an assistant is the bowl page's draw with nobody holding the
@@ -53,6 +55,23 @@ export function readCachedMetadata(rows) {
     });
   }
   return byTmdbId;
+}
+
+// A quiet bowl is brought up to date before it is drawn from, as opening it on
+// a phone does. If that fails the draw goes on with what the cache held.
+async function readBowlCache(client, bowlId, accessToken) {
+  const read = () => client.rpc("get_bowl_filter_metadata", { p_bowl_id: bowlId, p_region: "US" });
+  const first = await read();
+  if (first.error || !hasSkippedFilterMetadata(first.data)) return first;
+  const res = { status() { return this; }, json() { return this; } };
+  try {
+    await warmFilterMetadata({ method: "POST", body: { bowlId }, headers: { authorization: `Bearer ${accessToken}` } }, res);
+  } catch (error) {
+    console.error("[api/mcp] Failed to refresh a quiet bowl", error?.message || error);
+    return first;
+  }
+  const second = await read();
+  return second.error ? first : second;
 }
 
 // Cache first, TMDB for anything the daily refresh has not reached, and the
@@ -167,7 +186,7 @@ export async function drawFromBowl(args, { client, userId, accessToken, randomFn
     client.from("bowls").select("draw_method").eq("id", bowl.id).maybeSingle(),
     client.from("profiles").select("streaming_services, default_draw_settings").eq("id", userId).maybeSingle(),
     client.from("bowl_movies").select(DRAW_FIELDS).eq("bowl_id", bowl.id).is("drawn_at", null),
-    slipBowl ? { data: [] } : client.rpc("get_bowl_filter_metadata", { p_bowl_id: bowl.id, p_region: "US" }),
+    slipBowl ? { data: [] } : readBowlCache(client, bowl.id, accessToken),
     slipBowl ? { data: [] } : client.from("user_owned_movies").select("tmdb_id"),
     profileNames(client, bowl.id),
   ]);

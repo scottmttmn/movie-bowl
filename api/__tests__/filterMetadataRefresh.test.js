@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  FILTER_METADATA_BOWL_BUDGET_MS,
   FILTER_METADATA_DAILY_MAX_TITLES,
   claimFilterMetadataRefreshes,
   recordFilterMetadataRefreshRun,
   refreshFilterMetadataClaim,
+  refreshBowlFilterMetadata,
   runDailyFilterMetadataRefresh,
 } from "../_lib/filterMetadataRefresh.js";
 
@@ -12,6 +14,27 @@ function claim(tmdbId) {
     tmdb_id: tmdbId,
     region: "US",
     refresh_token: `token-${tmdbId}`,
+  };
+}
+
+// Answers each check for leased titles in turn, the last one from then on.
+// The bowl holds titles 10 and 20.
+function leases(answers) {
+  let check = 0;
+  return (table) => {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      gt: async () => {
+        const ids = answers[Math.min(check, answers.length - 1)];
+        check += 1;
+        return { data: ids.map((tmdb_id) => ({ tmdb_id })), error: null };
+      },
+      in: (_, ids) => ({
+        limit: async () => ({ data: table === "bowl_active_tmdb_movies" ? ids.filter((id) => [10, 20].includes(id)) : [], error: null }),
+      }),
+    };
+    return query;
   };
 }
 
@@ -24,8 +47,8 @@ describe("filter metadata refresh worker", () => {
     supabaseAdmin = { rpc };
   });
 
-  it("allows up to 300 due titles per daily run by default", () => {
-    expect(FILTER_METADATA_DAILY_MAX_TITLES).toBe(300);
+  it("allows up to 500 due titles per daily run by default", () => {
+    expect(FILTER_METADATA_DAILY_MAX_TITLES).toBe(500);
   });
 
   it("claims due titles with the requested membership scope", async () => {
@@ -288,6 +311,55 @@ describe("filter metadata refresh worker", () => {
     });
     expect(maxActive).toBeLessThanOrEqual(2);
     expect(claimCallCount).toBe(2);
+  });
+
+  it("refreshes one bowl's stale titles for the member who opened it", async () => {
+    let claimed = false;
+    rpc.mockImplementation(async (name) => {
+      if (name !== "claim_tmdb_filter_metadata_refreshes") return { data: true, error: null };
+      if (claimed) return { data: [], error: null };
+      claimed = true;
+      return { data: [claim(10), claim(20)], error: null };
+    });
+    const now = Date.parse("2026-12-30T12:00:00.000Z");
+
+    const stats = await refreshBowlFilterMetadata({ rpc, from: leases([[]]) }, {
+      bowlId: "bowl-1",
+      userId: "user-1",
+      nowFn: () => now,
+      fetchMetadata: vi.fn(async () => ({ certification: null, providers: [], fetchedAt: "2026-12-30T12:00:00.000Z" })),
+    });
+
+    expect(stats).toMatchObject({ claimed: 2, succeeded: 2, failed: 0, exhausted: true });
+    const claims = rpc.mock.calls.filter(([name]) => name === "claim_tmdb_filter_metadata_refreshes");
+    expect(claims).toHaveLength(2);
+    claims.forEach(([, params]) => expect(params).toMatchObject({
+      p_bowl_id: "bowl-1",
+      p_user_id: "user-1",
+      p_tmdb_id: null,
+      p_stale_before: "2026-12-29T12:00:00.000Z",
+    }));
+  });
+
+  // Two devices opening the same bowl: the second can claim nothing, because
+  // the first holds every title.
+  it("waits for titles another reader of the bowl is already refreshing", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    let now = Date.parse("2026-12-30T12:00:00.000Z");
+    const sleep = vi.fn(async (ms) => { now += ms; });
+    const options = { bowlId: "bowl-1", userId: "user-1", nowFn: () => now, sleep };
+
+    await refreshBowlFilterMetadata({ rpc, from: leases([[10], [10], []]) }, options);
+    expect(sleep).toHaveBeenCalledTimes(2);
+
+    // A title being refreshed for some other bowl holds nobody up here.
+    sleep.mockClear();
+    await refreshBowlFilterMetadata({ rpc, from: leases([[99]]) }, options);
+    expect(sleep).not.toHaveBeenCalled();
+
+    // One that never finishes is given up on at the time limit.
+    await refreshBowlFilterMetadata({ rpc, from: leases([[10]]) }, options);
+    expect(sleep).toHaveBeenCalledTimes(FILTER_METADATA_BOWL_BUDGET_MS / 500);
   });
 
   it("meters the run once rather than once per title", async () => {

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   ownedIds: new Set(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("../../lib/ownedMovies", async () => {
@@ -14,19 +15,74 @@ vi.mock("../../lib/ownedMovies", async () => {
 });
 
 vi.mock("../../lib/supabase", () => ({
-  supabase: { rpc: mocks.rpc },
+  supabase: { rpc: mocks.rpc, auth: { getSession: async () => ({ data: { session: { access_token: "token" } } }) } },
+}));
+
+vi.mock("../../lib/tmdbApi", async (importOriginal) => ({
+  ...(await importOriginal()),
+  refreshTmdbBowlFilterMetadata: mocks.refresh,
 }));
 
 import useBowlFilterMetadata, {
   BOWL_FILTER_METADATA_STATUS,
 } from "../useBowlFilterMetadata";
+import { clearBowlMetadataRefreshes } from "../../lib/bowlMetadataRefresh";
 
 const MOVIES = [{ id: "movie-1", tmdb_id: 10 }, { id: "movie-2", tmdb_id: 20 }];
 
 describe("useBowlFilterMetadata", () => {
   beforeEach(() => {
     mocks.rpc.mockReset();
+    mocks.refresh.mockReset();
+    clearBowlMetadataRefreshes();
     mocks.ownedIds = new Set();
+  });
+
+  describe("a bowl the nightly refresh skipped", () => {
+    const cached = (providers, ageHours) => ({
+      data: [{ tmdb_id: 10, region: "US", certification: "PG", providers,
+        fetched_at: new Date(Date.now() - ageHours * 60 * 60 * 1000).toISOString() }],
+      error: null,
+    });
+
+    it("is refreshed on opening, and nothing is answered from the old copy", async () => {
+      mocks.rpc.mockResolvedValueOnce(cached(["Hulu"], 27)).mockResolvedValue(cached(["Netflix"], 0));
+      let finish;
+      mocks.refresh.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+      const { result } = renderHook(() => useBowlFilterMetadata("bowl-1", [MOVIES[0]]));
+
+      await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith("bowl-1", "token"));
+      expect(result.current.isMetadataPending).toBe(true);
+
+      await act(async () => finish({}));
+      await waitFor(() => expect(result.current.status).toBe(BOWL_FILTER_METADATA_STATUS.ready));
+      expect((await result.current.fetchProviders(10)).providers).toEqual(["Netflix"]);
+    });
+
+    it("falls back to the old copy when that fails, and does not ask again on every add", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mocks.rpc.mockResolvedValue(cached(["Hulu"], 27));
+      mocks.refresh.mockRejectedValue(new Error("down"));
+      const { result, rerender } = renderHook(
+        ({ movies }) => useBowlFilterMetadata("bowl-1", movies),
+        { initialProps: { movies: [MOVIES[0]] } }
+      );
+      await waitFor(() => expect(result.current.status).toBe(BOWL_FILTER_METADATA_STATUS.ready));
+      expect((await result.current.fetchProviders(10)).providers).toEqual(["Hulu"]);
+
+      rerender({ movies: MOVIES });
+      await waitFor(() => expect(result.current.status).toBe(BOWL_FILTER_METADATA_STATUS.ready));
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
+      errorSpy.mockRestore();
+    });
+
+    it("leaves a bowl last night's run covered alone", async () => {
+      mocks.rpc.mockResolvedValue(cached(["Hulu"], 25));
+      const { result } = renderHook(() => useBowlFilterMetadata("bowl-1", [MOVIES[0]]));
+      await waitFor(() => expect(result.current.status).toBe(BOWL_FILTER_METADATA_STATUS.ready));
+      expect(mocks.refresh).not.toHaveBeenCalled();
+      expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("lays your marks over both the provider read and the combined read", async () => {
@@ -36,7 +92,7 @@ describe("useBowlFilterMetadata", () => {
         region: "US",
         certification: "PG",
         providers: ["netflix"],
-        fetched_at: "2026-08-28T08:00:00.000Z",
+        fetched_at: new Date().toISOString(),
       }],
       error: null,
     });
@@ -69,14 +125,14 @@ describe("useBowlFilterMetadata", () => {
           region: "US",
           certification: "PG-13",
           providers: ["netflix", "HBO Max"],
-          fetched_at: "2026-08-28T08:00:00.000Z",
+          fetched_at: new Date().toISOString(),
         },
         {
           tmdb_id: 20,
           region: "US",
           certification: null,
           providers: [],
-          fetched_at: "2026-08-28T08:00:00.000Z",
+          fetched_at: new Date().toISOString(),
         },
       ],
       error: null,
@@ -156,7 +212,7 @@ describe("useBowlFilterMetadata", () => {
           region: "US",
           certification: "PG-13",
           providers: [],
-          fetched_at: "2026-08-28T08:00:00.000Z",
+          fetched_at: new Date().toISOString(),
         }],
         error: null,
       })
@@ -184,7 +240,7 @@ describe("useBowlFilterMetadata", () => {
           region: "US",
           certification: "PG-13",
           providers: [],
-          fetched_at: "2026-08-28T08:00:00.000Z",
+          fetched_at: new Date().toISOString(),
         }],
         error: null,
       });
@@ -204,7 +260,7 @@ describe("useBowlFilterMetadata", () => {
         region: "US",
         certification: "PG-13",
         providers: [],
-        fetched_at: "2026-08-28T08:00:00.000Z",
+        fetched_at: new Date().toISOString(),
       }],
       error: null,
     });
@@ -262,7 +318,7 @@ describe("useBowlFilterMetadata", () => {
           region: "US",
           certification: "PG-13",
           providers: [],
-          fetched_at: "2026-08-28T08:00:00.000Z",
+          fetched_at: new Date().toISOString(),
         }],
         error: null,
       })

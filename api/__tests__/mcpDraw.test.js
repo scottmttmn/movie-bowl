@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const tmdbMetadataMock = vi.fn();
 vi.mock("../_lib/tmdbFilterMetadata.js", () => ({ fetchTmdbFilterMetadata: (...args) => tmdbMetadataMock(...args) }));
 vi.mock("../_lib/tmdb.js", () => ({ tmdbFetch: vi.fn() }));
-vi.mock("../_lib/warmFilterMetadata.js", () => ({ default: vi.fn() }));
+const warmMock = vi.hoisted(() => vi.fn());
+vi.mock("../_lib/warmFilterMetadata.js", () => ({ default: warmMock }));
 
 import { callMcpTool } from "../_lib/mcpTools.js";
 import { normalizeTimeZone } from "../_lib/mcpDraw.js";
@@ -17,7 +18,7 @@ const slip = (id, addedBy, extra = {}) => ({
   runtime: 120, genres: ["Drama"], added_by: addedBy, drawn_at: null, ...extra,
 });
 const cacheRow = (tmdbId, certification, providers = []) => ({
-  tmdb_id: tmdbId, certification, fetched_at: "2026-12-18T00:00:00Z", region: "US",
+  tmdb_id: tmdbId, certification, fetched_at: new Date().toISOString(), region: "US",
   providers, provider_availability: { subscription: providers.map((name) => ({ name })) },
 });
 
@@ -102,6 +103,21 @@ describe("draw_from_bowl", () => {
     const state = { slips: [slip("m1", "robin"), slip("m2", "robin"), slip("m3", "robin"), slip("m4", "me")] };
     const { client } = await draw(state, {}, () => 0.99);
     expect(drawnId(client).p_bowl_movie_id).toBe("m4");
+  });
+
+  it("brings a quiet bowl up to date before drawing from it", async () => {
+    const old = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString();
+    const state = {
+      slips: [slip("m51", "robin"), slip("m52", "robin")],
+      cache: [{ ...cacheRow(51, "G"), fetched_at: old }, { ...cacheRow(52, "R"), fetched_at: old }],
+      profile: { default_draw_settings: { selectedRatings: ["G"] } },
+    };
+    // Ids of their own, because the draw remembers ratings between draws. The month-old answers have the ratings the wrong way round.
+    warmMock.mockImplementationOnce(async () => { state.cache = [cacheRow(51, "R"), cacheRow(52, "G")]; });
+    const { client } = await draw(state);
+    expect(warmMock).toHaveBeenCalledTimes(1);
+    expect(warmMock.mock.calls[0][0]).toMatchObject({ body: { bowlId: HOME.id }, headers: { authorization: "Bearer t" } });
+    expect(drawnId(client).p_bowl_movie_id).toBe("m52");
   });
 
   it("applies the account's saved filters", async () => {

@@ -18,6 +18,8 @@ values
   ('20000000-0000-0000-0000-000000001301', '10000000-0000-0000-0000-000000001301', 130101, 'Added after', '00000000-0000-0000-0000-000000001301'),
   ('20000000-0000-0000-0000-000000001302', '10000000-0000-0000-0000-000000001301', 130102, 'Warmed late', '00000000-0000-0000-0000-000000001301');
 
+update public.bowl_movies set added_at = now() - interval '3 days';
+
 -- The night's run started 20 hours ago and left nothing behind.
 delete from public.tmdb_filter_metadata_refresh_runs;
 update public.tmdb_filter_metadata set fetched_at = now() - interval '1 hour', created_at = now() - interval '3 days',

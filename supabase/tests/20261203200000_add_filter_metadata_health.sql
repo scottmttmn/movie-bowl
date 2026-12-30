@@ -31,7 +31,8 @@ values
 -- A good night: everything active fetched today, nothing leased, no old copies.
 delete from public.tmdb_filter_metadata_refresh_runs;
 update public.tmdb_filter_metadata set fetched_at = now(), refresh_started_at = null, refresh_token = null;
-update public.bowl_movies set snapshot_at = now();
+-- Both slips were in the bowl before the run started.
+update public.bowl_movies set snapshot_at = now(), added_at = now() - interval '3 days';
 update public.bowl_draw_events set snapshot_at = now();
 update public.user_watch_events set snapshot_at = now();
 update public.solo_draw_removed_copies set snapshot_at = now();

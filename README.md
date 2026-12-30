@@ -293,7 +293,7 @@ These are visible in the browser bundle by design.
 - `SUPABASE_SECRET_KEY` (preferred) or `SUPABASE_SERVICE_ROLE_KEY` (legacy compatibility)
 - `TV_PAIRING_RATE_LIMIT_SECRET`
 - `CRON_SECRET`
-- `FILTER_METADATA_DAILY_MAX_TITLES` (optional emergency override; defaults to 300)
+- `FILTER_METADATA_DAILY_MAX_TITLES` (optional emergency override; defaults to 500)
 - `APP_BASE_URL`
 - `RESEND_API_KEY`
 - `INVITE_EMAIL_FROM`
