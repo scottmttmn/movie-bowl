@@ -246,8 +246,10 @@ TMDB, Groq, Cloudflare, Resend and Watchmode (a streaming link), one read
 that keeps the free staging project from pausing, and production's
 filter-metadata health. On Tuesdays `--weekly` adds a
 Watchmode rent link and a Movie of the Night departure read, each through the
-app's own request and parser, because both fail quietly in the app. Those
-probes are outside the app's budgets; `checks.mjs` says what each one costs.
+app's own request and parser, because both fail quietly in the app, and two
+that watch Hulu's move into Disney+: that TMDB still lists Hulu's movies apart
+from Disney+'s, and that a Hulu link still leads to its movie. Do not treat the
+two as one service; an account can have either without the other. Those probes are outside the app's budgets; `checks.mjs` says what each one costs.
 And `npm run eval:search` runs on Tuesdays, the day before a release. A
 failure opens an issue there. The checks run there rather than here because
 this repository's logs are public.

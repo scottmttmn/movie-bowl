@@ -3,6 +3,8 @@ import {
   checkCloudflare,
   checkFilterMetadata,
   checkGroq,
+  checkHuluLink,
+  checkHuluListing,
   checkMovieOfTheNight,
   checkResend,
   checkStaging,
@@ -274,6 +276,82 @@ describe("api checks", () => {
     });
   });
 
+  describe("Hulu inside Disney+", () => {
+    const provider = (provider_id, provider_name) => ({ provider_id, provider_name });
+    const both = [provider(15, "Hulu"), provider(337, "Disney Plus")];
+    const tmdb = ({ providers = both, hulu = 1000, disney = 1500, either = 2400 } = {}) => fakeFetch([
+      ["/watch/providers/movie", json(200, { results: providers })],
+      ["/discover/movie", (url) => {
+        const ids = new URL(url).searchParams.get("with_watch_providers");
+        return json(200, { total_results: { 15: hulu, 337: disney, "15|337": either }[ids] });
+      }],
+    ]);
+
+    it("passes while Hulu keeps its own catalog", async () => {
+      expect(await checkHuluListing(env, tmdb())).toEqual({
+        name: "Hulu listed apart from Disney+",
+        ok: true,
+        detail: "100 of 1000 Hulu movies are also on Disney+",
+      });
+      expect((await checkHuluListing({})).detail).toBe("TMDB_READ_ACCESS_TOKEN is not set");
+    });
+
+    it("fails when Hulu is dropped, renamed, emptied or mostly listed on Disney+ too", async () => {
+      const dropped = await checkHuluListing(env, tmdb({ providers: [both[1]] }));
+      expect(dropped).toMatchObject({ ok: false, detail: "TMDB lists no service the app reads as Hulu" });
+
+      const renamed = await checkHuluListing(env, tmdb({ providers: [provider(15, "Hulu on Disney+"), both[1]] }));
+      expect(renamed.ok).toBe(false);
+
+      const emptied = await checkHuluListing(env, tmdb({ hulu: 3 }));
+      expect(emptied).toMatchObject({ ok: false, detail: "TMDB has only 3 movies on Hulu" });
+
+      const folded = await checkHuluListing(env, tmdb({ disney: 2400 }));
+      expect(folded).toMatchObject({ ok: false, detail: "1000 of 1000 Hulu movies are also on Disney+" });
+    });
+
+    it("fails on a refused key or an answer without a count", async () => {
+      const refused = fakeFetch([["themoviedb", json(401, { status_message: "Invalid API key" })]]);
+      expect(await checkHuluListing(env, refused)).toMatchObject({ ok: false, detail: "HTTP 401: Invalid API key" });
+      expect(await checkHuluListing(env, tmdb({ hulu: null }))).toMatchObject({ ok: false, detail: "discover answered without a count" });
+    });
+
+    const id = "f70dfd4d-dbfb-46b8-abb3-136c841bba11";
+    const link = `https://www.hulu.com/watch/${id}`;
+    const page = (status, url = `https://www.hulu.com/movie/palm-springs-${id}`) => () =>
+      Object.defineProperty(new Response("<html></html>", { status }), "url", { value: url });
+    const opened = (response) => checkHuluLink(env, fakeFetch([
+      ["watchmode.com", json(200, [source("Hulu", "sub", link)])],
+      ["hulu.com", response],
+    ]));
+
+    it("passes while the film is at its Hulu address, even if Hulu turns the script away", async () => {
+      expect(await opened(page(200))).toEqual({ name: "Hulu link", ok: true, detail: `Palm Springs: ${link} (still there, HTTP 200)` });
+      expect((await opened(page(406))).ok).toBe(true);
+    });
+
+    it("fails when there is no Hulu link, or it is gone or leads elsewhere", async () => {
+      const moved = fakeFetch([["watchmode.com", json(200, [source("Disney+", "sub")])]]);
+      expect(await checkHuluLink(env, moved)).toMatchObject({ ok: false, detail: "no Hulu link for Palm Springs (got Disney+ sub)" });
+      expect(moved.calls[0].url).toContain("/title/movie-587792/sources/");
+
+      for (const [response, detail] of [
+        [page(404), "answered HTTP 404"],
+        [page(200, `https://www.disneyplus.com/browse/entity-${id}`), "now goes to www.disneyplus.com"],
+        [page(406, "https://www.hulu.com/welcome"), "now goes to https://www.hulu.com/welcome"],
+        [timeout, "aborted due to timeout"],
+      ]) {
+        expect(await opened(response)).toMatchObject({ ok: false, detail: expect.stringContaining(detail) });
+      }
+    });
+
+    it("tries the address twice before failing", async () => {
+      let calls = 0;
+      expect((await opened(() => (calls++ ? page(200)() : timeout()))).ok).toBe(true);
+      expect(calls).toBe(2);
+    });
+  });
+
   it("runs every check and summarizes failures first", async () => {
     const results = await runChecks({}, fakeFetch([]));
     expect(results.map((result) => result.name)).not.toContain("Watchmode rent link");
@@ -281,6 +359,8 @@ describe("api checks", () => {
     expect(weekly.slice(results.length).map((result) => result.name)).toEqual([
       "Watchmode rent link",
       "Movie of the Night departures",
+      "Hulu listed apart from Disney+",
+      "Hulu link",
     ]);
     expect(results.map((result) => result.name)).not.toContain("Movie of the Night departures");
     expect(results.at(-1).name).toBe("Filter metadata refresh");
