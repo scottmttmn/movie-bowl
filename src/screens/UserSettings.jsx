@@ -586,7 +586,7 @@ export default function UserSettings() {
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-2.7A7.5 7.5 0 1 1 20 11.5z" /><path d="M12.5 8v7M9 11.5h7" /></svg>
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold text-slate-100">Connect an assistant</span>
-                <span className="mt-0.5 block text-sm text-slate-400">Add movies and draw from Claude</span>
+                <span className="mt-0.5 block text-sm text-slate-400">Add movies and draw from Claude or Meta Muse</span>
               </span>
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
             </button>
