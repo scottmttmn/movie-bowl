@@ -223,14 +223,47 @@ describe("connector tools", () => {
     });
   });
 
-  it("lists what is still in a bowl and who added it", async () => {
-    state.slips = [
-      { id: "a", bowl_id: HOME.id, title: "Heat", release_date: "1995-12-15", added_by: "robin" },
-      { id: "b", bowl_id: HOME.id, title: "Alien", release_date: "1979-05-25", added_by: "me", is_pinned: true },
-      { id: "c", bowl_id: HOME.id, title: "Jaws", release_date: "1975-06-20", starter_pack: "summer" },
-    ];
-    const result = await call("list_bowl", {}, fakeClient(state));
-    expect(text(result)).toBe("Date Night holds 3:\nHeat (1995), added by Robin\nAlien (1979), added by you\nJaws (1975), added by the starter pack");
-    expect(result.structuredContent.slips[1].favorite).toBe(true);
+  describe("list_bowl", () => {
+    it("names your own slips and the starter pack's, and only counts everyone else's", async () => {
+      state.profiles.push({ user_id: "sam", display_name: "Sam" });
+      state.slips = [
+        { id: "a", bowl_id: HOME.id, tmdb_id: 949, title: "Heat", release_date: "1995-12-15", added_by: "robin", note: "Pacino night", is_pinned: true },
+        { id: "b", bowl_id: HOME.id, title: "Alien", release_date: "1979-05-25", added_by: "me", is_pinned: true },
+        { id: "c", bowl_id: HOME.id, title: "Jaws", release_date: "1975-06-20", starter_pack: "summer" },
+        { id: "d", bowl_id: HOME.id, title: "Grease", release_date: "1978-06-16", added_by: "robin" },
+        { id: "e", bowl_id: HOME.id, title: "Clue", release_date: "1985-12-13", added_by: "sam" },
+        { id: "f", bowl_id: HOME.id, title: "Big", release_date: "1988-06-03", added_by: null, added_by_name: "Aunt Jo" },
+        { id: "g", bowl_id: HOME.id, title: "Tron", release_date: "1982-07-09", added_by: null },
+      ];
+      const result = await call("list_bowl", {}, fakeClient(state));
+      expect(text(result)).toBe("Date Night holds 7.\nAlien (1979), added by you\nJaws (1975), added by the starter pack\n"
+        + "Hidden until drawn: 2 from Robin, 1 from Sam, 1 from Aunt Jo, 1 from someone.");
+      expect(result.structuredContent).toEqual({
+        bowl: "Date Night",
+        total: 7,
+        slips: [
+          { title: "Alien", year: 1979, added_by: "you", favorite: true },
+          { title: "Jaws", year: 1975, added_by: "the starter pack", favorite: false },
+        ],
+        others: [
+          { name: "Robin", slips: 2 }, { name: "Sam", slips: 1 }, { name: "Aunt Jo", slips: 1 }, { name: "someone", slips: 1 },
+        ],
+      });
+      // Nothing anywhere in the answer, not only in the fields checked above.
+      expect(JSON.stringify(result)).not.toMatch(/Heat|Pacino|949|1995|Grease|Clue|Big|Tron/);
+    });
+
+    it("keeps another person's slips in an anything bowl to a count too", async () => {
+      state.slips = [{ id: "a", bowl_id: CHORES.id, tmdb_id: null, title: "Mow the lawn", added_by: "robin", cuisine: "Outside", link: "https://example.com" }];
+      const result = await call("list_bowl", { bowl: "Chores" }, fakeClient(state));
+      expect(text(result)).toBe("Chores holds 1.\nHidden until drawn: 1 from Robin.");
+      expect(JSON.stringify(result)).not.toMatch(/Mow|Outside|example/);
+    });
+
+    it("leaves the others out when every slip is yours, and says when the bowl is empty", async () => {
+      expect(text(await call("list_bowl", {}, fakeClient(state)))).toBe("Date Night is empty.");
+      state.slips = [{ id: "b", bowl_id: HOME.id, title: "Alien", release_date: "1979-05-25", added_by: "me" }];
+      expect(text(await call("list_bowl", {}, fakeClient(state)))).toBe("Date Night holds 1.\nAlien (1979), added by you");
+    });
   });
 });

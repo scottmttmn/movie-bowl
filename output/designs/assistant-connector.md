@@ -2,7 +2,7 @@
 
 Status: **live in production for Claude since December 23, 2026 and for Meta
 Muse since December 31.** It lists
-bowls, searches TMDB, adds to a bowl, reads what is in one and draws from it,
+bowls, searches TMDB, adds to a bowl, reads your own slips in one and draws from it,
 and the draw plays on any screen open on the bowl, the television included.
 
 ## Why a connector, not Android
@@ -58,7 +58,10 @@ Meta's hosts.
 | `search_movies` | TMDB title search with ids and years |
 | `add_to_bowl` | A TMDB movie into a movie bowl, a slip into an anything bowl, or a custom title; the home bowl when none is named |
 | `draw_from_bowl` | A real draw: the bowl's method, the account's saved filters, everyone present |
-| `list_bowl` | What is still in a bowl and who added each |
+| `list_bowl` | The person's own slips still in a bowl and any starter pack titles, with only a count for everyone else |
+
+`list_bowl` says what My Movies shows. What someone else put in is not told
+until it is drawn; their counts are the ones the people sheet already shows.
 
 `add_to_bowl` follows the app's add: a title already in the bowl is reported
 with who added it, a starter-pack copy is claimed, the 500-slip limit holds,

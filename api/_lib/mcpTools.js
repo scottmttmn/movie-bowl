@@ -4,7 +4,7 @@ import warmFilterMetadata from "./warmFilterMetadata.js";
 import { drawFromBowl } from "./mcpDraw.js";
 import { MAX_UNDRAWN_MOVIES_PER_BOWL } from "../../src/utils/appLimits.js";
 import { getMovieNoteValidationError, normalizeMovieNote } from "../../src/utils/movieNote.js";
-import { getMovieAttributionLabel, isStarterPackMovie } from "../../src/utils/drawBuckets.js";
+import { getContributorBucketKey, getMovieAttributionLabel, isStarterPackMovie } from "../../src/utils/drawBuckets.js";
 import { MAX_SLIP_NAME_LENGTH, isSlipKind, normalizeSlipLink, normalizeTag } from "../../src/utils/slips.js";
 
 // The connector's tools. Each one does what the app does for the same ask,
@@ -82,7 +82,8 @@ export const MCP_TOOLS = [
   {
     name: "list_bowl",
     title: "What's in a bowl",
-    description: "List the slips still in a bowl (not yet drawn) and who added each.",
+    description: "List this person's own slips still in a bowl (not yet drawn), plus any starter pack titles, and how many everyone else has in. "
+      + "What other people added stays a surprise until it is drawn, so only their counts are returned.",
     inputSchema: {
       type: "object",
       properties: { bowl: bowlArgument },
@@ -173,6 +174,9 @@ function addedBy(slip, names, userId) {
   return getMovieAttributionLabel({ ...slip, profiles: { display_name: names.get(slip.added_by) || null } }) || "someone";
 }
 
+// My Movies, said aloud: the person's own slips and the starter pack's by
+// name, and everyone else only as the counts the people sheet shows. What
+// someone else put in is not told until it is drawn.
 async function listBowl(args, { client, userId }) {
   const context = await loadContext(client);
   const { bowl, error: bowlError } = resolveBowl(context, args.bowl);
@@ -183,15 +187,34 @@ async function listBowl(args, { client, userId }) {
     profileNames(client, bowl.id),
   ]);
   if (error) throw error;
-  const slips = (data || []).map((slip) => ({
+  const remaining = data || [];
+  if (remaining.length === 0) return answer(`${bowl.name} is empty.`, { bowl: bowl.name, total: 0, slips: [], others: [] });
+
+  const isListed = (slip) => isStarterPackMovie(slip) || Boolean(userId && slip.added_by === userId);
+  const slips = remaining.filter(isListed).map((slip) => ({
     title: slip.title,
     year: yearOf(slip.release_date),
     added_by: addedBy(slip, names, userId),
     favorite: Boolean(slip.is_pinned),
   }));
-  if (slips.length === 0) return answer(`${bowl.name} is empty.`, { bowl: bowl.name, slips });
-  const lines = slips.map((slip) => `${slip.title}${slip.year ? ` (${slip.year})` : ""}, added by ${slip.added_by}`);
-  return answer(`${bowl.name} holds ${slips.length}:\n${lines.join("\n")}`, { bowl: bowl.name, slips });
+  const counts = new Map();
+  for (const slip of remaining) {
+    if (isListed(slip)) continue;
+    const key = getContributorBucketKey(slip);
+    const entry = counts.get(key) || { name: addedBy(slip, names, userId), slips: 0 };
+    entry.slips += 1;
+    counts.set(key, entry);
+  }
+  const others = [...counts.values()];
+
+  const lines = [
+    `${bowl.name} holds ${remaining.length}.`,
+    ...slips.map((slip) => `${slip.title}${slip.year ? ` (${slip.year})` : ""}, added by ${slip.added_by}`),
+    ...(others.length > 0
+      ? [`Hidden until drawn: ${others.map((other) => `${other.slips} from ${other.name}`).join(", ")}.`]
+      : []),
+  ];
+  return answer(lines.join("\n"), { bowl: bowl.name, total: remaining.length, slips, others });
 }
 
 // The filters read each title's rating and services from a daily cache; the
