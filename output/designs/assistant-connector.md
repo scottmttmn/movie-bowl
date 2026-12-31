@@ -1,7 +1,7 @@
 # Assistant connector (Claude first)
 
-Status: **live for Claude in production since December 23, 2026; Meta Muse
-allowed the same day, not yet tried against the real Muse.** It lists
+Status: **live in production for Claude since December 23, 2026 and for Meta
+Muse since December 31.** It lists
 bowls, searches TMDB, adds to a bowl, reads your own slips in one and draws from it,
 and the draw plays on any screen open on the bowl, the television included.
 
@@ -17,11 +17,10 @@ from any phone, and one server serves every such assistant. As of December
   takes a custom connector by URL, signing in with OAuth. This is the first
   one.
 - **Meta Muse** takes custom MCP connectors without review. Meta's help page
-  does not describe an OAuth sign-in for them, but other MCP servers have
-  recorded one: Muse registers itself (dynamic client registration), uses
-  PKCE without a secret, and returns to
-  `https://agent.meta.ai/api/hatch/oauth/callback`. One also lists the same
-  path on `muse.ai`. So it uses this connector unchanged.
+  does not describe an OAuth sign-in for them, but there is one: it asks for
+  a client ID, uses PKCE without a secret, and returns to
+  `https://agent.meta.ai/api/hatch/oauth/callback` (others also report the
+  same path on `muse.ai`). So it uses this connector unchanged.
 - **OpenAI Dots** takes only the apps OpenAI lists. Not reachable yet.
 
 ## How it works
@@ -109,11 +108,19 @@ unheard announcement is logged and the answer is unchanged.
    URL is the Site URL plus that path.
 3. In Claude: Settings > Connectors > Add custom connector, URL
    `https://staging.moviebowl.app/api/mcp`.
-4. In Muse: Settings > Connectors > Add custom connector with the same URL, or
-   ask in chat: "Create a custom connector to the remote MCP server at
-   https://staging.moviebowl.app/api/mcp, streamable HTTP, OAuth sign-in with
-   dynamic client registration." If a pasted link says "Missing required
-   parameters", sign in to muse.ai in that browser first, then open it again.
+4. For Muse, register one public client per project, by `POST` to
+   `/auth/v1/oauth/clients/register` with both callbacks and
+   `token_endpoint_auth_method: "none"`, and add its ID to
+   `src/utils/museConnection.js`. Client IDs are not secrets. Both projects
+   have theirs.
+5. In Muse, send the message the Settings sheet gives. It has to spell out the
+   authorization and token URLs: on December 31, given only the address and
+   client ID, Muse opened `/auth/authorize` instead of
+   `/auth/v1/oauth/authorize` and got "No API key found in request", and
+   repeated it when told the right URL. Deleting that connector and making one
+   under a new name, with every URL in the first message, worked. If its link
+   says "Missing required parameters", sign in to muse.ai in that browser
+   first.
 
 The functions read `SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (or
 `SUPABASE_ANON_KEY`), which every deployment already has.
@@ -124,11 +131,11 @@ Quiet on purpose, since few people use these assistants yet: nothing on the
 bowl page or the About page. Settings > Account has a **Connect an assistant**
 row (`ConnectAssistantSheet`) with a sample exchange, this deploy's address to
 copy, and Claude's steps in Claude's own button names, linking to its
-connectors page. The ? panel's `connect_assistant` topic points at the row.
+connectors page. Choosing Meta Muse there gives one message to send it and the
+client ID its connector page asks for; where the deploy's project has no Muse
+client, only Claude is offered. The ? panel's `connect_assistant` topic points at the row.
 
 ## Not yet
 
-- Meta Muse in that sheet, once it has been tried against production. Its
-  setup asks for a client ID, so it would be one message to copy into Muse.
 - A place in Settings to see and disconnect connected assistants
   (`auth.oauth.listGrants` / `revokeGrant`). Until then, disconnect in Claude.

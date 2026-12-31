@@ -308,8 +308,8 @@ export const HELP_TOPICS = [
   },
   {
     id: "connect_assistant",
-    ask: "Use Movie Bowl from Claude or another AI assistant; connect Claude; have an assistant add a movie or draw for me, by voice or chat.",
-    answer: "Connect Claude, then just ask it to add a movie or draw.",
+    ask: "Use Movie Bowl from Claude, Meta Muse or another AI assistant; connect Claude or Muse; have an assistant add a movie or draw for me, by voice or chat.",
+    answer: "Connect Claude or Meta Muse, then just ask it to add a movie or draw.",
     to: "/settings",
     target: "connect-assistant",
     label: "Connect an assistant",

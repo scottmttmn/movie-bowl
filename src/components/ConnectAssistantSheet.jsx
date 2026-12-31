@@ -1,17 +1,22 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import useModalFocus from "../hooks/useModalFocus";
 import CopyButton from "./CopyButton";
+import { getMuseConnection } from "../utils/museConnection";
 import bowlImage from "../assets/movie-bowl.webp";
 
 const CLAUDE_CONNECTORS_URL = "https://claude.ai/customize/connectors";
+const MUSE_URL = "https://muse.ai";
 
-// How someone points an assistant at Movie Bowl. The steps use Claude's own
-// button names (claude.com/docs/connectors/custom/add-unlisted); the approval
-// itself is AssistantConsentPage. Another assistant joins once it has been
-// tried against production. See output/designs/assistant-connector.md.
+// How someone points an assistant at Movie Bowl. Claude's steps use its own
+// button names (claude.com/docs/connectors/custom/add-unlisted); Muse has no
+// such button for everyone, so its connector is asked for in chat. The
+// approval itself is AssistantConsentPage. Another assistant joins once it has
+// been tried against production. See output/designs/assistant-connector.md.
 export default function ConnectAssistantSheet({ onClose, getInvoker = null }) {
   // Whichever deploy this is: staging's accounts only exist on staging.
   const address = `${window.location.origin}/api/mcp`;
+  const muse = getMuseConnection({ address, supabaseUrl: import.meta.env.VITE_SUPABASE_URL });
+  const [assistant, setAssistant] = useState("claude");
   const dialog = useRef(null);
   useModalFocus(dialog, { getInvoker, onEscape: onClose });
 
@@ -25,22 +30,66 @@ export default function ConnectAssistantSheet({ onClose, getInvoker = null }) {
 
         <ChatPicture />
 
-        <ol className="mt-6 space-y-5">
-          <Step n={1} title="Copy this address">
-            <div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-950/70 py-2 pl-3.5 pr-2 ring-1 ring-inset ring-slate-700/80">
-              <span className="min-w-0 flex-1 break-all font-mono text-sm text-white">{address.replace(/^https?:\/\//, "")}</span>
-              <CopyButton value={address} ariaLabel="Copy address" />
-            </div>
-          </Step>
-          <Step n={2} title="Paste it into Claude">
-            <p className="mt-0.5 text-sm text-slate-400">Add › Add custom connector</p>
-            <a href={CLAUDE_CONNECTORS_URL} target="_blank" rel="noreferrer" className="btn btn-primary mt-2.5 w-full sm:w-auto">
-              Open Claude&apos;s connectors <span aria-hidden="true" className="ml-1.5">↗</span>
-            </a>
-          </Step>
-          <Step n={3} title="Tap Connect" />
-        </ol>
+        {muse && (
+          <div role="radiogroup" aria-label="Assistant" className="mt-5 grid grid-cols-2 gap-2 text-sm">
+            <Choice checked={assistant === "claude"} onSelect={() => setAssistant("claude")} title="Claude" />
+            <Choice checked={assistant === "muse"} onSelect={() => setAssistant("muse")} title="Meta Muse" />
+          </div>
+        )}
+
+        {assistant === "muse" ? (
+          <ol className="mt-6 space-y-5">
+            <Step n={1} title="Send this to Muse">
+              {/* Long, and for Muse to read: its opening lines are enough to know it by. */}
+              <CopyBox value={muse.message} ariaLabel="Copy message">
+                <span className="line-clamp-2 text-sm text-slate-200">{muse.message}</span>
+              </CopyBox>
+              <a href={MUSE_URL} target="_blank" rel="noreferrer" className="btn btn-primary mt-2.5 w-full sm:w-auto">
+                Open Muse <span aria-hidden="true" className="ml-1.5">↗</span>
+              </a>
+            </Step>
+            <Step n={2} title="Open its link and paste this client ID">
+              <CopyBox value={muse.clientId} ariaLabel="Copy client ID">
+                <span className="break-all font-mono text-sm text-white">{muse.clientId}</span>
+              </CopyBox>
+            </Step>
+            <Step n={3} title="Tap Connect" />
+          </ol>
+        ) : (
+          <ol className="mt-6 space-y-5">
+            <Step n={1} title="Copy this address">
+              <CopyBox value={address} ariaLabel="Copy address">
+                <span className="break-all font-mono text-sm text-white">{address.replace(/^https?:\/\//, "")}</span>
+              </CopyBox>
+            </Step>
+            <Step n={2} title="Paste it into Claude">
+              <p className="mt-0.5 text-sm text-slate-400">Add › Add custom connector</p>
+              <a href={CLAUDE_CONNECTORS_URL} target="_blank" rel="noreferrer" className="btn btn-primary mt-2.5 w-full sm:w-auto">
+                Open Claude&apos;s connectors <span aria-hidden="true" className="ml-1.5">↗</span>
+              </a>
+            </Step>
+            <Step n={3} title="Tap Connect" />
+          </ol>
+        )}
       </div>
+    </div>
+  );
+}
+
+function Choice({ checked, onSelect, title }) {
+  return (
+    <button type="button" role="radio" aria-checked={checked} onClick={onSelect}
+      className={`rounded-xl px-3 py-2.5 text-center font-semibold ring-1 ring-inset transition ${checked ? "bg-rose-500/15 text-white ring-rose-400/60" : "bg-slate-800/60 text-slate-300 ring-slate-700/60 hover:bg-slate-800"}`}>
+      {title}
+    </button>
+  );
+}
+
+function CopyBox({ value, ariaLabel, children }) {
+  return (
+    <div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-950/70 py-2 pl-3.5 pr-2 ring-1 ring-inset ring-slate-700/80">
+      <div className="min-w-0 flex-1">{children}</div>
+      <CopyButton value={value} ariaLabel={ariaLabel} />
     </div>
   );
 }
