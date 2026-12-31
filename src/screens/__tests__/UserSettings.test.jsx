@@ -587,4 +587,39 @@ describe("UserSettings", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("gives Muse its whole message and this deploy's client ID", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    vi.stubEnv("VITE_SUPABASE_URL", "https://uubibgnfqjvrjrhgkiuf.supabase.co");
+    try {
+      renderSettings();
+      fireEvent.click(screen.getByRole("button", { name: /connect an assistant/i }));
+      const sheet = screen.getByRole("dialog", { name: "Connect an assistant" });
+      expect(within(sheet).getByRole("radio", { name: "Claude" })).toBeChecked();
+      fireEvent.click(within(sheet).getByRole("radio", { name: "Meta Muse" }));
+
+      expect(within(sheet).queryByRole("button", { name: "Copy address" })).not.toBeInTheDocument();
+      fireEvent.click(within(sheet).getByRole("button", { name: "Copy message" }));
+      expect(writeText.mock.calls[0][0]).toContain(`MCP server: ${window.location.origin}/api/mcp`);
+      fireEvent.click(within(sheet).getByRole("button", { name: "Copy client ID" }));
+      expect(writeText).toHaveBeenLastCalledWith("80178c73-3808-464f-8d9b-bd651f21fdcc");
+      await within(sheet).findAllByText("Copied");
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("offers only Claude where Muse has no client", () => {
+    vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
+    try {
+      renderSettings();
+      fireEvent.click(screen.getByRole("button", { name: /connect an assistant/i }));
+      expect(screen.queryByRole("radio", { name: "Meta Muse" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Copy address" })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
