@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   getDragOffset,
   getGestureAxis,
@@ -33,7 +33,9 @@ export default function useSheetStepper({ onStep, position, disabled = false, pa
   const sheetRef = useRef(null);
   const touch = useRef(null);
   const latest = useRef({ canPrev, canNext, onStep });
-  useEffect(() => {
+  // In layout effects, so a key pressed the moment a movie appears steps from
+  // that movie rather than from the one before it.
+  useLayoutEffect(() => {
     latest.current = { canPrev, canNext, onStep };
   });
 
@@ -44,7 +46,7 @@ export default function useSheetStepper({ onStep, position, disabled = false, pa
     go(dir);
   };
   const stepRef = useRef(step);
-  useEffect(() => {
+  useLayoutEffect(() => {
     stepRef.current = step;
   });
 
