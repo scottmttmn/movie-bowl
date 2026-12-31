@@ -168,8 +168,10 @@ test("a first draw adds a subscription service to the profile and remembers it a
   await page.screenshot({ path: test.info().outputPath("saved-service.png") });
   await page.goto("/settings#streaming-services");
   // Reloading before the settings screen has loaded interrupts its own load
-  // in WebKit.
+  // in WebKit, and so does reloading while the bowl page is still being
+  // fetched ahead behind it: the reload can then wait forever for an answer.
   await expect(page.getByRole("button", { name: "Reorder Max, position 1 of 1", exact: true })).toBeVisible();
+  await page.waitForLoadState("networkidle");
   await page.reload();
   await expect(page.getByRole("button", { name: "Reorder Max, position 1 of 1", exact: true })).toBeVisible();
   // The fake backend's own record, which knows what WebKit reports for the
