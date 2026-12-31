@@ -68,7 +68,11 @@ describe("api/health/usage", () => {
       ["user_watch_events", "id", ["eq", "source_kind", "solo_draw"]],
     ]));
     const solo = admin.calls.find(({ table }) => table === "user_watch_events");
-    expect(solo.filters[1]).toEqual(["gte", "created_at", "2026-12-07T14:00:00.000Z"]);
+    expect(solo.filters.at(-1)).toEqual(["gte", "created_at", "2026-12-07T14:00:00.000Z"]);
+    // A movie marked "I watched it" was not drawn, for the bowl or for you.
+    const draws = admin.calls.find(({ table, head }) => table === "bowl_draw_events" && head);
+    expect(solo.filters).toContainEqual(["eq", "marked_watched", false]);
+    expect(draws.filters).toContainEqual(["eq", "marked_watched", false]);
   });
 
   it("counts distinct bowls past one page of rows", async () => {

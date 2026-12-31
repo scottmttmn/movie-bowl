@@ -48,6 +48,9 @@ count, or to a rotation that gives the next turn to whoever has waited longest.
   share sheet open the add sheet on your home bowl (`/quick-add`).
 - Mark one of your own titles as a favorite: when the draw picks you, that is
   the title that comes up, as long as the filters leave it in the pool.
+- Mark one of your own titles "I watched it" to take it out of the bowl without a
+  draw: into your Watch History, or the bowl's watched list when others in the
+  bowl watched it too.
 - The add dialog keeps a compact count of movies added during the session.
   Open it to add or edit a comment, or remove a movie from its original bowl
   after confirming. Closing ends the list, not the saved additions; pending

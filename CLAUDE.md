@@ -424,6 +424,7 @@ because they are the atomic/permission-checked path:
 `create_bowl_invites`, `revoke_bowl_invite`, `draw_bowl_movie`,
 `draw_bowl_movie_by_rotation`, `get_bowl_rotation_queue`, `return_bowl_draw_to_bowl`,
 `leave_away_members_out_of_draw`,
+`mark_own_bowl_movie_watched`, `undo_own_bowl_movie_watched`,
 `remove_bowl_draw_from_history`,
 `save_bowl_draw_access`, `save_bowl_draw_method`, `create_owned_bowl`,
 `transfer_owned_bowl`, `delete_owned_bowl`, `set_own_bowl_movie_pin`,
@@ -708,6 +709,16 @@ The television asks too: its Draw opens `TvWhosHerePanel` in place of the
 that TV, scoped `tv:<bowl>`, never the phone's room) or on a one-person bowl.
 The TV panel offers the same tiles and "Draw for myself" for the account it is
 signed in as. See `output/designs/whos-here.md`.
+
+**I watched it.** Your own movie's sheet can take it out of the bowl as
+watched, without a draw (`WatchedItSheet`, `mark_own_bowl_movie_watched`). The
+faces decide where it goes: just you, your Watch History only, stored as a
+draw for yourself; anyone else lit, the bowl's watched list and each of their
+histories, as a draw event. Both rows carry `marked_watched`, because nothing
+was drawn: rotation ranks past such an event, so it is nobody's turn, and the
+usage counts leave it out. Anything new that counts draws must do the same.
+`undo_own_bowl_movie_watched` takes it back for two hours, by whoever marked
+it. See `output/designs/mark-watched.md`.
 
 **One-night mix.** Friends who are not in the bowl bring their own movies
 to tonight's draw: "+ Friends" in the who's-here sheet (a face on the TV

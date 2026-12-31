@@ -13,15 +13,15 @@ async function seedBowl(backend) {
 // answer's link on screen and clickable on a phone.
 test("the ? answers a question and lands on the setting it named", async ({ page, backend }) => {
   await seedBowl(backend);
-  backend.state.helpTopics["take a movie out if I watched it alone"] = "solo_draw_removal";
+  backend.state.helpTopics["stop solo draws staying in my bowls"] = "solo_draw_removal";
   await backend.authenticate(page);
   await page.goto(`/bowl/${BOWL.id}`);
 
   await page.getByRole("button", { name: "Help", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Help" });
-  await panel.getByRole("textbox", { name: "Question" }).fill("take a movie out if I watched it alone");
+  await panel.getByRole("textbox", { name: "Question" }).fill("stop solo draws staying in my bowls");
   await panel.getByRole("button", { name: "Ask" }).click();
-  await expect(panel.getByText("Draw it for yourself.", { exact: false })).toBeVisible();
+  await expect(panel.getByText("Turn this on and what you draw", { exact: false })).toBeVisible();
   await panel.getByRole("button", { name: "Draw for myself setting" }).click();
 
   await expect(page).toHaveURL(/\/settings$/);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { readAllRows } from "../lib/readAllRows";
 import { bowlMovieActions } from "../lib/bowlMovieActions";
+import { markMovieWatched, undoMovieWatched } from "../lib/markWatched";
 import { bowlMovieService, addResult, getPositiveTmdbId, isDuplicateMovieError, getDuplicateMovieMessage } from "../lib/addBowlMovie";
 import { subscribeBowlChanges, notifyBowlChange } from "../lib/bowlChanges";
 import { MAX_UNDRAWN_MOVIES_PER_BOWL } from "../utils/appLimits";
@@ -660,6 +661,24 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
     return result.ok;
   }, [bowlId, loadBowlMovies]);
 
+  // Your own movie, watched without a draw. Whatever the answer, the bowl is
+  // read again: a movie that could not be marked has usually left already.
+  const handleMarkWatched = useCallback(async (movieId, choices) => {
+    const result = await markMovieWatched({ movieId, ...choices });
+    if (result.ok) {
+      notifyBowlChange({ type: "movie", action: "remove", userId: loadedUserId.current, bowlId, movieId, movie: { id: movieId } });
+    }
+    await loadBowlMovies();
+    return result;
+  }, [bowlId, loadBowlMovies]);
+
+  const handleUndoWatched = useCallback(async (entryId) => {
+    const result = await undoMovieWatched(entryId);
+    if (result.ok) notifyBowlChange({ type: "context", bowlId });
+    await loadBowlMovies();
+    return result;
+  }, [bowlId, loadBowlMovies]);
+
   const handleReaddMovie = useCallback(
     async (movieId) => {
       if (!bowlId || !movieId) {
@@ -786,6 +805,8 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
     handleUpdateMovieNote,
     handleSetMoviePin,
     handleDeleteMovie,
+    handleMarkWatched,
+    handleUndoWatched,
     handleReaddMovie,
     handleRemoveFromWatched,
     filterMetadataFetchers,

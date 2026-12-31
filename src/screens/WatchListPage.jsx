@@ -102,7 +102,7 @@ export default function WatchListPage() {
         supabase
           .from("user_watch_events")
           .select(
-            "id, source_draw_event_id, source_kind, source_bowl_movie_id, bowl_name, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, personal_note, watched_on, created_at, updated_at"
+            "id, source_draw_event_id, source_kind, source_bowl_movie_id, bowl_name, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, personal_note, watched_on, created_at, updated_at, marked_watched"
           )
           .eq("user_id", user.id)
           .order("watched_on", { ascending: false })

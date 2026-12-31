@@ -1,6 +1,7 @@
 [
-  { "q": "how do I take a movie out of the bowl if I watched it alone", "topic": "solo_draw_removal" },
-  { "q": "I watched one of our bowl movies by myself last night, how do I get rid of it", "topic": "solo_draw_removal" },
+  { "q": "how do I take a movie out of the bowl if I watched it alone", "topic": "mark_watched" },
+  { "q": "I watched one of our bowl movies by myself last night, how do I get rid of it", "topic": "mark_watched" },
+  { "q": "we saw a movie from the bowl without drawing it", "topic": "mark_watched" },
   { "q": "solo draw keeps leaving the movie in my bowls", "topic": "solo_draw_removal" },
   { "q": "my girlfriend is away, can I pick something just for me", "topic": "solo_draw" },
   { "q": "draw only from my own movies", "topic": "solo_draw" },

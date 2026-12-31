@@ -152,6 +152,9 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   menu link and the TV picker's "Draw from my movies" are gone. Known gap: a
   bowl of one never asks, so someone whose bowls all have just them in it has
   no all-bowls draw.
+- I watched it: **built December 31, 2026 on web**
+  (`output/designs/mark-watched.md`). Your own movie leaves the bowl as
+  watched, without a draw. Not on the TV, and not for anything bowls.
 - Skip seen: **built December 29, 2026 on web and TV**
   (`output/designs/skip-seen.md`). While a friend is visiting, the draw leaves
   out what someone here watched in the past year.

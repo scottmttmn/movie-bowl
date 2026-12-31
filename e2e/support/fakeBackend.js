@@ -1195,6 +1195,78 @@ export class FakeBackend {
       return;
     }
 
+    if (rpcName === "mark_own_bowl_movie_watched") {
+      const me = this.state.currentUser.id;
+      const movie = this.state.bowl_movies.find(
+        (row) => row.id === args.p_bowl_movie_id && row.added_by === me && !row.drawn_at
+      );
+      if (!movie) {
+        await fulfillJson(route, { message: "This movie is no longer available to mark as watched.", code: "P0001" }, 400);
+        return;
+      }
+      const now = new Date().toISOString();
+      const isToday = args.p_watched_on === formatCalendarDateAtTimeZone(now, args.p_watched_timezone || "UTC");
+      const bowlName = this.state.bowls.find((row) => row.id === movie.bowl_id)?.name || "Movie Bowl";
+      const watched = {
+        bowl_name: bowlName, tmdb_id: movie.tmdb_id, title: movie.title,
+        poster_path: movie.poster_path || null, release_date: movie.release_date || null,
+        runtime: movie.runtime || null, genres: movie.genres || [], overview: movie.overview || null,
+        note: movie.note || null, personal_note: null, watched_on: args.p_watched_on,
+        marked_watched: true, created_at: now, updated_at: now,
+      };
+      let entry;
+      if (args.p_with_user_ids.length === 0) {
+        entry = {
+          ...watched, id: nextId(this.state, "watch", "user_watch_events"), user_id: me,
+          source_draw_event_id: null, source_kind: "solo_draw", source_bowl_movie_id: null,
+          source_bowl_id: movie.bowl_id, request_id: args.p_request_id,
+        };
+        this.state.user_watch_events.push(entry);
+        this.state.solo_draw_removed_copies.push({
+          ...movie, watch_event_id: entry.id, bowl_movie_id: movie.id, user_id: me, bowl_name: bowlName, removed_at: now,
+        });
+        this.state.bowl_movies = this.state.bowl_movies.filter((row) => row !== movie);
+      } else {
+        movie.drawn_at = isToday ? now : `${args.p_watched_on}T12:00:00.000Z`;
+        movie.drawn_by = me;
+        const drawEvent = {
+          ...movie, id: nextId(this.state, "draw", "bowl_draw_events"), source_bowl_movie_id: movie.id,
+          returned_at: null, marked_watched: true,
+        };
+        this.state.bowl_draw_events.push(drawEvent);
+        for (const userId of [me, ...args.p_with_user_ids]) {
+          const row = {
+            ...watched, id: nextId(this.state, "watch", "user_watch_events"), user_id: userId,
+            source_draw_event_id: drawEvent.id, source_kind: "bowl_draw",
+          };
+          this.state.user_watch_events.push(row);
+          if (userId === me) entry = row;
+        }
+      }
+      if (args.p_rating != null) {
+        this.state.user_movie_ratings.push({ user_id: me, tmdb_id: movie.tmdb_id, watch_event_id: null, rating: args.p_rating });
+      }
+      await fulfillJson(route, entry);
+      return;
+    }
+
+    if (rpcName === "undo_own_bowl_movie_watched") {
+      const entry = this.state.user_watch_events.find((row) => row.id === args.p_watch_event_id && row.marked_watched);
+      const drawEvent = this.state.bowl_draw_events.find((row) => row.id === entry?.source_draw_event_id);
+      if (!drawEvent) {
+        await this.handleRpc(route, "undo_solo_draw", { p_event_id: args.p_watch_event_id });
+        return;
+      }
+      const movie = this.state.bowl_movies.find((row) => row.id === drawEvent.source_bowl_movie_id);
+      movie.drawn_at = null;
+      movie.drawn_by = null;
+      this.state.bowl_draw_events = this.state.bowl_draw_events.filter((row) => row !== drawEvent);
+      this.state.user_watch_events = this.state.user_watch_events.filter((row) => row.source_draw_event_id !== drawEvent.id);
+      this.state.user_movie_ratings = this.state.user_movie_ratings.filter((row) => row.tmdb_id !== drawEvent.tmdb_id);
+      await fulfillJson(route, { restored: 1, skipped: [] });
+      return;
+    }
+
     if (rpcName === "undo_solo_draw") {
       const event = this.state.user_watch_events.find(
         (row) =>

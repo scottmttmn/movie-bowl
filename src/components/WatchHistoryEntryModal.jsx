@@ -52,6 +52,8 @@ export default function WatchHistoryEntryModal({
       })
     : "";
   const canUndoSolo = isWithinSoloUndoWindow(entry);
+  // Marked "I watched it" from a bowl: the same undo, but nothing was drawn.
+  const undoLabel = entry?.marked_watched ? "Undo" : "Undo draw";
   // Only the entries whose draw actually took copies away have something to put
   // back, so the confirmation promises a restore only when one is coming.
   const restoreCount = canUndoSolo ? (restorableCopies || []).length : 0;
@@ -238,7 +240,7 @@ export default function WatchHistoryEntryModal({
               <div className="rounded-xl border border-rose-900/60 bg-rose-950/40 p-3">
                 <p className="text-sm text-rose-100">
                   {restoreCount > 0
-                    ? `Undo this draw? ${
+                    ? `${entry?.marked_watched ? "Undo this?" : "Undo this draw?"} ${
                         restoreCount === 1
                           ? "The copy it removed goes back to your bowl."
                           : `The ${restoreCount} copies it removed go back to your bowls.`
@@ -260,7 +262,7 @@ export default function WatchHistoryEntryModal({
                     onClick={() => onDelete?.(entry)}
                     disabled={isSaving}
                   >
-                    {canUndoSolo ? "Undo draw" : "Remove entry"}
+                    {canUndoSolo ? undoLabel : "Remove entry"}
                   </button>
                 </div>
               </div>
@@ -274,7 +276,7 @@ export default function WatchHistoryEntryModal({
                       onClick={() => setConfirmingDelete(true)}
                       disabled={isSaving}
                     >
-                      {canUndoSolo ? "Undo draw" : "Remove from history"}
+                      {canUndoSolo ? undoLabel : "Remove from history"}
                     </button>
                     {onRemoveFromBowls && (
                       <button
