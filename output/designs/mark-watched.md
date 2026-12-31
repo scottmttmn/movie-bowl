@@ -33,7 +33,8 @@ your copy out of your bowls.
   it reveals nothing hidden and spends nothing.
 - **Only this bowl.** A copy of the same movie in another bowl stays there.
 - A pack title you claimed leaves the bowl like any other of yours, rather than
-  going back to the pack.
+  going back to the pack. Undo brings the claim back too, here and after
+  drawing for yourself, so deleting it later still returns it to the pack.
 
 ## Left out
 
