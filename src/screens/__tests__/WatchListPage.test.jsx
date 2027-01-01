@@ -106,7 +106,7 @@ vi.mock("../../components/AddMovieModal", () => ({
     onClose,
   }) => (
     <div data-testid="movie-detail-modal">
-      {onStep && <div>{`${position.index + 1} of ${position.count}`}</div>}
+      {onStep && <div>{`${position.day.label}, ${position.day.index + 1} of ${position.day.count}`}</div>}
       {onStep && <button type="button" onClick={() => onStep(-1)}>Previous movie</button>}
       {onStep && <button type="button" onClick={() => onStep(1)}>Next movie</button>}
       <button type="button" onClick={onClose}>Close movie</button>
@@ -497,7 +497,7 @@ describe("WatchListPage", () => {
 
     await screen.findByRole("grid", { name: "March 2026" });
 
-    expect(screen.getByRole("button", { name: "Thursday, March 12: March Second, March First" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thursday, March 12: March First, March Second" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /January Pick/ })).not.toBeInTheDocument();
 
     // In the list the day leads only the first movie watched on it.
@@ -510,60 +510,74 @@ describe("WatchListPage", () => {
     expect(within(diary()).getAllByText("12")).toHaveLength(1);
   });
 
-  describe("a day with more than one movie", () => {
-    const openDoubleFeature = async () => {
+  describe("stepping from a movie's sheet", () => {
+    const openCalendarDay = async () => {
       vi.setSystemTime(new Date(2026, 2, 20, 12));
       openOnCalendar();
-      mocks.state.watchedRows = ["First", "Second"].map((name, index) => ({
+      mocks.state.watchedRows = [
+        ["Second", "2026-03-12", 11],
+        ["First", "2026-03-12", 10],
+        ["Before", "2026-01-04", 10],
+      ].map(([name, day, hour], index) => ({
         ...mocks.state.watchedRows[0],
-        id: `march-${index}`,
+        id: `event-${index}`,
         tmdb_id: 501 + index,
         title: `March ${name}`,
-        watched_on: "2026-03-12",
-        created_at: `2026-03-12T1${index}:00:00.000Z`,
+        watched_on: day,
+        created_at: `${day}T${hour}:00:00.000Z`,
       }));
       render(
         <MemoryRouter>
           <WatchListPage />
         </MemoryRouter>
       );
-      fireEvent.click(await screen.findByRole("button", { name: "Thursday, March 12: March Second, March First" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Thursday, March 12: March First, March Second" }));
       return screen.findByTestId("movie-detail-modal");
     };
+    const step = (name) => fireEvent.click(screen.getByRole("button", { name }));
 
-    it("steps through the day's movies in the order of their posters, and no further", async () => {
-      const sheet = await openDoubleFeature();
-      expect(sheet).toHaveTextContent("March Second");
-      expect(sheet).toHaveTextContent("1 of 2");
-
-      fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
-      await waitFor(() => expect(sheet).toHaveTextContent("March First"));
-      expect(sheet).toHaveTextContent("2 of 2");
-
-      fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
+    it("goes later through the day, and earlier past it into another month", async () => {
+      const sheet = await openCalendarDay();
       expect(sheet).toHaveTextContent("March First");
-      fireEvent.click(screen.getByRole("button", { name: "Previous movie" }));
+      expect(sheet).toHaveTextContent("Thu, Mar 12, 1 of 2");
+
+      step("Next movie");
       await waitFor(() => expect(sheet).toHaveTextContent("March Second"));
+      expect(sheet).toHaveTextContent("Thu, Mar 12, 2 of 2");
+      // The newest movie is the end.
+      step("Next movie");
+      expect(sheet).toHaveTextContent("March Second");
+
+      step("Previous movie");
+      await waitFor(() => expect(sheet).toHaveTextContent("March First"));
+      step("Previous movie");
+      await waitFor(() => expect(sheet).toHaveTextContent("March Before"));
+      expect(sheet).toHaveTextContent("Sun, Jan 4, 1 of 1");
+
+      // The calendar turned with it.
+      step("Close movie");
+      expect(screen.getByRole("grid", { name: "January 2026" })).toBeInTheDocument();
     });
 
-    it("stays closed when a movie stepped to answers late", async () => {
-      await openDoubleFeature();
+    it("stays closed, and on its month, when a movie stepped to answers late", async () => {
+      await openCalendarDay();
       let answer;
       mocks.getTmdbMovieDetails.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
-      fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
-      fireEvent.click(screen.getByRole("button", { name: "Close movie" }));
+      step("Previous movie");
+      step("Close movie");
       await act(async () => answer({ runtime: 90 }));
       expect(screen.queryByTestId("movie-detail-modal")).not.toBeInTheDocument();
+      expect(screen.getByRole("grid", { name: "March 2026" })).toBeInTheDocument();
     });
 
-    it("has nothing to step through from the list", async () => {
-      await openDoubleFeature();
-      fireEvent.click(screen.getByRole("button", { name: "Close movie" }));
+    it("steps the same way from the list", async () => {
+      await openCalendarDay();
+      step("Close movie");
       fireEvent.click(screen.getByRole("radio", { name: "List" }));
       fireEvent.click(within(diary()).getByText("March First"));
       const sheet = await screen.findByTestId("movie-detail-modal");
-      expect(sheet).toHaveTextContent("March First");
-      expect(within(sheet).queryByRole("button", { name: "Next movie" })).not.toBeInTheDocument();
+      step("Next movie");
+      await waitFor(() => expect(sheet).toHaveTextContent("March Second"));
     });
   });
 

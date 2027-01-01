@@ -29,7 +29,13 @@ import { getMovieNoteValidationError, normalizeMovieNote } from "../utils/movieN
 import { updateOwnWatchComment } from "../lib/watchComments";
 import { fetchMyMovieRatings, saveMyMovieRating } from "../lib/thumbRatings";
 import { getEntryRating, indexRatings, ratingKeyFor, withEntryRating } from "../utils/thumbRatings";
-import { getWatchedDate, getWatchedYears, groupWatchHistoryByMonth } from "../utils/watchHistoryTimeline";
+import {
+  getTimelinePosition,
+  getWatchedDate,
+  getWatchedTimeline,
+  getWatchedYears,
+  groupWatchHistoryByMonth,
+} from "../utils/watchHistoryTimeline";
 import { getLatestWatchedMonth, getMonthBounds, monthOf, resolveMonth } from "../utils/watchHistoryCalendar";
 import { readWatchHistoryView, saveWatchHistoryView } from "../utils/watchHistoryView";
 import { fetchMyWatchHistoryShareLink } from "../lib/watchHistoryShare";
@@ -246,47 +252,32 @@ export default function WatchListPage() {
   const canExportLetterboxd =
     !isLoading && !errorMessage && letterboxdExport.exportedCount > 0;
 
-  // Everything dated, oldest first: a step to the right is a step later, the
-  // way the calendar itself turns.
-  const timeline = useMemo(() => rows.filter((row) => row.watchedDate).reverse(), [rows]);
-  const openMovie = async (movie) => {
+  // What a movie's sheet steps through: the whole history, or a search's
+  // results while there is one.
+  const timeline = useMemo(() => getWatchedTimeline(hasQuery ? searchRows : rows), [hasQuery, searchRows, rows]);
+  const openMovie = async (movie, { stepping = false } = {}) => {
     const request = detailRequest.current + 1;
     detailRequest.current = request;
     const detail = await buildDetailMovie(movie);
     if (detailRequest.current !== request) return;
     setSelectedDetailMovie(detail);
+    // The page behind turns too, so closing lands beside the movie last seen.
+    if (stepping) showMonth(monthOf(movie.watchedDate));
     // Read ahead into the details cache, so a swipe lands at once.
     const index = timeline.findIndex((row) => row.id === movie.id);
+    if (index < 0) return;
     [timeline[index + 1], timeline[index - 1]].forEach((row) => row && buildDetailMovie(row));
   };
   const closeMovie = () => {
     detailRequest.current += 1;
     setSelectedDetailMovie(null);
   };
-  const detailIndex = selectedDetailMovie ? timeline.findIndex((row) => row.id === selectedDetailMovie.id) : -1;
-  const detailPosition = (() => {
-    if (detailIndex < 0) return null;
-    const date = timeline[detailIndex].watchedDate;
-    const sameDay = timeline.filter((row) => row.watchedDate.getTime() === date.getTime());
-    return {
-      index: detailIndex,
-      count: timeline.length,
-      day: {
-        label: date.toLocaleDateString(undefined, {
-          weekday: "short", month: "short", day: "numeric",
-          ...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
-        }),
-        index: sameDay.indexOf(timeline[detailIndex]),
-        count: sameDay.length,
-      },
-    };
-  })();
+  const detailPosition = selectedDetailMovie ? getTimelinePosition(timeline, selectedDetailMovie.id, today) : null;
+  const previousMovie = detailPosition ? timeline[detailPosition.index - 1] : null;
+  const nextMovie = detailPosition ? timeline[detailPosition.index + 1] : null;
   const stepMovie = (direction) => {
-    const next = timeline[detailIndex + direction];
-    if (!next) return;
-    // The page behind turns too, so closing lands beside the movie last seen.
-    showMonth(monthOf(next.watchedDate));
-    openMovie(next);
+    const movie = direction < 0 ? previousMovie : nextMovie;
+    if (movie) openMovie(movie, { stepping: true });
   };
 
   const handleExportLetterboxd = () => {
@@ -762,7 +753,7 @@ export default function WatchListPage() {
             today={today}
             onMonthChange={showMonth}
             ratingFor={ratings ? (movie) => getEntryRating(ratings, movie) : null}
-            onOpenMovie={openMovie}
+            onOpenMovie={(movie) => openMovie(movie)}
             onLogDay={(dateKey) => {
               setEntryEditorError("");
               setEditingEntry(null);
@@ -785,7 +776,7 @@ export default function WatchListPage() {
           movie={selectedDetailMovie}
           onStep={detailPosition ? stepMovie : null}
           position={detailPosition}
-          neighbors={detailPosition ? { prev: timeline[detailIndex - 1], next: timeline[detailIndex + 1] } : null}
+          neighbors={detailPosition ? { prev: previousMovie, next: nextMovie } : null}
           showWhereToWatch={false}
           showWikipediaLink
           noteHeading="Why it was in the bowl"

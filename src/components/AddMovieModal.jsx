@@ -184,8 +184,9 @@ export default function AddMovieModal({
   // A watched movie's sheet: what you watched, so where to read about it.
   showWikipediaLink = false,
   // Opened from a strip: onStep(-1 | 1) opens the card beside this one,
-  // position ({ index, count }) places it in that strip, and neighbors
-  // ({ prev, next }) are the cards a swipe slides in.
+  // position ({ index, count }) places it in that strip, with a `day` when the
+  // strip is a history and the date says where you are better than dots, and
+  // neighbors ({ prev, next }) are the cards a swipe slides in.
   onStep = null,
   position = null,
   neighbors = null,

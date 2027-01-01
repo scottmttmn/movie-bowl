@@ -157,6 +157,7 @@ export default function WatchHistoryCalendar({
     monthRows.forEach((movie) => {
       const date = movie.watchedDate;
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      // Rows come newest first; a day reads left to right, first watched first.
       map.set(key, [movie, ...(map.get(key) || [])]);
     });
     return map;

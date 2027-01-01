@@ -28,6 +28,36 @@ export function getWatchedYears(rows) {
   );
 }
 
+// The order a movie's sheet steps in: oldest first, so a step to the right is
+// a step later, the way the calendar's own months turn. Takes the page's rows,
+// which are newest first, and leaves out any without a date.
+export function getWatchedTimeline(rows) {
+  return (rows || []).filter((movie) => movie.watchedDate).reverse();
+}
+
+// Where a movie sits in that order, and in its own day.
+export function getTimelinePosition(timeline, id, today = new Date()) {
+  const index = timeline.findIndex((movie) => movie.id === id);
+  if (index < 0) return null;
+  const date = timeline[index].watchedDate;
+  const dayKey = getLocalDateKey(date);
+  const sameDay = timeline.filter((movie) => getLocalDateKey(movie.watchedDate) === dayKey);
+  return {
+    index,
+    count: timeline.length,
+    day: {
+      label: date.toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        ...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
+      }),
+      index: sameDay.indexOf(timeline[index]),
+      count: sameDay.length,
+    },
+  };
+}
+
 /**
  * Groups rows that carry a `watchedDate` into months, then days, keeping the
  * order the rows arrive in. Rows without a date are left out.
