@@ -67,8 +67,8 @@ export const HELP_TOPICS = [
   },
   {
     id: "browse_movies",
-    ask: "Go to the next or previous movie without closing it; flip, swipe or page through my movies or the watched movies one by one; see the other movie I watched the same day; use the arrow keys.",
-    answer: "Open a movie in My Movies, Watched or a calendar day with several, then swipe sideways or press ← →.",
+    ask: "Go to the next or previous movie without closing it; flip, swipe or page through my movies or the watched movies one by one; see the other movie I watched the same day, or the one before or after it; use the arrow keys.",
+    answer: "Open a movie in My Movies, Watched or Watch History, then swipe sideways or press ← →.",
     to: "/bowl/:bowlId",
     target: "my-movies",
     label: "My Movies",

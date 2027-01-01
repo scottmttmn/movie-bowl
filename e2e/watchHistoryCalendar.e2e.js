@@ -29,7 +29,7 @@ test("pages Watch History by month and logs a movie on the day tapped", async ({
   await showWatchedMonth(page, "2026-11-14");
 
   const grid = page.getByRole("grid", { name: "November 2026" });
-  const doubleFeature = grid.getByRole("button", { name: "Saturday, November 14: Klaus, Die Hard" });
+  const doubleFeature = grid.getByRole("button", { name: "Saturday, November 14: Die Hard, Klaus" });
   await expect(doubleFeature).toBeInViewport();
   // The whole week fits across the screen, phone included.
   const box = await grid.boundingBox();
@@ -37,15 +37,23 @@ test("pages Watch History by month and logs a movie on the day tapped", async ({
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
   await expect(page.getByTestId("watch-diary")).toHaveCount(0);
 
-  // A day with two movies opens on its first poster and steps to the other.
+  // A day opens on its left poster, steps through the day, and carries on past
+  // it: three steps back from the 14th is last June.
   await doubleFeature.click();
-  await expect(page.getByRole("dialog", { name: "Klaus" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "1 of 2" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Die Hard" })).toBeVisible();
+  await expect(page.getByText(/^Sat, Nov 14/)).toBeInViewport();
+  await expect(page.getByRole("img", { name: "1 of 2 that day" })).toBeVisible();
   await page.keyboard.press("ArrowRight");
-  const secondMovie = page.getByRole("dialog", { name: "Die Hard" });
-  await expect(secondMovie).toBeVisible();
-  await expect(page.getByRole("img", { name: "2 of 2" })).toBeVisible();
-  await secondMovie.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog", { name: "Klaus" })).toBeVisible();
+  for (const title of ["Die Hard", "Arrival", "Heat"]) {
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+  }
+  const oldest = page.getByRole("dialog", { name: "Heat" });
+  await expect(oldest.getByText("Sat, Jun 21, 2025")).toBeInViewport();
+  await oldest.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("grid", { name: "June 2025" })).toBeVisible();
+  await showWatchedMonth(page, "2026-11-14");
 
   await page.getByRole("button", { name: "November 2026, pick a month" }).click();
   const picker = page.getByRole("dialog", { name: "Pick a month" });

@@ -2455,6 +2455,13 @@
   .sheet-step-dots {
     @apply pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5;
   }
+  .sheet-step-day {
+    @apply pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 whitespace-nowrap;
+  }
+  .sheet-step-day-label {
+    @apply text-base font-semibold leading-5 text-slate-100;
+    animation: sheet-step-day-in 220ms ease-out;
+  }
   .sheet-step-dot {
     @apply h-1.5 w-1.5 rounded-full bg-slate-500/70;
     transition: width 160ms ease, background-color 160ms ease, transform 160ms ease;
@@ -2511,6 +2518,7 @@
     animation: sheet-step-enter-prev 180ms ease-out;
   }
 }
+@keyframes sheet-step-day-in { from { opacity: 0; } }
 @keyframes sheet-step-enter-next { from { transform: translateX(40px); opacity: 0; } }
 @keyframes sheet-step-enter-prev { from { transform: translateX(-40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {

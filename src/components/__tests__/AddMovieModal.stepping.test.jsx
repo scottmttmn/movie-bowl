@@ -143,4 +143,17 @@ describe("AddMovieModal stepping", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(onStepSpy).not.toHaveBeenCalled();
   });
+
+  it("heads a history's sheet with the day, and dots only a day with several", () => {
+    const day = { label: "Sat, Dec 12", index: 1, count: 2 };
+    const movie = { ...strip[1], watched_on: "2026-12-12" };
+    const { rerender } = render(<Harness movie={movie} position={{ index: 1, count: 3, day }} />);
+    expect(screen.getByText("Sat, Dec 12")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "2 of 2 that day" })).toBeInTheDocument();
+    // The heading has the date, so the line under the title does not repeat it.
+    expect(screen.queryByText(/^Watched /)).not.toBeInTheDocument();
+
+    rerender(<Harness movie={movie} position={{ index: 1, count: 3, day: { ...day, index: 0, count: 1 } }} />);
+    expect(screen.queryByRole("img", { name: /that day/ })).not.toBeInTheDocument();
+  });
 });
