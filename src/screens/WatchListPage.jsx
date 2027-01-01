@@ -48,6 +48,9 @@ export default function WatchListPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState(null);
   const [selectedDetailMovie, setSelectedDetailMovie] = useState(null);
+  // The ids on the calendar day a movie was opened from, in the order its
+  // posters show, so the sheet can step through a day with more than one.
+  const [detailDayIds, setDetailDayIds] = useState([]);
   // Null follows this month. Read once: a page left open past midnight keeps
   // the day it opened on rather than moving under someone's finger.
   const [selectedMonth, setSelectedMonth] = useState(null);
@@ -243,8 +246,16 @@ export default function WatchListPage() {
   const canExportLetterboxd =
     !isLoading && !errorMessage && letterboxdExport.exportedCount > 0;
 
-  const openMovie = async (movie) => {
+  const openMovie = async (movie, dayMovies = []) => {
+    setDetailDayIds(dayMovies.map((row) => row.id));
     setSelectedDetailMovie(await buildDetailMovie(movie));
+  };
+  const dayMovies = detailDayIds.map((id) => rows.find((row) => row.id === id)).filter(Boolean);
+  const dayIndex = selectedDetailMovie ? dayMovies.findIndex((row) => row.id === selectedDetailMovie.id) : -1;
+  const dayPosition = dayIndex >= 0 ? { index: dayIndex, count: dayMovies.length } : null;
+  const stepDay = (direction) => {
+    const next = dayMovies[dayIndex + direction];
+    if (next) openMovie(next, dayMovies);
   };
 
   const handleExportLetterboxd = () => {
@@ -731,7 +742,7 @@ export default function WatchListPage() {
         ) : (
           <WatchHistoryDiary
             groups={hasQuery ? searchGroups : yearGroups}
-            onOpen={openMovie}
+            onOpen={(movie) => openMovie(movie)}
             ratingFor={ratings ? (movie) => getEntryRating(ratings, movie) : null}
             showSource
           />
@@ -741,6 +752,9 @@ export default function WatchListPage() {
       {selectedDetailMovie && (
         <AddMovieModal
           movie={selectedDetailMovie}
+          onStep={dayPosition ? stepDay : null}
+          position={dayPosition}
+          neighbors={dayPosition ? { prev: dayMovies[dayIndex - 1], next: dayMovies[dayIndex + 1] } : null}
           showWhereToWatch={false}
           showWikipediaLink
           noteHeading="Why it was in the bowl"
