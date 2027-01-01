@@ -23,7 +23,7 @@ describe("seasonal bowl recap", () => {
   it("uses local dates and counts rewatches, distinct genres per draw and named contributors", () => {
     const rows = [
       { ...first, drawn_at: "2026-12-31", added_by_name: "amy", runtime: 92, genres: ["Drama", "Drama"] },
-      { ...first, drawn_at: "2026-12-02", starter_pack: "pack", genres: [{ name: "Comedy" }, { name: "Drama" }] },
+      { ...first, drawn_at: "2026-12-02", genres: [{ name: "Comedy" }, { name: "Drama" }] },
       first,
       { drawn_at: new Date(2027, 0, 1).toISOString() },
       { drawn_at: new Date(2025, 11, 31, 23, 59).toISOString() },
@@ -33,7 +33,7 @@ describe("seasonal bowl recap", () => {
     expect(summary.movies).toEqual([first, rows[1], rows[0]]);
     expect(summary).toMatchObject({
       month: "December", duration: "1h 32m", timed: 1, genre: "Drama", through: "Dec 31",
-      contributors: [{ label: "Amy", count: 2 }],
+      contributors: [{ label: "Amy", count: 3 }],
     });
     expect(summary.favorites).toHaveLength(2);
     expect(buildYearRecap(rows, december).movies).toHaveLength(2);

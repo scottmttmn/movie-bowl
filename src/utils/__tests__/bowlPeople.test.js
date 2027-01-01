@@ -6,7 +6,6 @@ const MOVIES = [
   { id: "m2", added_by: "u1" },
   { id: "m3", added_by: "u2" },
   { id: "m4", added_by_name: "Robin" },
-  { id: "m5", starter_pack: "classics" },
   { id: "m6", added_by: "u2", local_status: "syncing" },
 ];
 const MEMBERS = [

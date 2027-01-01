@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
@@ -155,11 +155,6 @@ vi.mock("../../lib/streamingProviders", () => ({
   fetchStreamingProviders: vi.fn(async () => ({ providers: [], region: "US", fetchedAt: null })),
 }));
 
-vi.mock("../../lib/starterPacks", async () => {
-  const actual = await vi.importActual("../../lib/starterPacks");
-  return { ...actual, fetchStarterPackPeople: vi.fn(async () => ({ "Christopher Nolan": "/nolan.jpg" })) };
-});
-
 vi.mock("../../lib/tmdbApi", () => ({
   getTmdbMovieDetails: mocks.getTmdbMovieDetails,
 }));
@@ -172,16 +167,6 @@ vi.mock("react-router-dom", async () => {
     useParams: () => ({ bowlId: mocks.state.bowlId }),
   };
 });
-
-// The offer has its own tests; here it only has to appear, or not.
-vi.mock("../../components/StarterPackOffer", () => ({
-  default: ({ onSeeAll, onInstalled }) => (
-    <>
-      <button type="button" onClick={onSeeAll}>Start with a starter pack</button>
-      <button type="button" onClick={() => onInstalled("nolan-2000s")}>Pour the Nolan pack</button>
-    </>
-  ),
-}));
 
 import BowlDashboard from "../BowlDashboard";
 import { writeSkipAsk } from "../../utils/whoIsHere";
@@ -747,30 +732,6 @@ describe("BowlDashboard guards", () => {
     );
   });
 
-  it("asks to put a claimed pack title back in the pack while that pack is installed", async () => {
-    mocks.state.bowlRow = { ...mocks.state.bowlRow, starter_pack: "nolan-2000s" };
-    mocks.state.bowlData = {
-      remaining: [
-        { id: "claimed", title: "Memento", added_by: "u1", claimed_from_starter_pack: "nolan-2000s", claimed_from_starter_pack_name: "Nolan: The '00s" },
-        { id: "claimed-elsewhere", title: "Heat", added_by: "u1", claimed_from_starter_pack: "mann-1990s", claimed_from_starter_pack_name: "Mann: The '90s" },
-      ],
-      watched: [],
-    };
-    renderDashboard();
-
-    fireEvent.click(await screen.findByRole("button", { name: "Details for Memento" }));
-    fireEvent.click(await screen.findByRole("button", { name: 'Delete "Memento" from this bowl' }));
-    const packDialog = await screen.findByRole("dialog", { name: "Back to the Nolan: The '00s pack?" });
-    expect(packDialog).toHaveTextContent("Anyone can claim it again.");
-    fireEvent.click(within(packDialog).getByRole("button", { name: "Put back" }));
-    await waitFor(() => expect(mocks.state.handleDeleteMovie).toHaveBeenCalledWith("claimed"));
-
-    // Claimed from a pack the bowl no longer has: deleting really deletes.
-    fireEvent.click(await screen.findByRole("button", { name: "Details for Heat" }));
-    fireEvent.click(await screen.findByRole("button", { name: 'Delete "Heat" from this bowl' }));
-    await answerConfirm("Remove Heat?", "Keep");
-  });
-
   it("leaves the details open and says so when the delete does not land", async () => {
     mocks.state.handleDeleteMovie.mockResolvedValueOnce(false);
     mocks.state.bowlData = {
@@ -848,247 +809,12 @@ describe("BowlDashboard guards", () => {
     expect(screen.getByRole("button", { name: "Add a movie to this bowl" })).toBeEnabled();
   });
 
-  it("keeps Add Movie open at the limit while a starter pack title can still be claimed", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    mocks.state.bowlData = {
-      remaining: [
-        ...Array.from({ length: MAX_UNDRAWN_MOVIES_PER_BOWL - 1 }, (_, index) => ({ id: `m-${index + 1}`, added_by: "u2" })),
-        { id: "slip", added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s" },
-      ],
-      watched: [],
-    };
-    renderDashboard();
-    await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Add a movie to this bowl" })).toBeEnabled();
-  });
-
-  // The pack's titles are in every person's pile, so My Movies lists them for
-  // owner and member alike: after the person's own, marked by the pack, with
-  // no favorite ribbon (output/designs/starter-packs.md).
-  it.each([
-    ["the owner", "u1"],
-    ["a member", "u2"],
-  ])("lists the pack's titles after %s's own, marked by the pack", async (_who, currentUserId) => {
-    mocks.state.authUserId = currentUserId;
-    mocks.state.memberRows = [{ user_id: "u1" }, { user_id: "u2" }];
-    mocks.state.bowlData = {
-      remaining: [
-        { id: "slip", title: "Memento", tmdb_id: 77, added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s", added_at: "2026-03-06T11:00:00.000Z" },
-        { id: "own", title: "Own Movie", tmdb_id: 12, added_by: currentUserId, added_at: "2026-03-06T12:00:00.000Z" },
-        { id: "drawn-slip", title: "Insomnia", tmdb_id: 320, added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s", drawn_at: "2026-03-07T12:00:00.000Z" },
-      ],
-      watched: [],
-    };
-
-    renderDashboard();
-    await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
-
-    const myMoviesSection = screen.getByRole("heading", { name: /my movies/i }).closest("section");
-    const cards = within(myMoviesSection).getAllByRole("article");
-    expect(cards.map((card) => card.textContent)).toEqual([
-      expect.stringContaining("Own Movie"),
-      expect.stringContaining("Memento"),
-    ]);
-    expect(within(myMoviesSection).getByText("2 movies")).toBeInTheDocument();
-    expect(within(cards[1]).getByRole("img", { name: "From the Nolan: The '00s pack" })).toBeInTheDocument();
-    expect(within(cards[1]).queryByRole("button", { name: /favorite/i })).not.toBeInTheDocument();
-    expect(within(cards[0]).getByRole("button", { name: /favorite/i })).toBeInTheDocument();
-    expect(screen.queryByText("Your undrawn picks in this bowl.")).not.toBeInTheDocument();
-  });
-
-  it("shows pack titles instead of the empty line to someone with none of their own", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    mocks.state.bowlData = {
-      remaining: [
-        { id: "slip", title: "Memento", tmdb_id: 77, added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s" },
-      ],
-      watched: [],
-    };
-
-    renderDashboard();
-    await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
-
-    expect(await screen.findByRole("button", { name: "Details for Memento" })).toBeInTheDocument();
-    expect(screen.queryByText("You have no movies in this section.")).not.toBeInTheDocument();
-  });
-
-  it("claims a pack title from its details and turns it into the person's own", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    const slip = { id: "slip", title: "Memento", tmdb_id: 77, poster_path: "/m.jpg", added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s" };
-    mocks.state.bowlData = { remaining: [slip], watched: [] };
-    mocks.state.handleAddMovie.mockResolvedValueOnce({
-      ok: true,
-      movie: { ...slip, added_by: "u1", added_by_name: null, starter_pack: null, claimed_from_starter_pack: "nolan-2000s", claimed_from_starter_pack_name: "Nolan: The '00s" },
-    });
-
-    renderDashboard();
-    fireEvent.click(await screen.findByRole("button", { name: "Details for Memento" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Nolan: The '00s")).toBeInTheDocument();
-    // No delete: removing a pack stays with the owner in Bowl Settings.
-    expect(within(dialog).queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: /comment/i })).not.toBeInTheDocument();
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "Claim" }));
-
-    await waitFor(() => expect(mocks.state.handleAddMovie).toHaveBeenCalledWith(
-      expect.objectContaining({ tmdb_id: 77, title: "Memento", note: null })
-    ));
-    expect(await within(dialog).findByRole("button", { name: /delete/i })).toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: "Claim" })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: /add a comment/i })).toBeInTheDocument();
-  });
-
-  // The answer can land after the details have moved on: it must not turn
-  // the title now open into an owned one.
-  it("applies a claim that lands late only to the title it was for", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    const slip = { id: "slip", title: "Memento", tmdb_id: 77, added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s" };
-    const other = { id: "other", title: "Insomnia", tmdb_id: 320, added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s" };
-    mocks.state.bowlData = { remaining: [slip, other], watched: [] };
-    let finishClaim;
-    mocks.state.handleAddMovie.mockImplementationOnce(() => new Promise((resolve) => { finishClaim = resolve; }));
-
-    renderDashboard();
-    fireEvent.click(await screen.findByRole("button", { name: "Details for Memento" }));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Claim" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getAllByRole("button", { name: "Close" })[0]);
-    fireEvent.click(await screen.findByRole("button", { name: "Details for Insomnia" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "Claim" })).toBeEnabled();
-
-    await act(async () => {
-      finishClaim({ ok: true, movie: { ...slip, added_by: "u1", added_by_name: null, starter_pack: null } });
-    });
-
-    expect(within(dialog).getByRole("heading", { name: "Insomnia" })).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Claim" })).toBeEnabled();
-    expect(within(dialog).queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
-  });
-
-  // Two claims can be in flight at once; each title stays busy until its own
-  // answer lands, so neither can be claimed a second time meanwhile.
-  it("keeps every pending claim busy until its own answer lands", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    const slip = { id: "slip", title: "Memento", tmdb_id: 77, added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s" };
-    const other = { id: "other", title: "Insomnia", tmdb_id: 320, added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s" };
-    mocks.state.bowlData = { remaining: [slip, other], watched: [] };
-    const finish = [];
-    const pendingClaim = () => new Promise((resolve) => { finish.push(resolve); });
-    mocks.state.handleAddMovie.mockImplementationOnce(pendingClaim).mockImplementationOnce(pendingClaim);
-    const openDetails = async (title) => {
-      fireEvent.click(await screen.findByRole("button", { name: `Details for ${title}` }));
-      return screen.findByRole("dialog");
-    };
-    const close = () => fireEvent.click(within(screen.getByRole("dialog")).getAllByRole("button", { name: "Close" })[0]);
-
-    renderDashboard();
-    fireEvent.click(within(await openDetails("Memento")).getByRole("button", { name: "Claim" }));
-    close();
-    fireEvent.click(within(await openDetails("Insomnia")).getByRole("button", { name: "Claim" }));
-    close();
-
-    expect(within(await openDetails("Memento")).getByRole("button", { name: "Adding..." })).toBeDisabled();
-    expect(mocks.state.handleAddMovie).toHaveBeenCalledTimes(2);
-
-    await act(async () => {
-      finish[1]({ ok: false, code: "claim_lost", message: "Insomnia was just drawn or claimed by someone else." });
-    });
-    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Adding..." })).toBeDisabled();
-  });
-
-  it("keeps the details open with the reason when a claim is refused", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    mocks.state.bowlData = {
-      remaining: [{ id: "slip", title: "Memento", tmdb_id: 77, added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s" }],
-      watched: [],
-    };
-    mocks.state.handleAddMovie.mockResolvedValueOnce({
-      ok: false, code: "claim_lost", message: "Memento was just drawn or claimed by someone else. Try adding it again.",
-    });
-
-    renderDashboard();
-    fireEvent.click(await screen.findByRole("button", { name: "Details for Memento" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Claim" }));
-
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("just drawn or claimed by someone else");
-    expect(within(dialog).getByRole("button", { name: "Claim" })).toBeEnabled();
-  });
-
-  it("offers the owner of an empty bowl a starter pack", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    mocks.state.bowlData = { remaining: [], watched: [] };
-    renderDashboard();
-    fireEvent.click(await screen.findByRole("button", { name: "Start with a starter pack" }));
-    expect(mocks.state.navigate).toHaveBeenCalledWith(`/bowl/${mocks.state.bowlId}/settings#starter-pack-all`);
-  });
-
-  it("knows the pack it just poured, so a claim from it goes back there", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    mocks.state.bowlData = { remaining: [], watched: [] };
-    mocks.state.reloadBowl = vi.fn(async () => {
-      mocks.state.bowlData = {
-        remaining: [{ id: "claimed", title: "Memento", added_by: "u1", claimed_from_starter_pack: "nolan-2000s", claimed_from_starter_pack_name: "Nolan: The '00s" }],
-        watched: [],
-      };
-    });
-    renderDashboard();
-
-    fireEvent.click(await screen.findByRole("button", { name: "Pour the Nolan pack" }));
-    await waitFor(() => expect(mocks.state.reloadBowl).toHaveBeenCalledTimes(1));
-    fireEvent.click(await screen.findByRole("button", { name: "Details for Memento" }));
-    fireEvent.click(await screen.findByRole("button", { name: 'Delete "Memento" from this bowl' }));
-    await answerConfirm("Back to the Nolan: The '00s pack?", "Keep");
-  });
-
-  it("does not offer a pack on the strength of the previous bowl's empty list", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    mocks.state.bowlData = { remaining: [], watched: [] };
-    // The rows still showing were read for the bowl the picker just left.
-    mocks.state.bowlRowsBowlId = "another-bowl";
-    renderDashboard();
-    await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "Start with a starter pack" })).not.toBeInTheDocument();
-  });
-
-  it("does not offer a pack on the strength of the previous bowl's ownership", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }];
-    mocks.state.bowlData = { remaining: [], watched: [] };
-    const { rerender } = renderDashboard();
-    expect(await screen.findByRole("button", { name: "Start with a starter pack" })).toBeInTheDocument();
-
-    // The picker moves to an empty bowl whose access has not been read yet:
-    // being the last bowl's owner says nothing about this one.
-    mocks.state.bowlId = "bowl-2";
-    mocks.state.heldBowlRow = new Promise(() => {});
-    rerender(<BowlDashboard />);
-    expect(screen.queryByRole("button", { name: "Start with a starter pack" })).not.toBeInTheDocument();
-  });
-
   it("does not call a bowl empty when its movies failed to load", async () => {
     mocks.state.memberRows = [{ user_id: "u1" }];
     mocks.state.bowlData = { remaining: [], watched: [] };
     mocks.state.bowlErrorMessage = "Unexpected error loading bowl movies.";
     renderDashboard();
     expect(await screen.findByText("Unexpected error loading bowl movies.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Start with a starter pack" })).not.toBeInTheDocument();
-  });
-
-  it("offers a starter pack to no one else, and not once the bowl has titles", async () => {
-    mocks.state.memberRows = [{ user_id: "u1" }, { user_id: "u2" }];
-    mocks.state.bowlRow = { name: "Bowl 1", owner_id: "u2", draw_access_mode: "all_members" };
-    mocks.state.bowlData = { remaining: [], watched: [] };
-    const { unmount } = renderDashboard();
-    await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "Start with a starter pack" })).not.toBeInTheDocument();
-    unmount();
-
-    mocks.state.bowlRow = { name: "Bowl 1", owner_id: "u1", draw_access_mode: "all_members" };
-    mocks.state.bowlData = { remaining: [{ id: "m1", title: "Something", added_by: "u1" }], watched: [] };
-    renderDashboard();
-    await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "Start with a starter pack" })).not.toBeInTheDocument();
   });
 
   it("disables Add Movie when undrawn movie limit is reached", async () => {

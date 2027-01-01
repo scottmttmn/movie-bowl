@@ -1,5 +1,5 @@
 import { matchUserServices, normalizeStreamingServices } from "./streamingServices.js";
-import { DEFAULT_DRAW_METHOD, chooseWithMethod, getDrawMethod } from "./drawMethods.js";
+import { DEFAULT_DRAW_METHOD, getDrawMethod } from "./drawMethods.js";
 
 export function getMovieFromDrawCandidate(candidate) {
   return candidate?.movie || candidate;
@@ -168,9 +168,7 @@ export async function selectFromResolvedDrawPool(
     throw new Error(`${method.id} selection requires its atomic draw RPC`);
   }
 
-  const { selected, turnBucketKey } = chooseWithMethod(method, candidates, { randomFn });
-  const hydrated = await hydrateDrawCandidate(selected, fetchProviders);
-  return hydrated && turnBucketKey ? { ...hydrated, turnBucketKey } : hydrated;
+  return hydrateDrawCandidate(method.pick(candidates, { randomFn }), fetchProviders);
 }
 
 export async function selectDrawCandidate(

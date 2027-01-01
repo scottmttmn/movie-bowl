@@ -4,7 +4,6 @@ import AutosaveStatus from "../components/AutosaveStatus";
 import CopyButton from "../components/CopyButton";
 import SettingsSectionNav from "../components/SettingsSectionNav";
 import SettingsSkeleton from "../components/SettingsSkeleton";
-import StarterPackSection from "../components/StarterPackSection";
 import BowlServiceChart from "../components/BowlServiceChart";
 import DrawMethodMark from "../components/DrawMethodMark";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -59,10 +58,9 @@ export default function BowlSettings() {
   const [ownerId, setOwnerId] = useState(null);
 
   const [members, setMembers] = useState([]);
-  const [starterPackSummary, setStarterPackSummary] = useState("…");
   const [streamingSummary, setStreamingSummary] = useState("…");
   const [bowlKind, setBowlKind] = useState("movies");
-  // Packs, the streaming chart and public add links are all about movies.
+  // The streaming chart and public add links are all about movies.
   const isSlipBowl = isSlipKind(bowlKind);
   const [pendingInviteCount, setPendingInviteCount] = useState(0);
   const [addLinks, setAddLinks] = useState([]);
@@ -821,7 +819,6 @@ export default function BowlSettings() {
               items={[
                 { href: "#drawing", label: "Drawing", value: drawingSummary },
                 ...(hasMovieTiles ? [
-                  { href: "#starter-pack", label: "Starter pack", value: starterPackSummary },
                   { href: "#streaming", label: "Streaming", value: streamingSummary },
                 ] : []),
                 { href: "#people", label: "People", value: peopleSummary },
@@ -995,10 +992,7 @@ export default function BowlSettings() {
             </section>
 
             {!isSlipBowl && (
-              <>
-                <StarterPackSection bowlId={bowlId} isOwner={isOwner} onSummaryChange={setStarterPackSummary} />
-                <BowlServiceChart bowlId={bowlId} onSummaryChange={setStreamingSummary} />
-              </>
+              <BowlServiceChart bowlId={bowlId} onSummaryChange={setStreamingSummary} />
             )}
 
             <section id="people" tabIndex={-1} className="panel scroll-mt-24" aria-labelledby="people-heading">

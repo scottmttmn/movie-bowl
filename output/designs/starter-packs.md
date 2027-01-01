@@ -1,19 +1,10 @@
 # Starter Packs
 
-Status: built September 24, 2026, all four steps of "Sketch of the Work":
-the pack definitions and Best Picture list in `src/utils/starterPacks.js`, the
-live resolver at `/api/starter-packs/candidates`, the schema, install / remove
-/ claim functions and rotation change in
-`supabase/migrations/20260924120000_add_starter_packs.sql`, the person-first
-draw in `src/utils/drawMethods.js`, the claim on add in
-`src/lib/addBowlMovie.js`, the reveal copy (`getMovieAttributionLine`), and
-the Bowl Settings section (`src/components/StarterPackSection.jsx`) with the
-empty bowl's offer. The one question left is under "Still Open": whether the
-reveal holds up in a real bowl.
-
-Revised September 27, 2026, and built October 5: pack titles show in every
-member's My Movies, reversing "Nothing browses the pack". See "Pack Titles in
-My Movies".
+Status: retired (December 2026). Packs were built in full in September and
+October 2026, and removed because they went almost unused. Undrawn pack titles
+became the bowl owner's own slips
+(`supabase/migrations/20261231230000_retire_starter_packs.sql`). The columns they used are still in the database until the follow-up in `TODO.md`.
+This file is kept as the record of what was built and why.
 
 ## Product Idea
 

@@ -10,7 +10,7 @@ import {
 } from "../liveDraw";
 
 const people = [{ key: "user:a", label: "Ann", count: 2 }, { key: "user:b", label: "Bo", count: 1 }];
-const preview = { methodId: "person_first", stage: "people", mode: "random", people, sharedCount: 0, total: 3 };
+const preview = { methodId: "person_first", stage: "people", mode: "random", people, total: 3 };
 const reveal = {
   methodId: "person_first",
   person: { mode: "random", people, chosenKey: "user:a", chosenLabel: "Ann" },
@@ -111,8 +111,6 @@ describe("liveDraw", () => {
   it("keeps a reveal only when it lands on the slip's own contributor", () => {
     expect(verifyAnnouncedReveal(reveal, { added_by: "a" })).toBe(reveal);
     expect(verifyAnnouncedReveal(reveal, { added_by: "b" })).toBeNull();
-    // A pack slip spends a turn only the drawing screen knew.
-    expect(verifyAnnouncedReveal(reveal, { starter_pack: "classics" })).toBe(reveal);
     const flat = { methodId: "title_first", person: null, title: { mode: "random", scope: "bowl", count: 3 } };
     expect(verifyAnnouncedReveal(flat, { added_by: "b" })).toBe(flat);
     expect(verifyAnnouncedReveal(null, { added_by: "a" })).toBeNull();

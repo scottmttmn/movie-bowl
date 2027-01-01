@@ -11,7 +11,6 @@ import { awayUserIds, SKIP_SEEN_FAILED, SKIP_SEEN_LABEL } from "../utils/skipSee
 import { filterActiveMixMovies } from "../utils/bowlMix";
 import { getDrawReveal } from "../utils/drawReveal";
 import { DEFAULT_DRAW_METHOD, getDrawMethod } from "../utils/drawMethods";
-import { isStarterPackMovie } from "../utils/drawBuckets";
 import {
   getMovieFromDrawCandidate,
   hydrateDrawCandidate,
@@ -158,7 +157,7 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
       const remainingRequest = supabase
         .from("bowl_movies")
         .select(
-          "id, bowl_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, is_pinned, added_by, added_by_name, starter_pack, claimed_from_starter_pack, claimed_from_starter_pack_name, added_at, drawn_at, drawn_by, snapshot_at, cuisine, link, mix_guest_id"
+          "id, bowl_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, is_pinned, added_by, added_by_name, added_at, drawn_at, drawn_by, snapshot_at, cuisine, link, mix_guest_id"
         )
         .eq("bowl_id", bowlId)
         .is("drawn_at", null)
@@ -173,7 +172,7 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
         supabase
           .from("bowl_draw_events")
           .select(
-            "id, bowl_id, source_bowl_movie_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, added_by, added_by_name, starter_pack, drawn_at, drawn_by, snapshot_at, returned_at, returned_by, cuisine, link, mix_parent_event_id"
+            "id, bowl_id, source_bowl_movie_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, added_by, added_by_name, drawn_at, drawn_by, snapshot_at, returned_at, returned_by, cuisine, link, mix_parent_event_id"
           )
           .eq("bowl_id", bowlId)
           .is("returned_at", null)
@@ -444,16 +443,9 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
         if (!clientSelected) return null;
         announcePool(candidates || []);
 
-        // A pack slip names no one, so the turn it was drawn on is sent with it.
-        // Every other draw keeps the two-argument call its contributor already
-        // answers for.
-        const turnBucketKey = isStarterPackMovie(clientSelected.movie)
-          ? clientSelected.turnBucketKey
-          : null;
         const { error } = await supabase.rpc("draw_bowl_movie", {
           p_bowl_movie_id: clientSelected.movie.id,
           p_watched_timezone: watchedTimeZone,
-          ...(turnBucketKey ? { p_turn_bucket_key: turnBucketKey } : {}),
         });
         if (error) {
           console.error("[useBowl] Failed to draw movie", error);
@@ -522,7 +514,7 @@ export default function useBowl(bowlId, { drawMethod = DEFAULT_DRAW_METHOD } = {
         drawMethod: activeDrawMethod,
         pool: drawPool,
         drawn,
-        turnBucketKey: rotationTurn?.turnBucketKey || selected.turnBucketKey || null,
+        turnBucketKey: rotationTurn?.turnBucketKey || null,
         rotationQueue: rotationTurn?.rotationQueue || null,
       }),
     };

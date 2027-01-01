@@ -19,7 +19,6 @@ function preview(methodId, mode = "random", roster = people) {
     stage: "people",
     mode,
     people: roster,
-    sharedCount: 0,
     total: roster.reduce((sum, person) => sum + person.count, 0),
   };
 }
@@ -158,7 +157,7 @@ describe("DrawRevealStage", () => {
     const reveal = { methodId: "title_first", person: null, title: { mode: "random", scope: "bowl", count: 14 } };
     renderStage({
       methodId: "title_first",
-      preview: { methodId: "title_first", stage: "bowl", mode: "random", people: [], sharedCount: 0, total: 14 },
+      preview: { methodId: "title_first", stage: "bowl", mode: "random", people: [], total: 14 },
       previewAt: 0,
       reveal,
       resultAt: 0,

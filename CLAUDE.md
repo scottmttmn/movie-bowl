@@ -139,12 +139,11 @@ output/designs/      design specs and roadmaps for shipped + planned features
 
 Vercel Hobby allows 12 functions per deployment, and this app uses all 12.
 `vercel.json` rewrites account deletion, provider-link lookups,
-filter-metadata warmups, starter-pack candidates, starter-pack photos, departure lookups,
-feedback, the filter-metadata health read, the weekly usage counts, the
+filter-metadata warmups, departure lookups, feedback, the filter-metadata health read, the weekly usage counts, the
 assistant connector (`/api/mcp`) and its two
 `/.well-known/oauth-protected-resource` documents to
 `api/movie-cache.js`, which dispatches to their authorized handlers in `_lib/`.
-Preserve all twelve public URLs when changing that shared entry point.
+Preserve all ten public URLs when changing that shared entry point.
 
 ### Layer rules
 
@@ -429,8 +428,6 @@ because they are the atomic/permission-checked path:
 `transfer_owned_bowl`, `delete_owned_bowl`, `set_own_bowl_movie_pin`,
 `update_own_bowl_movie_note`, `remove_own_bowl_movie`, `consume_bowl_add_link`,
 `create_manual_watch_event`,
-`install_bowl_starter_pack`, `remove_bowl_starter_pack`,
-`claim_bowl_starter_pack_movie`,
 `record_solo_draw`, `undo_solo_draw`,
 `update_user_watch_event`, `update_own_watch_event_note`,
 `delete_user_watch_event`, `get_my_watch_history_share_link`,
@@ -569,14 +566,11 @@ sheet can list a rotation bowl in turn order, with the rotation slip on whoever
 is next (on everyone still never drawn, who tie for it). It names
 people, never titles, carries no dates, and is never fed back into a draw.
 
-**Starter pack** slips are marked by `bowl_movies.starter_pack`, never by
-name, and are not a contributor: they join every person's pile and never take
-a turn. Because a pack slip names no one, a draw records the turn it spent in
-`bowl_draw_events.turn_bucket_key`, and rotation history reads that before the
-slip's own contributor. When nobody owns an eligible title the pack is the
-draw, a flat pick that spends no turn. Claiming a pack title makes it the
-claimer's, and deleting it later puts it back in the pack while that pack is
-still installed. See `output/designs/starter-packs.md`.
+**Starter packs are gone** (December 2026; `output/designs/starter-packs.md`).
+Their columns -- `bowl_movies.starter_pack`, `bowls.starter_pack`,
+`bowl_draw_events.turn_bucket_key` and the rest -- stay until a later migration
+drops them, and the draw functions still read them. Nothing writes a pack any
+more, so do not build on them.
 
 The method replaces only the last step of selection. It runs on whatever pool
 survives filtering and streaming priority, and it never re-expands or reorders
@@ -688,7 +682,7 @@ drops their slips before filters, streaming priority and the method run, so it
 narrows the incoming pool exactly like a filter -- person-first piles, the
 reveal and rotation's turn order see only the people here, and someone away
 keeps their place in rotation rather than losing a turn. Only members can be
-away: link guests, people who left and starter-pack slips always stay in. The
+away: link guests and people who left always stay in. The
 choice is kept per device, account and bowl for twelve hours (`useWhoIsHere`),
 so last week's empty chair never shrinks this week's draw. That sheet is the
 draw's confirmation, which is why the button is a tap; "Don't ask again" brings
@@ -904,7 +898,7 @@ then a generic 500. They run in Node and are excluded from coverage; they are
 - Nothing already on screen moves because something else arrived. Anything that
   lands late above other content keeps its place from the first paint, with a
   placeholder built from the real thing's own parts or measured against it
-  (`HowWasItPlaceholder`, `StarterPackOfferPlaceholder`, the `isLoading` tiles
+  (`HowWasItPlaceholder`, the `isLoading` tiles
   in `SettingsSectionNav`), and gives the place up only if there turns out to be
   nothing to show. `useUserBowls` opens on the bowl list this device last read,
   still `loading` and marked `isRemembered`; `/` never follows it, and waits for
@@ -965,8 +959,6 @@ Vitest + Testing Library, jsdom, setup in `src/test/setup.js`. Tests live in
   the status line before assuming code exists.
   `bowl-draw-methods.md` is no longer one of them: all three methods are live,
   and neither is `search-revamp.md`, whose people search is built, nor
-  `starter-packs.md`, whose four steps and "Pack Titles in My Movies" are all
-  built. Nor is
   `streaming-aware-search.md`, whose person filter is built and whose ranking
   phase was skipped.
   `solo-draw.md` is the other way round: it was built end to end, then its

@@ -2,10 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import HoldToDrawButton from "../components/HoldToDrawButton";
 import BowlStatLine from "../components/BowlStatLine";
 import WatchedMoviesStrip from "../components/WatchedMoviesStrip";
-import StarterPackOffer, { StarterPackOfferPlaceholder } from "../components/StarterPackOffer";
 import { getProfileDisplayName } from "../utils/profileIdentity";
-import { STARTER_PACK_SHELF_HASH } from "../utils/starterPacks";
-import { fetchStarterPackPeople } from "../lib/starterPacks";
 import MyMoviesStrip from "../components/MyMoviesStrip";
 import { HeaderSearchButton } from "../components/ListSearch";
 import { LIST_SEARCH_THRESHOLD } from "../utils/listSearch";
@@ -65,7 +62,6 @@ import {
   getDrawRevealTimeline,
 } from "../utils/drawReveal";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { isStarterPackMovie } from "../utils/drawBuckets";
 import { supabase } from "../lib/supabase";
 import { startRead } from "../utils/startRead";
 import { getTmdbMovieDetails } from "../lib/tmdbApi";
@@ -142,7 +138,6 @@ export default function BowlDashboard() {
     
     const { bowlId } = useParams();
     const [drawMethod, setDrawMethod] = useState(DEFAULT_DRAW_METHOD);
-    const [installedStarterPack, setInstalledStarterPack] = useState(null);
     // The kind as the bowl's own row states it, read with its access, so a
     // slow or failed account context cannot leave a slip bowl drawing
     // as movies. Keyed by bowl so another bowl's answer never carries over.
@@ -154,7 +149,6 @@ export default function BowlDashboard() {
       errorMessage,
       reload: reloadBowl,
       handleDraw,
-      handleAddMovie,
       handleUpdateMovieNote,
       handleSetMoviePin,
       handleDeleteMovie,
@@ -447,9 +441,6 @@ export default function BowlDashboard() {
     };
 
     const isAddBlockedByUndrawnLimit = (bowl.remaining || []).length >= MAX_UNDRAWN_MOVIES_PER_BOWL;
-    // A full bowl can still take a claim: adding a starter pack title turns
-    // its slip into yours without adding one. The add refuses anything else.
-    const isAddBlocked = isAddBlockedByUndrawnLimit && !(bowl.remaining || []).some(isStarterPackMovie);
     const isCurrentUserOwner = Boolean(currentUserId && bowlOwnerId && currentUserId === bowlOwnerId);
     // Slip draws write no personal history, so there is nothing to rate.
     const watchedRatingsKey = useMemo(
@@ -484,17 +475,9 @@ export default function BowlDashboard() {
       () => (bowl.remaining || []).filter((movie) => movie.added_by === currentUserId),
       [bowl.remaining, currentUserId]
     );
-    // The pack's undrawn titles follow the person's own: every draw already
-    // counts them in this person's pile, so My Movies says what is true. They
-    // belong to nobody until someone claims one (output/designs/starter-packs.md).
     const myMovies = useMemo(
-      () => [
-        ...myRemainingAdds.map((movie) => ({ ...movie, source: "added" })),
-        ...(bowl.remaining || [])
-          .filter((movie) => isStarterPackMovie(movie) && !movie.drawn_at)
-          .map((movie) => ({ ...movie, source: "pack" })),
-      ],
-      [myRemainingAdds, bowl.remaining]
+      () => myRemainingAdds.map((movie) => ({ ...movie, source: "added" })),
+      [myRemainingAdds]
     );
     // Lengths for the Length filter's slips. Rows still syncing are not in
     // the draw yet, so they are not on the track either.
@@ -753,7 +736,7 @@ export default function BowlDashboard() {
       // A read-ahead that failed is read again rather than shown empty.
       if (!detail && detailRequestRef.current === request) detail = await loadStripDetail(kind, movie);
       if (detailRequestRef.current !== request) return;
-      setSelectedDetailContext(kind === "watched" ? "watched" : movie.source === "pack" ? "pack" : "myAdds");
+      setSelectedDetailContext(kind === "watched" ? "watched" : "myAdds");
       // The row as the bowl has it now goes on top of a read-ahead's copy.
       setSelectedDetailMovie({ ...detail, ...movie });
       const index = movies.findIndex((row) => String(row.id) === String(movie.id));
@@ -1010,15 +993,6 @@ export default function BowlDashboard() {
       rememberReadout(`bowl:${bowlId}`, currentUserId, JSON.parse(settledBowlViewKey));
     }, [bowlId, currentUserId, settledBowlViewKey]);
 
-    // An empty bowl you own is about to offer a starter pack, and the account's
-    // bowl list already says it is one, so the offer's place is kept from the
-    // start instead of opening under the buttons once two more reads are in.
-    const expectsStarterPackOffer =
-      (isFirstLoad || !isAccessKnown) &&
-      !isSlipBowl &&
-      accountBowl?.role === "Owner" &&
-      accountBowl.remainingCount === 0;
-
     // Counts under the section titles follow the same rule on a first load:
     // the number from last time, or nothing, but never a zero that is only
     // "not loaded yet".
@@ -1169,7 +1143,7 @@ export default function BowlDashboard() {
         // the screen thinks can draw.
         let { data, error } = await supabase
           .from("bowls")
-          .select("name, owner_id, draw_access_mode, draw_method, starter_pack, kind, emoji")
+          .select("name, owner_id, draw_access_mode, draw_method, kind, emoji")
           .eq("id", bowlId)
           .single();
 
@@ -1241,7 +1215,6 @@ export default function BowlDashboard() {
             : DRAW_ACCESS_MODE_ALL
         );
         setDrawMethod(normalizeDrawMethod(data?.draw_method));
-        setInstalledStarterPack(data?.starter_pack || null);
         setLoadedBowlKind({ bowlId, kind: normalizeBowlKind(data?.kind), emoji: data?.emoji ?? null });
       };
 
@@ -1260,21 +1233,14 @@ export default function BowlDashboard() {
       // The movie being deleted stays on screen: a step still on its way
       // must not slide another one under the question.
       detailRequestRef.current += 1;
-      // A title claimed from the pack still installed here goes back to it
-      // rather than leaving the bowl, so the question has to say so.
-      const returnsToPack = Boolean(movie.claimed_from_starter_pack)
-        && movie.claimed_from_starter_pack === installedStarterPack;
       const hasPoster = !isSlipBowl && Boolean(movie.poster_path);
       const shouldDelete = await confirm({
-        title: returnsToPack
-          ? `Back to the ${movie.claimed_from_starter_pack_name} pack?`
-          : `Remove ${movie.title}?`,
-        body: returnsToPack ? "Anyone can claim it again." : null,
+        title: `Remove ${movie.title}?`,
         media: hasPoster ? (
           <img src={getPosterUrl(movie)} alt="" className="h-[4.5rem] w-12 rounded-lg object-cover" />
         ) : null,
         keepLabel: "Keep",
-        confirmLabel: returnsToPack ? "Put back" : "Remove",
+        confirmLabel: "Remove",
       });
       if (!shouldDelete) return;
       const deleted = await handleDeleteMovie(movie.id);
@@ -1283,58 +1249,6 @@ export default function BowlDashboard() {
         return;
       }
       setMyMoviesErrorMessage(`Could not delete this ${kindWords.one}. Please try again.`);
-    };
-
-    // The pack's face on its cards. The photos are dressing, asked for once a
-    // session and only when a pack card is showing; without them the mark is a
-    // silhouette.
-    const hasPackMovies = myMovies.some((movie) => movie.source === "pack");
-    const [packPeople, setPackPeople] = useState({});
-    useEffect(() => {
-      if (!hasPackMovies) return undefined;
-      let cancelled = false;
-      fetchStarterPackPeople().then((people) => {
-        if (!cancelled) setPackPeople(people || {});
-      });
-      return () => {
-        cancelled = true;
-      };
-    }, [hasPackMovies]);
-
-    // Claim makes the same claim an add of this title does, with no comment.
-    // The details stay open and become the person's own title, so a comment
-    // can follow the usual way.
-    // The answer can land after the details have moved on to another title,
-    // so it is applied only to the title it was for; the claim itself still
-    // reaches My Movies through the bowl's own update.
-    const [claimingPackMovieIds, setClaimingPackMovieIds] = useState(() => new Set());
-    const [claimError, setClaimError] = useState(null);
-    const selectedDetailMovieIdRef = useRef(null);
-    useEffect(() => {
-      selectedDetailMovieIdRef.current = selectedDetailMovie?.id ?? null;
-    }, [selectedDetailMovie?.id]);
-    const claimPackMovie = async (movie) => {
-      setClaimError(null);
-      setClaimingPackMovieIds((current) => new Set(current).add(movie.id));
-      const result = await handleAddMovie({
-        tmdb_id: movie.tmdb_id,
-        title: movie.title,
-        poster_path: movie.poster_path,
-        release_date: movie.release_date,
-        note: null,
-      });
-      setClaimingPackMovieIds((current) => {
-        const next = new Set(current);
-        next.delete(movie.id);
-        return next;
-      });
-      if (selectedDetailMovieIdRef.current !== movie.id) return;
-      if (result?.ok && result.movie?.id === movie.id) {
-        setSelectedDetailContext("myAdds");
-        setSelectedDetailMovie((current) => (current?.id === movie.id ? { ...current, ...result.movie } : current));
-        return;
-      }
-      setClaimError({ movieId: movie.id, message: result?.message || "Could not claim this movie. Please try again." });
     };
 
     // `includeStreaming` is off for the watched detail, which no longer shows
@@ -1904,36 +1818,13 @@ return (
                   <AddMovieButton
                     variant="paper"
                     label={kindWords.add}
-                    disabled={isAddBlocked}
+                    disabled={isAddBlockedByUndrawnLimit}
                     onClick={() => {
                       setAddGuardMessage(null);
                       bowlAdd?.openBowlAdd(bowlId);
                     }}
                   />
                 </div>
-
-                {/* The one place a starter pack is offered rather than found:
-                    an empty bowl cannot draw, and the owner is the one who can
-                    install a pack. Only once this bowl has actually loaded --
-                    a failed read also leaves the list empty, and that bowl
-                    is unknown, not empty; and the empty list still showing
-                    after a switch from another bowl is that bowl's, not
-                    this one's, which isFirstLoad already rules out. The
-                    same goes for ownership: the last bowl's owner is not this
-                    bowl's until this bowl's access has been read. */}
-                {expectsStarterPackOffer && <StarterPackOfferPlaceholder />}
-                {!isSlipBowl && !isFirstLoad && !errorMessage && isAccessKnown && isCurrentUserOwner && bowl.remaining.length === 0 && (
-                  <StarterPackOffer
-                    bowlId={bowlId}
-                    onSeeAll={() => navigate(`/bowl/${bowlId}/settings${STARTER_PACK_SHELF_HASH}`)}
-                    onInstalled={(slug) => {
-                      // The bowl's own read ran while it was empty, so the
-                      // pack it now has is only known from here.
-                      setInstalledStarterPack(slug);
-                      return reloadBowl();
-                    }}
-                  />
-                )}
 
                 {drawGuardMessage && (
                   <p className="mt-2 text-center text-sm text-amber-300">{drawGuardMessage}</p>
@@ -2280,7 +2171,6 @@ return (
                       eligibleMovieIds={eligibleMyMovieIds}
                       onRunEligibilityLookups={runMyMovieEligibilityLookups}
                       drawMethod={drawMethod}
-                      packPeople={packPeople}
                       isSearching={isSearchingMyMovies}
                       query={myMoviesQuery}
                       onQueryChange={(query) => setMyMoviesSearch({ bowlId, query })}
@@ -2525,17 +2415,7 @@ return (
                 detailPrimaryActionLabel={
                   selectedDetailContext === "watched" && canReturnDrawToBowl(selectedDetailMovie)
                     ? "Move to Bowl"
-                    : selectedDetailContext === "pack"
-                      ? "Claim"
-                      : null
-                }
-                detailPrimaryActionError={
-                  selectedDetailContext === "pack" && claimError?.movieId === selectedDetailMovie.id
-                    ? claimError.message
-                    : ""
-                }
-                isDetailPrimaryActionLoading={
-                  selectedDetailContext === "pack" && claimingPackMovieIds.has(selectedDetailMovie.id)
+                    : null
                 }
                 onDetailPrimaryAction={
                   selectedDetailContext === "watched" && canReturnDrawToBowl(selectedDetailMovie)
@@ -2545,9 +2425,7 @@ return (
                         setSelectedDetailContext(null);
                         setPendingReaddMovie(movie);
                       }
-                    : selectedDetailContext === "pack"
-                      ? claimPackMovie
-                      : null
+                    : null
                 }
                 rating={
                   selectedDetailContext === "watched" && selectedDetailMovie.ownWatchEntry && watchedRatings
@@ -2604,7 +2482,6 @@ return (
                 onClose={() => {
                   setSelectedDetailMovie(null);
                   setSelectedDetailContext(null);
-                  setClaimError(null);
                 }}
               />
             )}

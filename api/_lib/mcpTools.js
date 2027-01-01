@@ -4,7 +4,7 @@ import warmFilterMetadata from "./warmFilterMetadata.js";
 import { drawFromBowl } from "./mcpDraw.js";
 import { MAX_UNDRAWN_MOVIES_PER_BOWL } from "../../src/utils/appLimits.js";
 import { getMovieNoteValidationError, normalizeMovieNote } from "../../src/utils/movieNote.js";
-import { getContributorBucketKey, getMovieAttributionLabel, isStarterPackMovie } from "../../src/utils/drawBuckets.js";
+import { getContributorBucketKey, getMovieAttributionLabel } from "../../src/utils/drawBuckets.js";
 import { MAX_SLIP_NAME_LENGTH, isSlipKind, normalizeSlipLink, normalizeTag } from "../../src/utils/slips.js";
 
 // The connector's tools. Each one does what the app does for the same ask,
@@ -13,7 +13,7 @@ import { MAX_SLIP_NAME_LENGTH, isSlipKind, normalizeSlipLink, normalizeTag } fro
 // browser. Answers are short sentences an assistant can say aloud, with the
 // same facts as structured content.
 
-const SLIP_FIELDS = "id, bowl_id, tmdb_id, title, release_date, note, is_pinned, added_by, added_by_name, starter_pack, added_at, drawn_at, cuisine, link";
+const SLIP_FIELDS = "id, bowl_id, tmdb_id, title, release_date, note, is_pinned, added_by, added_by_name, added_at, drawn_at, cuisine, link";
 const SEARCH_RESULT_LIMIT = 8;
 
 const bowlArgument = {
@@ -82,7 +82,7 @@ export const MCP_TOOLS = [
   {
     name: "list_bowl",
     title: "What's in a bowl",
-    description: "List this person's own slips still in a bowl (not yet drawn), plus any starter pack titles, and how many everyone else has in. "
+    description: "List this person's own slips still in a bowl (not yet drawn), and how many everyone else has in. "
       + "What other people added stays a surprise until it is drawn, so only their counts are returned.",
     inputSchema: {
       type: "object",
@@ -169,12 +169,11 @@ async function profileNames(client, bowlId) {
 }
 
 function addedBy(slip, names, userId) {
-  if (isStarterPackMovie(slip)) return "the starter pack";
   if (slip.added_by && slip.added_by === userId) return "you";
   return getMovieAttributionLabel({ ...slip, profiles: { display_name: names.get(slip.added_by) || null } }) || "someone";
 }
 
-// My Movies, said aloud: the person's own slips and the starter pack's by
+// My Movies, said aloud: the person's own slips by
 // name, and everyone else only as the counts the people sheet shows. What
 // someone else put in is not told until it is drawn.
 async function listBowl(args, { client, userId }) {
@@ -190,7 +189,7 @@ async function listBowl(args, { client, userId }) {
   const remaining = data || [];
   if (remaining.length === 0) return answer(`${bowl.name} is empty.`, { bowl: bowl.name, total: 0, slips: [], others: [] });
 
-  const isListed = (slip) => isStarterPackMovie(slip) || Boolean(userId && slip.added_by === userId);
+  const isListed = (slip) => Boolean(userId && slip.added_by === userId);
   const slips = remaining.filter(isListed).map((slip) => ({
     title: slip.title,
     year: yearOf(slip.release_date),
@@ -276,19 +275,6 @@ async function addToBowl(args, { client, userId, accessToken }) {
     return answer(`${label} is already in ${bowl.name}, and it's yours.`, { bowl: bowl.name, added: false, reason: "already_yours" });
   }
 
-  if (existing && isStarterPackMovie(existing)) {
-    // Adding a pack title claims that slip, as it does in the app.
-    const { data, error } = await client.rpc("claim_bowl_starter_pack_movie", {
-      p_bowl_id: bowl.id, p_tmdb_id: slip.tmdb_id, p_note: note,
-    });
-    if (error) {
-      if (error.code === "42501") return refusal(`You can't add to ${bowl.name}.`);
-      return refusal(`${label} was just drawn or claimed by someone else. Try again.`);
-    }
-    const row = Array.isArray(data) ? data[0] : data;
-    return answer(`Added ${label} to ${bowl.name}. It was in the starter pack; now it's yours.`,
-      { bowl: bowl.name, added: true, id: row?.id || existing.id, title: slip.title });
-  }
   if (existing) {
     if (existing.added_by === userId) {
       return answer(`${label} is already in ${bowl.name}, and it's yours.`, { bowl: bowl.name, added: false, reason: "already_yours" });

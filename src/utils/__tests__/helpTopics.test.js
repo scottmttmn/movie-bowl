@@ -11,7 +11,7 @@ const routes = new Set([...read("src/App.jsx").matchAll(/<Route path="([^"]+)"/g
 const SCREENS = {
   "/settings": ["src/screens/UserSettings.jsx"],
   "/bowl/:bowlId": ["src/screens/BowlDashboard.jsx"],
-  "/bowl/:bowlId/settings": ["src/screens/BowlSettings.jsx", "src/components/StarterPackSection.jsx"],
+  "/bowl/:bowlId/settings": ["src/screens/BowlSettings.jsx"],
   "/invites": ["src/screens/InvitesPage.jsx"],
   "/watch-list": ["src/screens/WatchListPage.jsx"],
 };

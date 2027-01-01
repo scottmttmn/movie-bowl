@@ -19,7 +19,7 @@ export function getSoloDrawRevealPreview(pool) {
   if (groups.length === 0) return null;
   return {
     methodId: "solo", stage: "bowl", mode: "random", people: [],
-    sharedCount: 0, total: groups.length, scope: "solo",
+    total: groups.length, scope: "solo",
     pinnedPool: groups.some((group) => group.isPinned),
   };
 }

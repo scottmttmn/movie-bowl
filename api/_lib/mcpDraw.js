@@ -2,7 +2,7 @@ import { fetchTmdbFilterMetadata } from "./tmdbFilterMetadata.js";
 import warmFilterMetadata from "./warmFilterMetadata.js";
 import { getDrawSelection, getResolvedDrawPool } from "../../src/utils/drawSelection.js";
 import { getDrawMethod, normalizeDrawMethod } from "../../src/utils/drawMethods.js";
-import { getMovieAttributionLabel, isStarterPackMovie } from "../../src/utils/drawBuckets.js";
+import { getMovieAttributionLabel } from "../../src/utils/drawBuckets.js";
 import { getDrawReveal, getDrawRevealPreview } from "../../src/utils/drawReveal.js";
 import { buildLiveDraw, getBowlLiveTopic } from "../../src/utils/liveDraw.js";
 import { getProfileDisplayName } from "../../src/utils/profileIdentity.js";
@@ -23,7 +23,7 @@ import { isSlipKind } from "../../src/utils/slips.js";
 // and the account's saved filters stand. See
 // output/designs/assistant-connector.md.
 
-const DRAW_FIELDS = "id, bowl_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, is_pinned, added_by, added_by_name, starter_pack, added_at, drawn_at, cuisine, link, mix_guest_id";
+const DRAW_FIELDS = "id, bowl_id, tmdb_id, title, poster_path, release_date, runtime, genres, overview, note, is_pinned, added_by, added_by_name, added_at, drawn_at, cuisine, link, mix_guest_id";
 const NO_FILTERS = Object.freeze({
   prioritizeByServices: false, prioritizeByServiceRank: false, userStreamingServices: [],
   ratingFilter: null, genreFilter: null, runtimeFilter: null,
@@ -244,10 +244,8 @@ export async function drawFromBowl(args, { client, userId, accessToken, randomFn
     const { selected: pick, candidates, errorMessage } = await getDrawSelection({ ...options, drawMethod, randomFn });
     if (errorMessage) return refusal(errorMessage);
     if (!pick) return refusal("Nothing in the bowl can be drawn right now.");
-    const turnBucketKey = isStarterPackMovie(pick.movie) ? pick.turnBucketKey : null;
     const { error } = await client.rpc("draw_bowl_movie", {
       p_bowl_movie_id: pick.movie.id, p_watched_timezone: timeZone,
-      ...(turnBucketKey ? { p_turn_bucket_key: turnBucketKey } : {}),
     });
     if (error) {
       const message = describeDrawFailure(error);
@@ -266,15 +264,14 @@ export async function drawFromBowl(args, { client, userId, accessToken, randomFn
     preview: getDrawRevealPreview({ drawMethod, pool }),
     reveal: getDrawReveal({
       drawMethod, pool, drawn: movie,
-      turnBucketKey: rotationTurn?.turnBucketKey || selected.turnBucketKey || null,
+      turnBucketKey: rotationTurn?.turnBucketKey || null,
       rotationQueue: rotationTurn?.rotationQueue || null,
     }),
     drawnBy: getProfileDisplayName({ display_name: names.get(userId) || null }, userId),
   }));
   const year = yearOf(movie.release_date);
-  const addedBy = isStarterPackMovie(movie) ? "the starter pack"
-    : movie.added_by === userId ? "you"
-      : getMovieAttributionLabel({ ...movie, profiles: { display_name: names.get(movie.added_by) || null } }) || "someone";
+  const addedBy = movie.added_by === userId ? "you"
+    : getMovieAttributionLabel({ ...movie, profiles: { display_name: names.get(movie.added_by) || null } }) || "someone";
   const mine = new Set(streamingServices.map((service) => service.toLowerCase()));
   const onServices = (selected.providers || []).filter((name) => mine.has(String(name).toLowerCase()));
   const runtime = formatRuntime(movie.runtime);

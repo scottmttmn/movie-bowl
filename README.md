@@ -24,7 +24,7 @@ count, or to a rotation that gives the next turn to whoever has waited longest.
 
 - Create bowls, invite people by email, and manage members.
 - On a first run, name your bowl and create it directly from My Bowls. The new
-  bowl opens immediately, with starter packs available to get it going.
+  bowl opens immediately, ready for its first movie.
 - Land in your **home bowl** on arrival. Move it with `Make [bowl] home` in the
   bowl picker on the dashboard header — a home bowl can be moved but never
   unset, so nothing toggles it off. The bowl directory marks which one is home
@@ -35,8 +35,6 @@ count, or to a rotation that gives the next turn to whoever has waited longest.
 - Create public add links so people without accounts can add a fixed number of
   titles.
 - Share a bowl you own from its header, which opens Invitations on that bowl.
-- Pour a starter pack (a filmography or Best Picture winners by decade) into a
-  bowl you own so it can reach a first draw before everyone has added titles.
 
 **Movies**
 
@@ -547,8 +545,7 @@ they are the atomic and permission-checked path):
 `save_bowl_draw_access`, `save_bowl_draw_method`, `create_owned_bowl`,
 `transfer_owned_bowl`, `delete_owned_bowl`, `set_own_bowl_movie_pin`,
 `update_own_bowl_movie_note`, `remove_own_bowl_movie`, `consume_bowl_add_link`,
-`install_bowl_starter_pack`, `remove_bowl_starter_pack`,
-`claim_bowl_starter_pack_movie`, `record_solo_draw`, `undo_solo_draw`,
+`record_solo_draw`, `undo_solo_draw`,
 `create_manual_watch_event`, `update_user_watch_event`,
 `update_own_watch_event_note`, `delete_user_watch_event`.
 
@@ -721,8 +718,7 @@ redeploy (open clients can retain a cached result for ten minutes). The schema
 rollback is in `supabase/rollback/20260830120000_remove_title_provider_links.sql`;
 revert the server's cleanup call before removing its RPC.
 
-The account-deletion, provider-lookup, filter-metadata warmup, starter-pack
-candidate, starter-pack photo, departure and feedback URLs share `api/movie-cache.js` through
+The account-deletion, provider-lookup, filter-metadata warmup, departure and feedback URLs share `api/movie-cache.js` through
 explicit rewrites in `vercel.json`. Their private
 handlers live in `api/_lib/`; keeping them together holds the deployment at
 Vercel Hobby's 12-function limit without changing the client URLs or

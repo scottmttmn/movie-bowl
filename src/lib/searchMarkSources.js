@@ -12,7 +12,7 @@ export async function fetchSearchMarkSources({ userId, bowlIds, client = supabas
   const [slips, watchEvents] = await Promise.all([
     readAllRows(() => client
       .from("bowl_movies")
-      .select("id, bowl_id, tmdb_id, added_by, starter_pack")
+      .select("id, bowl_id, tmdb_id, added_by")
       .in("bowl_id", bowlIds)
       .is("drawn_at", null)
       .gt("tmdb_id", 0)

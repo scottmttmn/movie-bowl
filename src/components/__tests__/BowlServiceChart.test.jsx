@@ -154,7 +154,7 @@ describe("BowlServiceChart", () => {
     expect(screen.getByText(/1 movie hasn't been checked yet/)).toBeInTheDocument();
   });
 
-  it("reads again when this bowl changes, such as a starter pack going in", async () => {
+  it("reads again when this bowl changes, such as a movie going in", async () => {
     mocks.state.rows = [row(1, ["Max"])];
     supabase.rpc.mockClear();
     render(<BowlServiceChart bowlId="bowl-1" />);

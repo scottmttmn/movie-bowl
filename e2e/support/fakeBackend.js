@@ -103,10 +103,6 @@ function createInitialState() {
     // question, and every question asked. A question not listed has no topic.
     helpTopics: {},
     helpQuestions: [],
-    // Starter pack photos by person; nobody has one unless a test seeds it.
-    starterPackPeople: {},
-    // Each pack's TMDB candidates by slug; a pack nobody seeded has none.
-    starterPackCandidates: {},
   };
 }
 
@@ -998,34 +994,6 @@ export class FakeBackend {
       return;
     }
 
-    // The install without its limits: the database suites hold those. This
-    // only has to put a pack's titles in the bowl the way the real one does.
-    if (rpcName === "install_bowl_starter_pack") {
-      const bowl = this.state.bowls.find((row) => row.id === args.p_bowl_id);
-      const now = new Date().toISOString();
-      const inserted = (args.p_movies || []).map((movie) => {
-        const row = {
-          ...movie,
-          id: nextId(this.state, "movie", "bowl_movies"),
-          bowl_id: args.p_bowl_id,
-          added_by: null,
-          added_by_name: args.p_pack_name,
-          starter_pack: args.p_pack_slug,
-          added_at: now,
-          drawn_at: null,
-          drawn_by: null,
-        };
-        this.state.bowl_movies.push(row);
-        return row.id;
-      });
-      if (bowl && !bowl.starter_pack) {
-        bowl.starter_pack = args.p_pack_slug;
-        bowl.starter_pack_installed_at = now;
-      }
-      await fulfillJson(route, { inserted, already_in_bowl: [], already_drawn: [], over_limit: [] });
-      return;
-    }
-
     if (rpcName === "draw_bowl_movie" || rpcName === "draw_bowl_movie_by_rotation") {
       const rotation = rpcName === "draw_bowl_movie_by_rotation" ? this.state.rotationDraw : null;
       const selectedId = rotation?.bowl_movie_id || args.p_bowl_movie_id;
@@ -1317,48 +1285,8 @@ export class FakeBackend {
         );
         return;
       }
-      const bowl = this.state.bowls.find((row) => row.id === movie.bowl_id);
-      if (movie.claimed_from_starter_pack && movie.claimed_from_starter_pack === bowl?.starter_pack) {
-        Object.assign(movie, {
-          added_by: null,
-          added_by_name: movie.claimed_from_starter_pack_name,
-          starter_pack: movie.claimed_from_starter_pack,
-          claimed_from_starter_pack: null,
-          claimed_from_starter_pack_name: null,
-          note: null,
-          is_pinned: false,
-        });
-        await fulfillJson(route, { id: movie.id, returned_to_pack: true, movie });
-        return;
-      }
       this.state.bowl_movies = this.state.bowl_movies.filter((row) => row !== movie);
       await fulfillJson(route, { id: movie.id, returned_to_pack: false, movie: null });
-      return;
-    }
-
-    // The claim without its locking: a pack slip of this title becomes the
-    // caller's, in place, remembering the pack it came from.
-    if (rpcName === "claim_bowl_starter_pack_movie") {
-      const movie = this.state.bowl_movies.find(
-        (row) =>
-          row.bowl_id === args.p_bowl_id &&
-          Number(row.tmdb_id) === Number(args.p_tmdb_id) &&
-          row.starter_pack &&
-          !row.drawn_at
-      );
-      if (!movie) {
-        await fulfillJson(route, { message: "This title is no longer in the pack.", code: "P0001" }, 400);
-        return;
-      }
-      Object.assign(movie, {
-        added_by: this.state.currentUser.id,
-        claimed_from_starter_pack: movie.starter_pack,
-        claimed_from_starter_pack_name: movie.added_by_name,
-        added_by_name: null,
-        starter_pack: null,
-        note: args.p_note ?? null,
-      });
-      await fulfillJson(route, [movie]);
       return;
     }
 
@@ -1437,7 +1365,6 @@ export class FakeBackend {
     if (rpcName === "get_bowl_rotation_queue") {
       const bowl = this.state.bowls.find((row) => row.id === args.p_bowl_id);
       const bucketOf = (row) => {
-        if (row.starter_pack) return null;
         if (row.added_by) return `user:${row.added_by}`;
         const name = String(row.added_by_name || "").trim();
         return name ? `guest:${name.toLowerCase()}` : "guest:Link Guest";
@@ -1625,16 +1552,6 @@ export class FakeBackend {
     const body = request.postDataJSON?.() ?? null;
     this.requests.push({ method, pathname: url.pathname, body });
 
-    if (url.pathname === "/api/starter-packs/candidates" && method === "GET") {
-      await fulfillJson(route, { candidates: this.state.starterPackCandidates[url.searchParams.get("pack")] || [] });
-      return;
-    }
-
-    if (url.pathname === "/api/starter-packs/people" && method === "GET") {
-      await fulfillJson(route, { people: this.state.starterPackPeople });
-      return;
-    }
-
     if (url.pathname === "/api/provider-links/lookup" && method === "POST") {
       await fulfillJson(route, { links: this.state.providerLinks[body.id] || [] });
       return;
@@ -1697,8 +1614,7 @@ export class FakeBackend {
 
     if (url.pathname === "/api/tmdb/movie/details" && method === "GET") {
       const creditMovies = Object.values(this.state.tmdbPersonMovies).flatMap((credits) => [...credits.acting, ...credits.directing]);
-      const packMovies = Object.values(this.state.starterPackCandidates).flat();
-      const movie = [...this.state.tmdbSearchResults, ...creditMovies, ...packMovies].find((row) => String(row.id) === url.searchParams.get("id"));
+      const movie = [...this.state.tmdbSearchResults, ...creditMovies].find((row) => String(row.id) === url.searchParams.get("id"));
       const wikidataId = this.state.tmdbWikidataIds[url.searchParams.get("id")] || null;
       await fulfillJson(route, { ...movie, runtime: 110, genres: [{ name: "Drama" }], overview: "A movie for the next gathering.", external_ids: { wikidata_id: wikidataId } });
       return;

@@ -14,7 +14,7 @@ export default function useBowlServiceChart(bowlId) {
   const [read, setRead] = useState(null);
   const [revision, setRevision] = useState(0);
 
-  // Installing or removing a starter pack happens on the same page, so the
+  // The header's + adds to this bowl from the same page, so the
   // chart has to hear about it rather than wait for the next visit. The old
   // bars stay up while the new read is out.
   useEffect(() => subscribeBowlChanges((change) => {

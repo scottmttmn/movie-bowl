@@ -584,13 +584,6 @@ vi.mock("../../lib/supabase", () => ({ supabase: mocks.supabase }));
 vi.mock("../../lib/inviteEmails", () => ({
   sendInviteEmails: mocks.sendInviteEmails,
 }));
-// The starter pack section asks a serverless route for its people's photos,
-// which this suite has no reason to exercise; without this every render logs a
-// failed fetch. The section's own tests cover the photos.
-vi.mock("../../lib/starterPacks", async () => ({
-  ...(await vi.importActual("../../lib/starterPacks")),
-  fetchStarterPackPeople: vi.fn(async () => ({})),
-}));
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
   return {
@@ -1045,7 +1038,6 @@ describe("BowlSettings integration", () => {
     });
     expect(screen.getByRole("heading", { name: "Drawing" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Add links" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Starter pack" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Add links/ })).not.toBeInTheDocument();
   });
 
@@ -1478,17 +1470,15 @@ describe("BowlSettings integration", () => {
     ).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "#drawing",
-      "#starter-pack",
       "#streaming",
       "#people",
       "#add-links",
     ]);
     // Owner is always allowed, plus the one selected member.
     expect(links[0]).toHaveTextContent("Rotation • 2 can draw");
-    await waitFor(() => expect(links[1]).toHaveTextContent("None"));
-    await waitFor(() => expect(links[2]).toHaveTextContent("None on paid services"));
-    expect(links[3]).toHaveTextContent("2 members • 1 pending");
-    expect(links[4]).toHaveTextContent("0 active of 1");
+    await waitFor(() => expect(links[1]).toHaveTextContent("None on paid services"));
+    expect(links[2]).toHaveTextContent("2 members • 1 pending");
+    expect(links[3]).toHaveTextContent("0 active of 1");
   });
 
   it("keeps owner-only state out of a member's header nav", async () => {
@@ -1526,8 +1516,8 @@ describe("BowlSettings integration", () => {
     ).getAllByRole("link");
     expect(links[0]).toHaveTextContent("Rotation");
     expect(links[0]).not.toHaveTextContent("can draw");
-    expect(links[3]).toHaveTextContent("2 members");
-    expect(links[3]).not.toHaveTextContent("pending");
+    expect(links[2]).toHaveTextContent("2 members");
+    expect(links[2]).not.toHaveTextContent("pending");
   });
 
   it("confirms on the copy button itself, not only in the page banner", async () => {

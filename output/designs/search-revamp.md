@@ -239,14 +239,9 @@ later-page error keep the existing rows and offer retry. Apply one explicit,
 consistent adult-content exclusion, including to credit-derived movies. Keep
 movies with missing dates or posters.
 
-The credits lookup is shared with starter-pack filmographies
-(`starter-packs.md`), but only its base: fetching a person's movie credits,
-deduplicating them by movie, and classifying Directing by `job`. The filters on
-top are each product's own. Search shows every feature credit in the chosen
-role, because the movie someone half-remembers may be a small part. A pack
-also keeps only principal roles above a minimum vote count, because a pack is
-a curated selection and cameos would fill it. Whichever ships first builds the
-base once; neither inherits the other's filters.
+The credits lookup fetches a person's movie credits, deduplicates them by
+movie, and classifies Directing by `job`. Search shows every feature credit in
+the chosen role, because the movie someone half-remembers may be a small part.
 
 ## Engineering boundaries
 
