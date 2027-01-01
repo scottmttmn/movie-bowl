@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import HoldToDrawButton from "../components/HoldToDrawButton";
 import BowlStatLine from "../components/BowlStatLine";
 import WatchedMoviesStrip from "../components/WatchedMoviesStrip";
@@ -31,6 +31,7 @@ import CreateBowlModal from "../components/CreateBowlModal";
 import useCreateBowl from "../hooks/useCreateBowl";
 import useUserBowls from "../hooks/useUserBowls";
 import useBowl from "../hooks/useBowl";
+import { getBowlJoinCode } from "../lib/bowlInvites";
 import useBowlPeople from "../hooks/useBowlPeople";
 import useBowlMix from "../hooks/useBowlMix";
 import useSkipSeen from "../hooks/useSkipSeen";
@@ -216,6 +217,9 @@ export default function BowlDashboard() {
     // draw, so each opening asks for a fresh read rather than trusting one
     // taken before someone joined.
     const [peopleOpenings, setPeopleOpenings] = useState(0);
+    // While a join code is on the sheet, the roster listens for who scans it.
+    const [isJoinCodeUp, setIsJoinCodeUp] = useState(false);
+    const getJoinCode = useCallback(() => getBowlJoinCode(bowlId), [bowlId]);
     const openPeople = (mode) => {
       setPeopleMode(mode);
       setPeopleOpenings((count) => count + 1);
@@ -632,11 +636,6 @@ export default function BowlDashboard() {
     });
     const mixGuestKeys = useMemo(() => bowlMix.guests.map((guest) => mixGuestKey(guest.userId)), [bowlMix.guests]);
     const hasRoomToAsk = canCurrentUserDraw && (roomMemberCount || 0) + mixGuestKeys.length > 1;
-    // Friends count in the room's head count while they are here, the way
-    // the people sheet lists them.
-    const roomPeopleCount = typeof currentBowlMemberCount === "number"
-      ? currentBowlMemberCount + mixGuestKeys.length
-      : currentBowlMemberCount;
     const asksWhoIsHere = hasRoomToAsk && !skipAsk;
     // Read ahead while the draw asks who's here, so the sheet opens on names
     // rather than placeholders the moment Draw is tapped -- and whenever
@@ -646,7 +645,29 @@ export default function BowlDashboard() {
       enabled: showPeople || asksWhoIsHere || (selectedDetailContext === "myAdds" && !isSlipBowl) || (hasRoomToAsk && storedAwayKeys.length > 0),
       includeInvites: isCurrentUserOwner,
       refreshKey: `${peopleOpenings}|${roomMemberCount}`,
+      watching: showPeople && isJoinCodeUp,
     });
+    // Friends count in the room's head count while they are here, the way
+    // the people sheet lists them: once, for one who has since joined.
+    const visitorCount = bowlMix.guests.filter((guest) => !memberIds.includes(guest.userId)
+      && !bowlPeople.members.some((member) => member.userId === guest.userId)).length;
+    const roomPeopleCount = typeof currentBowlMemberCount === "number"
+      ? currentBowlMemberCount + visitorCount
+      : currentBowlMemberCount;
+    // The sheet can be first to find that someone joined. The counts around it
+    // come from the account's bowls, so those are read again, once for each
+    // difference: a roster this account sees only part of must not loop.
+    const rosterSize = showPeople && bowlPeople.status === "ready" && !bowlPeople.isRefreshing
+      ? new Set([...bowlPeople.members.map((member) => member.userId), bowlOwnerId].filter(Boolean)).size
+      : null;
+    const rosterMismatch = useRef(null);
+    useEffect(() => {
+      if (!rosterSize || typeof currentBowlMemberCount !== "number" || rosterSize === currentBowlMemberCount) return;
+      const mismatch = `${bowlId}|${rosterSize}|${currentBowlMemberCount}`;
+      if (rosterMismatch.current === mismatch) return;
+      rosterMismatch.current = mismatch;
+      void refreshBowlContext({ force: true });
+    }, [bowlId, rosterSize, currentBowlMemberCount, refreshBowlContext]);
     // Someone who has left since being marked away has no seat to be missing
     // from, and the sheet offers no check to bring them back: their slips
     // stay in like any former member's.
@@ -2273,6 +2294,7 @@ return (
                 showCounts={!skipSeen.isPending && (drawPoolStatus === DRAW_POOL_STATUS.ready || drawPoolStatus === DRAW_POOL_STATUS.unfiltered)}
                 isOwner={isCurrentUserOwner}
                 onInvite={() => navigate(`/invites?bowl=${bowlId}#invite-people`)}
+                joinCode={isCurrentUserOwner ? { getCode: getJoinCode, setWatching: setIsJoinCodeUp } : null}
                 onClose={() => { setShowPeople(false); setPeopleMode("list"); }}
                 turns={rotationTurns}
                 isOrderPending={isRotationOrderPending}

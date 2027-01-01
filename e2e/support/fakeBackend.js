@@ -925,6 +925,33 @@ export class FakeBackend {
       return;
     }
 
+    // The code an owner shows someone beside them: one person, then a new one.
+    if (rpcName === "get_bowl_join_code") {
+      this.state.joinCodes ||= {};
+      const live = Object.keys(this.state.joinCodes)
+        .find((token) => this.state.joinCodes[token].bowlId === args.p_bowl_id && !this.state.joinCodes[token].used);
+      const token = live || `join-${args.p_bowl_id}-${Object.keys(this.state.joinCodes).length + 1}`;
+      this.state.joinCodes[token] ||= { bowlId: args.p_bowl_id, used: false };
+      await fulfillJson(route, [{ token, seconds_left: 600 }]);
+      return;
+    }
+
+    if (rpcName === "join_bowl_with_code") {
+      const code = this.state.joinCodes?.[args.p_token];
+      const userId = this.state.currentUser.id;
+      const isMember = code && this.state.bowl_members.some((row) => row.bowl_id === code.bowlId && row.user_id === userId);
+      if (!code || (code.used && !isMember)) {
+        await fulfillJson(route, { code: "P0001", message: "This code has expired or was already used. Ask for a new one." }, 400);
+        return;
+      }
+      if (!isMember) {
+        code.used = true;
+        this.state.bowl_members.push({ bowl_id: code.bowlId, user_id: userId, role: "Member" });
+      }
+      await fulfillJson(route, code.bowlId);
+      return;
+    }
+
     if (rpcName === "accept_bowl_invite") {
       const email = String(this.state.currentUser.email || "").trim().toLowerCase();
       const invite = this.state.bowl_invites.find((row) => row.token === args.p_token

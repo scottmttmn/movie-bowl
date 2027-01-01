@@ -138,6 +138,10 @@ describe("api/feedback", () => {
     expect(rpcMock.mock.calls[1][1].p_page).toBe("/accept-invite/:token");
     await handler(createRequest({ message: "hi", page: "/%61dd-to-bowl/secret-token" }), createRes());
     expect(rpcMock.mock.calls[2][1].p_page).toBe("/add-to-bowl/:token");
+    for (const route of ["join", "mix", "w"]) {
+      await handler(createRequest({ message: "hi", page: `/${route}/secret-token` }), createRes());
+      expect(rpcMock.mock.calls.at(-1)[1].p_page).toBe(`/${route}/:token`);
+    }
   });
 
   it("passes the database's rate limit back without mailing", async () => {

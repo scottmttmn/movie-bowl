@@ -57,8 +57,9 @@ function escapeHtml(value) {
   );
 }
 
-// Invite and guest add-link routes carry a credential as their second segment.
-// The same rule as src/lib/feedback.js, which api/ cannot import.
+// Invite, scanned-code and shared-link routes carry a credential as their
+// second segment. The same rule as src/lib/feedback.js, which api/ cannot
+// import.
 function redactPage(path) {
   // Normalize the way the router reads a path -- decoded, any case, repeated
   // slashes ignored -- so that every spelling of a token route is caught.
@@ -74,7 +75,7 @@ function redactPage(path) {
     .join("/")
     .split("/")
     .filter(Boolean);
-  if (segments.length > 1 && /^(accept-invite|add-to-bowl)$/i.test(segments[0].trim())) {
+  if (segments.length > 1 && /^(accept-invite|join|mix|add-to-bowl|w)$/i.test(segments[0].trim())) {
     return `/${segments[0].trim().toLowerCase()}/:token`;
   }
   return path;

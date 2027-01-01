@@ -107,8 +107,8 @@ export const HELP_TOPICS = [
   },
   {
     id: "invite_people",
-    ask: "Invite, add or share with a friend, partner or family member so they can join the bowl.",
-    answer: "Invite people by email from Invitations. Only the bowl's owner can invite.",
+    ask: "Invite, add or share with a friend, partner or family member so they can join the bowl; a code to scan to join.",
+    answer: "Owners invite by email here, or show a code to scan from the people count under the bowl.",
     // Invitations picks the home bowl unless told otherwise; the question was
     // about the bowl on screen.
     to: "/invites?bowl=:bowlId",

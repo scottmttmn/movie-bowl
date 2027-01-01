@@ -30,6 +30,7 @@ select is(
     order by 1
   ),
   array[
+    'bowl_join_codes',
     'bowl_mix_draw_guests',
     'bowl_mix_guests',
     'bowl_mix_links',

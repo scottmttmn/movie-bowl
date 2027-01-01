@@ -1,7 +1,8 @@
 import { supabase } from "./supabase";
 import { APP_BUILD_ID } from "../utils/appVersion";
 
-// Routes whose second segment is a credential: an invite or a guest add link.
+// Routes whose second segment is a credential: an invite, a scanned code
+// or a shared link.
 export function redactPage(path) {
   // Normalize the way the router reads a path -- decoded, any case, repeated
   // slashes ignored -- so that every spelling of a token route is caught.
@@ -17,7 +18,7 @@ export function redactPage(path) {
     .join("/")
     .split("/")
     .filter(Boolean);
-  if (segments.length > 1 && /^(accept-invite|add-to-bowl|w)$/i.test(segments[0].trim())) {
+  if (segments.length > 1 && /^(accept-invite|join|mix|add-to-bowl|w)$/i.test(segments[0].trim())) {
     return `/${segments[0].trim().toLowerCase()}/:token`;
   }
   return path;
