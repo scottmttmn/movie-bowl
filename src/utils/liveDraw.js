@@ -3,7 +3,7 @@
 // the bowl first and opens nothing the database does not show was drawn, so
 // a malformed or invented announcement can at worst be ignored.
 
-import { getContributorBucketKey, isStarterPackMovie } from "./drawBuckets.js";
+import { getContributorBucketKey } from "./drawBuckets.js";
 
 export const LIVE_DRAW_VERSION = 1;
 const MAX_TITLE_LENGTH = 300;
@@ -50,7 +50,7 @@ function parsePeople(raw) {
 // malformed one is dropped here rather than met by the stage mid-render.
 function parsePreview(raw) {
   if (!isPlainObject(raw) || !["people", "bowl"].includes(raw.stage)) return null;
-  if (!isCount(raw.total) || (raw.sharedCount !== undefined && !isCount(raw.sharedCount))) return null;
+  if (!isCount(raw.total)) return null;
   const people = parsePeople(raw.people);
   if (!people || people.some((person) => person.count === undefined)) return null;
   if (raw.stage === "people" && people.length === 0) return null;
@@ -59,7 +59,6 @@ function parsePreview(raw) {
     stage: raw.stage,
     mode: raw.mode === "turn" ? "turn" : "random",
     people,
-    sharedCount: raw.sharedCount ?? 0,
     total: raw.total,
   };
 }
@@ -82,7 +81,7 @@ function parseRevealPerson(raw) {
 function parseReveal(raw) {
   if (!isPlainObject(raw) || !isPlainObject(raw.title)) return null;
   const { title } = raw;
-  if (!["random", "pinned"].includes(title.mode) || !["person", "bowl", "pack"].includes(title.scope)) return null;
+  if (!["random", "pinned"].includes(title.mode) || !["person", "bowl"].includes(title.scope)) return null;
   if (title.count !== null && title.count !== undefined && !isCount(title.count)) return null;
   if (title.personLabel !== undefined && typeof title.personLabel !== "string") return null;
   const person = parseRevealPerson(raw.person);
@@ -136,11 +135,9 @@ export function findAnnouncedDraw(watched, bowlMovieId, { now = Date.now(), play
 // person-first or rotation reveal names whose pile the title came from; for an
 // owned slip that has to be its contributor, or the replay would land on
 // someone the draw did not pick, so it is left out and the movie simply opens.
-// A pack slip belongs to no one and spends whichever turn the draw chose, which
-// only the drawing screen knew.
 export function verifyAnnouncedReveal(reveal, drawn) {
   if (!reveal || !drawn) return null;
   const chosenKey = reveal.person?.chosenKey;
-  if (!chosenKey || isStarterPackMovie(drawn)) return reveal;
+  if (!chosenKey) return reveal;
   return chosenKey === getContributorBucketKey(drawn) ? reveal : null;
 }

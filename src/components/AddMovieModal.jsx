@@ -14,7 +14,7 @@ import TrailerEmbed from "./TrailerEmbed";
 import TrashButton from "./TrashButton";
 import PersonalCommentSection from "./PersonalCommentSection";
 import MovieThumbs, { BowlThumbs } from "./MovieThumbs";
-import { getMovieAttributionLabel, isStarterPackMovie } from "../utils/drawBuckets";
+import { getMovieAttributionLabel } from "../utils/drawBuckets";
 import { getMovieReleaseStatus } from "../utils/movieReleaseStatus";
 import WikipediaLink from "./WikipediaLink";
 import OwnedMovieToggle from "./OwnedMovieToggle";
@@ -617,14 +617,6 @@ export default function AddMovieModal({
                     {releaseStatus.milestones.slice(0, 3).map((milestone) => milestone.label).join(" • ")}
                   </p>
                 )}
-                {/* A pack pick names no person, so where a name would go it
-                    names the pack, in the same quiet line. The paper slip used
-                    to stand here and sat in the trailer button's row. */}
-                {addedByLabel && isStarterPackMovie(movie) && (
-                  <p className="mt-3 break-words text-sm text-slate-400">
-                    <span>From the</span>{" "}<span className="text-slate-200">{addedByLabel}</span>{" "}<span>pack</span>
-                  </p>
-                )}
                 {tonightSlipNote && (
                   <figure className="tonight-slip mt-3">
                     {contributorInitial && <span className="tonight-slip-avatar" title={addedByLabel}>{contributorInitial}</span>}
@@ -632,7 +624,7 @@ export default function AddMovieModal({
                     <figcaption className="sr-only">From {addedByLabel}</figcaption>
                   </figure>
                 )}
-                {addedByLabel && !isStarterPackMovie(movie) && !tonightSlipNote && (
+                {addedByLabel && !tonightSlipNote && (
                   <p className="mt-3 break-words text-sm text-slate-400">
                     <span>Added by</span>{" "}<span className="text-slate-200">{addedByLabel}</span>
                   </p>

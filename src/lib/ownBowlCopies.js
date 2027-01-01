@@ -92,9 +92,8 @@ export async function findOwnUndrawnBowlCopies({ tmdbId = null, bowlMovieId = nu
 }
 
 /**
- * Removes the chosen copies through remove_own_bowl_movie, the one path that
- * returns a claimed starter-pack title to its pack instead of deleting it. The
- * RPC re-asserts ownership and undrawn state: the list was built before the
+ * Removes the chosen copies through remove_own_bowl_movie, which
+ * re-asserts ownership and undrawn state: the list was built before the
  * dialog opened, and a copy somebody drew in the meantime is no longer yours
  * to remove.
  */

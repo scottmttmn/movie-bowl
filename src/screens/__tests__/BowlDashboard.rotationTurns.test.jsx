@@ -104,7 +104,7 @@ vi.mock("../../hooks/useDrawPoolCount", async () => {
       status: mocks.state.poolStatus,
       poolCount: mocks.state.poolStatus === "counting" ? null : 3,
       totalCount: 3,
-      contributorReach: { totalCount: 0, reachedCount: 0, packTitleCount: 0, excludedNames: [] },
+      contributorReach: { totalCount: 0, reachedCount: 0, excludedNames: [] },
       streamingMatch: { status: "idle", matchCount: 0, topService: null, topServiceCount: 0 },
       eligibleMovieIds: mocks.state.eligibleMovieIds,
       lookupProgress: null,
@@ -148,10 +148,6 @@ vi.mock("../../hooks/useUserStreamingServices", () => ({
 }));
 
 vi.mock("../../lib/supabase", () => ({ supabase: mocks.supabase }));
-vi.mock("../../lib/starterPacks", async () => ({
-  ...(await vi.importActual("../../lib/starterPacks")),
-  fetchStarterPackPeople: vi.fn(async () => ({})),
-}));
 vi.mock("../../lib/streamingProviders", () => ({
   fetchStreamingProviders: vi.fn(async () => ({ providers: [], region: "US", fetchedAt: null })),
 }));

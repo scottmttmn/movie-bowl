@@ -23,8 +23,6 @@ export function summarizeContributorReach(poolMovies = [], candidates = []) {
   const labelsByKey = new Map();
   (poolMovies || []).forEach((movie) => {
     const key = getContributorBucketKey(movie);
-    // A starter pack is not a contributor, so it is never reached or excluded.
-    if (key === null) return;
     // First non-empty label wins: a contributor's rows all resolve to the same
     // person, but only some of them may carry a display name.
     if (!labelsByKey.get(key)) labelsByKey.set(key, getMovieAttributionLabel(movie));
@@ -38,11 +36,6 @@ export function summarizeContributorReach(poolMovies = [], candidates = []) {
 
   return {
     totalCount: labelsByKey.size,
-    // With every person excluded, whatever the pool still holds is pack titles,
-    // and the draw is a flat pick among them rather than nothing at all.
-    packTitleCount: (candidates || []).filter(
-      (candidate) => getContributorBucketKey(candidate) === null
-    ).length,
     reachedCount: labelsByKey.size - excluded.length,
     // Unnamed contributors still count as excluded; they just cannot be listed.
     excludedNames: excluded

@@ -59,8 +59,8 @@ test("pages Watch History by month and logs a movie on the day tapped", async ({
   await expect(editor.getByTestId("log-day")).toHaveText("Tuesday, July 8, 2025");
   await editor.getByRole("button", { name: "Close" }).first().click();
 
-  // The calendar is still the view after a reload, and the year followed it.
+  // The calendar is still the view after a reload, open on this month again.
   await page.reload();
   await expect(page.getByRole("grid")).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Year watched" })).toHaveValue("2026");
+  await expect(page.getByRole("combobox", { name: "Year watched" })).toHaveValue(await page.evaluate(() => String(new Date().getFullYear())));
 });

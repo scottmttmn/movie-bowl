@@ -186,14 +186,6 @@ export const HELP_TOPICS = [
     label: "Draw",
   },
   {
-    id: "starter_pack",
-    ask: "The bowl is empty; get movie ideas; add a bunch of movies at once; starter pack.",
-    answer: "A starter pack fills the bowl with a set of movies. The owner adds one in Bowl settings.",
-    to: "/bowl/:bowlId/settings",
-    target: "starter-pack",
-    label: "Starter packs",
-  },
-  {
     id: "create_bowl",
     ask: "Make or create another or a new bowl; separate bowls for different people.",
     answer: "Make a new bowl from My Bowls.",

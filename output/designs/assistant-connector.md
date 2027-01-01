@@ -58,13 +58,13 @@ Meta's hosts.
 | `search_movies` | TMDB title search with ids and years |
 | `add_to_bowl` | A TMDB movie into a movie bowl, a slip into an anything bowl, or a custom title; the home bowl when none is named |
 | `draw_from_bowl` | A real draw: the bowl's method, the account's saved filters, everyone present |
-| `list_bowl` | The person's own slips still in a bowl and any starter pack titles, with only a count for everyone else |
+| `list_bowl` | The person's own slips still in a bowl, with only a count for everyone else |
 
 `list_bowl` says what My Movies shows. What someone else put in is not told
 until it is drawn; their counts are the ones the people sheet already shows.
 
 `add_to_bowl` follows the app's add: a title already in the bowl is reported
-with who added it, a starter-pack copy is claimed, the 500-slip limit holds,
+with who added it, the 500-slip limit holds,
 and the new title's filter metadata is warmed. It does not warm Watchmode
 links, which the draw warms anyway.
 

@@ -51,14 +51,6 @@
       "destination": "/api/movie-cache?action=warm-filter-metadata"
     },
     {
-      "source": "/api/starter-packs/candidates",
-      "destination": "/api/movie-cache?action=starter-pack-candidates"
-    },
-    {
-      "source": "/api/starter-packs/people",
-      "destination": "/api/movie-cache?action=starter-pack-people"
-    },
-    {
       "source": "/api/feedback",
       "destination": "/api/movie-cache?action=feedback"
     },

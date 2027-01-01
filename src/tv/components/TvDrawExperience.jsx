@@ -8,7 +8,7 @@ import AvailabilityAttribution from "../../components/AvailabilityAttribution";
 import { getBackdropUrl } from "../../utils/getBackdropUrl";
 import { getPosterUrl } from "../../utils/getPosterUrl";
 import { getProviderLogoUrl } from "../../utils/getProviderLogoUrl";
-import { getMovieAttributionLabel, isStarterPackMovie } from "../../utils/drawBuckets";
+import { getMovieAttributionLabel } from "../../utils/drawBuckets";
 import { getMovieReleaseStatus } from "../../utils/movieReleaseStatus";
 import { normalizeRentalStore } from "../../utils/rentalStores";
 import { isFailedLaunchUrl } from "../../utils/webLaunch";
@@ -203,7 +203,7 @@ function TvTonightPick({
   const [loadedLogoUrl, setLoadedLogoUrl] = useState(null);
   const [failedLogoUrl, setFailedLogoUrl] = useState(null);
   const trailer = movie.trailer;
-  const author = noteAuthor || (isStarterPackMovie(movie) ? null : getMovieAttributionLabel(movie));
+  const author = noteAuthor || getMovieAttributionLabel(movie);
   const authorInitial = String(author || "").trim().charAt(0).toUpperCase();
   const primaryStore = offersRent ? rentCandidate.storeName : null;
   const otherLogos = [];

@@ -36,9 +36,7 @@ resolved pool and the persisted result:
   `getDrawReveal` from the same pool the method selected from. Person-first
   reports the turn it spent (`turnBucketKey`); rotation's turn is the drawn
   slip's contributor.
-- A stage the client cannot verify is left out, not guessed. Rotation's
-  database does not say whose turn a starter pack slip spent, so that reveal
-  has no person stage and says only "From the starter pack".
+- A stage the client cannot verify is left out, not guessed.
 - A stage the method does not have is never shown. Title-first has no person
   stage at all, and leaving it out is itself the explanation.
 
@@ -56,7 +54,6 @@ Also:
   drama, not information.
 - A pinned pick lands as the pin, with no shuffle, which shows the pin being
   honoured without saying so. Title-first never shows one: pins do nothing there.
-- Nobody owns an eligible title, so the pack is the draw: no person stage.
 - More than eight people: the chosen person is always kept, the rest trimmed,
   with a "+N" chip.
 - The copy describes what happened, never the odds. Odds belong to the method's
@@ -81,7 +78,7 @@ pills, read from the registry's `steps`, and light up as each stage lands.
 | Title-first | Every slip rises as one crowd, "14 movies", swirling while a light flickers between slips. | The flicker slows onto one slip, which is pulled forward and unfolds. |
 
 A pinned pick lifts straight off the top of the pile, with its pin showing,
-instead of fanning. One person, a pack-only pool, or a result with no person
+instead of fanning. One person, or a result with no person
 stage plays as the crowd. Past eight people the rest share a "+N" pile, whose tag
 names the drawn person when that pile is the one drawn.
 
@@ -104,8 +101,7 @@ locked transaction ranked them, each with a `never_drawn` flag
 (`20260928120000_return_rotation_queue.sql`). It carries order and never dates,
 because a date would surface a draw its owner removed from the bowl's history. A
 queue that does not put the drawn person first, or does not match the pool, is
-dropped and the turn simply steps forward. Returning the turn also means a
-rotation pack slip now has a person stage.
+dropped and the turn simply steps forward.
 
 ### Timing
 

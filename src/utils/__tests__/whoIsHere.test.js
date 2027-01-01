@@ -15,14 +15,13 @@ describe("whoIsHere", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps the slips of the people here, pack titles and link guests", () => {
+  it("keeps the slips of the people here and link guests", () => {
     const movies = [
       { id: 1, added_by: "u1" },
       { id: 2, added_by: "u2" },
       { id: 3, added_by: null, added_by_name: "Jo" },
-      { id: 4, added_by: "u2", starter_pack: "best-picture" },
     ];
-    expect(filterPresentMovies(movies, ["user:u2"]).map((movie) => movie.id)).toEqual([1, 3, 4]);
+    expect(filterPresentMovies(movies, ["user:u2"]).map((movie) => movie.id)).toEqual([1, 3]);
     expect(filterPresentMovies(movies, [])).toBe(movies);
     expect(filterPresentMovies(null, ["user:u2"])).toEqual([]);
   });

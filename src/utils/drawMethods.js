@@ -1,4 +1,4 @@
-import { getContributorBucketKey, isStarterPackMovie } from "./drawBuckets.js";
+import { getContributorBucketKey } from "./drawBuckets.js";
 
 export const DEFAULT_DRAW_METHOD = "person_first";
 
@@ -13,41 +13,23 @@ function pickUniform(items, randomFn) {
   return items[index];
 }
 
-// People's piles, keyed by contributor, with the pack's slips kept apart: they
-// join whichever pile is chosen rather than being one.
+// People's piles, keyed by contributor.
 function groupByContributor(items) {
   const buckets = new Map();
-  const shared = [];
 
   items.forEach((item) => {
-    const movie = getMovieFromItem(item);
-    if (isStarterPackMovie(movie)) {
-      shared.push(item);
-      return;
-    }
-    const bucketKey = getContributorBucketKey(movie);
+    const bucketKey = getContributorBucketKey(getMovieFromItem(item));
     if (!buckets.has(bucketKey)) buckets.set(bucketKey, []);
     buckets.get(bucketKey).push(item);
   });
 
-  return { buckets: Array.from(buckets.entries()), shared };
+  return Array.from(buckets.values());
 }
 
-// A person, uniformly, then a title from their pile plus the pack's, the pin
-// first. When nobody has an eligible title the pack is the draw, and no one's
-// turn is spent. The turn is returned so a pack win can be recorded as the
-// person's: a bowl that later switches to rotation needs to know.
-function choosePersonFirst(pool, randomFn) {
-  const { buckets, shared } = groupByContributor(pool);
-  if (buckets.length === 0) {
-    return { selected: pickUniform(shared, randomFn), turnBucketKey: null };
-  }
-  const [turnBucketKey, bucket] = pickUniform(buckets, randomFn);
-  const pinned = bucket.find((item) => getMovieFromItem(item)?.is_pinned);
-  return {
-    selected: pinned || pickUniform([...bucket, ...shared], randomFn),
-    turnBucketKey,
-  };
+// A person, uniformly, then a title from their pile, the pin first.
+function pickPersonFirst(pool, randomFn) {
+  const bucket = pickUniform(groupByContributor(pool), randomFn);
+  return bucket.find((item) => getMovieFromItem(item)?.is_pinned) || pickUniform(bucket, randomFn);
 }
 
 const PERSON_FIRST = {
@@ -73,11 +55,8 @@ const PERSON_FIRST = {
   reachCaveat: "",
   honorsPin: true,
   selectionMode: "client",
-  choose(pool, { randomFn = Math.random } = {}) {
-    return choosePersonFirst(pool, randomFn);
-  },
   pick(pool, { randomFn = Math.random } = {}) {
-    return choosePersonFirst(pool, randomFn).selected;
+    return pickPersonFirst(pool, randomFn);
   },
 };
 
@@ -136,11 +115,4 @@ export function normalizeDrawMethod(value) {
 
 export function getDrawMethod(value) {
   return DRAW_METHODS[normalizeDrawMethod(value)];
-}
-
-// The pick plus whose turn it spent, for a client-selected method. Only a
-// method with turns reports one.
-export function chooseWithMethod(method, pool, options) {
-  if (typeof method.choose === "function") return method.choose(pool, options);
-  return { selected: method.pick(pool, options), turnBucketKey: null };
 }

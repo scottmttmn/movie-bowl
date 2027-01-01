@@ -1,7 +1,6 @@
 import MovieActionCard from "./MovieActionCard";
 import { ListSearchField, StripNoMatch } from "./ListSearch";
 import { filterByListQuery } from "../utils/listSearch";
-import StarterPackMark from "./StarterPackMark";
 import { MY_MOVIE_ELIGIBILITY_STATUS } from "../hooks/useMyMovieEligibility";
 import { DEFAULT_DRAW_METHOD, getDrawMethod } from "../utils/drawMethods";
 import { useBowlKind } from "../context/BowlKindContext";
@@ -16,7 +15,6 @@ export default function MyMoviesStrip({
   onRunEligibilityLookups,
   drawMethod = DEFAULT_DRAW_METHOD,
   onTogglePin,
-  packPeople = {},
   userStreamingServices = [],
   fetchProviders,
   // Opened from the magnifier in the section header, which the dashboard owns.
@@ -29,26 +27,20 @@ export default function MyMoviesStrip({
   const hasResolvedEligibility = eligibilityStatus === MY_MOVIE_ELIGIBILITY_STATUS.ready;
   const eligibleIdSet = new Set((eligibleMovieIds || []).map((id) => String(id)));
   const method = getDrawMethod(drawMethod);
-  const ownMovies = movies.filter((movie) => movie.source !== "pack");
-  const packMovies = movies.filter((movie) => movie.source === "pack");
-  const persistedMovies = ownMovies.filter((movie) => movie.local_status !== "syncing");
-  const syncingMovies = ownMovies.filter((movie) => movie.local_status === "syncing");
+  const persistedMovies = movies.filter((movie) => movie.local_status !== "syncing");
+  const syncingMovies = movies.filter((movie) => movie.local_status === "syncing");
   const isEligible = (movie) => eligibleIdSet.has(String(movie.id));
-  // The person's own picks lead and the pack follows them, each eligible first.
   const orderedMovies = hasResolvedEligibility
     ? [
         ...persistedMovies.filter((movie) => movie.is_pinned && isEligible(movie)),
         ...persistedMovies.filter((movie) => !movie.is_pinned && isEligible(movie)),
         ...persistedMovies.filter((movie) => !isEligible(movie)),
         ...syncingMovies,
-        ...packMovies.filter(isEligible),
-        ...packMovies.filter((movie) => !isEligible(movie)),
       ]
     : [
         ...persistedMovies.filter((movie) => movie.is_pinned),
         ...persistedMovies.filter((movie) => !movie.is_pinned),
         ...syncingMovies,
-        ...packMovies,
       ];
 
   const shownMovies = isSearching ? filterByListQuery(orderedMovies, query) : orderedMovies;
@@ -91,7 +83,6 @@ export default function MyMoviesStrip({
       <div className="flex flex-nowrap gap-3 overflow-x-auto pb-3 pt-1">
         {isSearching && shownMovies.length === 0 && <StripNoMatch />}
         {shownMovies.map((movie) => {
-          const isPack = movie.source === "pack";
           const isFilterExcluded =
             hasResolvedEligibility && movie.local_status !== "syncing" && !isEligible(movie);
 
@@ -105,9 +96,8 @@ export default function MyMoviesStrip({
               userStreamingServices={userStreamingServices}
               fetchProviders={fetchProviders}
               isFilterExcluded={isFilterExcluded}
-              isPinned={!isPack && Boolean(movie.is_pinned)}
-              onTogglePin={method.honorsPin && !isFilterExcluded && !isPack ? onTogglePin : undefined}
-              cornerMark={isPack ? <StarterPackMark movie={movie} people={packPeople} /> : null}
+              isPinned={Boolean(movie.is_pinned)}
+              onTogglePin={method.honorsPin && !isFilterExcluded ? onTogglePin : undefined}
             />
           );
         })}

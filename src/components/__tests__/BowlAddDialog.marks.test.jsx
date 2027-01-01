@@ -39,7 +39,7 @@ beforeEach(() => {
   mocks.search.mockResolvedValue({ page: 1, totalPages: 1, totalResults: results.length, results });
   mocks.add.mockImplementation(async (op) => ({ ok: true, movie: { ...op.movie, id: "slip", tmdb_id: op.movie.id } }));
   mocks.sources.mockResolvedValue({
-    slips: [{ bowl_id: "a", tmdb_id: 10, added_by: "casey", starter_pack: false }],
+    slips: [{ bowl_id: "a", tmdb_id: 10, added_by: "casey" }],
     watchEvents: [],
   });
 });

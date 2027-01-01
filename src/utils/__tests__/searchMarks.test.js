@@ -6,7 +6,7 @@ const bowls = [
   { id: "late", name: "Late Shift" },
   { id: "family", name: "Mom & Dad" },
 ];
-const slip = (bowl_id, tmdb_id, added_by = "me", extra = {}) => ({ bowl_id, tmdb_id, added_by, starter_pack: false, ...extra });
+const slip = (bowl_id, tmdb_id, added_by = "me", extra = {}) => ({ bowl_id, tmdb_id, added_by, ...extra });
 const mark = (options, id) => getSearchMark(buildSearchMarks({ bowlId: "friday", userId: "me", bowls, ...options }), { id });
 
 describe("search marks", () => {
@@ -19,10 +19,6 @@ describe("search marks", () => {
   it("marks someone else's slip as theirs, and still blocks the add while one slip per title holds", () => {
     expect(mark({ slips: [slip("friday", 10, "casey")] }, 10)).toEqual({ kind: "in_bowl", owner: "theirs", blocksAdd: true });
     expect(mark({ slips: [slip("friday", 10, "casey"), slip("friday", 10)] }, 10).owner).toBe("mine");
-  });
-
-  it("leaves a starter pack title addable, because adding it is how you claim it", () => {
-    expect(mark({ slips: [slip("friday", 10, null, { starter_pack: true })] }, 10)).toBeNull();
   });
 
   it("dates a title from your latest viewing and keeps its +", () => {

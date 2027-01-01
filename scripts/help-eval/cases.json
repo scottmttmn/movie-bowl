@@ -28,7 +28,7 @@
   { "q": "stop my kid from drawing", "topic": "draw_access" },
   { "q": "my partner is out tonight, can we draw without their movies", "topic": "whos_here" },
   { "q": "how do i turn off the who's here question", "topic": "whos_here" },
-  { "q": "our bowl is empty, give us ideas", "topic": "starter_pack" },
+  { "q": "our bowl is empty, give us ideas", "topic": null },
   { "q": "make a second bowl for horror night", "topic": "create_bowl" },
   { "q": "can I make a bowl for chores instead of movies", "topic": "anything_bowl" },
   { "q": "add a link to a date idea", "topic": "anything_bowl" },

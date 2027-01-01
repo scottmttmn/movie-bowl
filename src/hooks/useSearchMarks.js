@@ -31,7 +31,7 @@ export default function useSearchMarks({ sessionKey, open, userId, bowls, bowlId
   const marks = useMemo(() => {
     if (!sources || !bowlId) return null;
     const added = additions.map((entry) => ({
-      bowl_id: entry.bowlId, tmdb_id: entry.movie?.tmdb_id, added_by: userId, starter_pack: false,
+      bowl_id: entry.bowlId, tmdb_id: entry.movie?.tmdb_id, added_by: userId,
     }));
     return buildSearchMarks({ bowlId, userId, bowls, slips: [...sources.slips, ...added], watchEvents: sources.watchEvents });
   }, [sources, bowlId, userId, bowls, additions]);
