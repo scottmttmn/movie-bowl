@@ -28,6 +28,21 @@ where bowl.id = movie.bowl_id
   and movie.starter_pack is not null
   and movie.drawn_at is null;
 
+-- A pack title drawn in the last two hours can still be put back, and a return
+-- only restores a pack slip while its pack is installed. Made the owner's here
+-- as well, it goes back as an ordinary slip instead of vanishing. Whose turn it
+-- spent stays in turn_bucket_key. Older draws keep saying what they were.
+update public.bowl_draw_events event
+set added_by = bowl.owner_id,
+    added_by_name = null,
+    starter_pack = null
+from public.bowls bowl
+where bowl.id = event.bowl_id
+  and event.starter_pack = bowl.starter_pack
+  and event.returned_at is null
+  and event.removed_at is null
+  and event.drawn_at > now() - interval '2 hours';
+
 update public.bowl_movies
 set claimed_from_starter_pack = null,
     claimed_from_starter_pack_name = null
