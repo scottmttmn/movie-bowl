@@ -210,7 +210,6 @@ the release step refuses to run in the other order. See `supabase/README.md`.
   (a flat raffle) or *rotation* (whoever has waited longest).
 - **Custom movie**: typed in by hand rather than found on TMDB. It has a
   negative `tmdb_id`, so code that calls TMDB must skip it.
-- **Starter pack**: a set of titles installed into a bowl that belongs to no one.
 - **Add link**: a public link that lets someone without an account add a few
   titles.
 - **Theater mode**: trailers that play before the drawn movie is revealed.

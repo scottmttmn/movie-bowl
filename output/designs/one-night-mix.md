@@ -22,7 +22,7 @@ brings their own movies into this bowl's draw. Nothing merges for good.
 - The friend scans (`/mix/:token`, signed in), sees each of their movie bowls
   with how many of **their own** undrawn titles it holds, unchecks any, and
   taps Bring. Only slips they added travel: a partner's never leave home, and
-  no slip's note comes along. Starter-pack slips stay home too. One copy per
+  no slip's note comes along. One copy per
   title, and a title already undrawn in the host bowl is skipped.
 - The copies are ordinary slips of the host bowl (`bowl_movies.mix_guest_id`),
   so filters, streaming priority, Finish by, every draw method, rotation and

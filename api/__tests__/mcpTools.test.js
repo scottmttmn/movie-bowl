@@ -23,7 +23,6 @@ function fakeClient(state) {
       rpcCalls.push([name, args]);
       if (name === "get_my_bowl_context") return { data: { default_bowl_id: HOME.id, bowls: state.bowls }, error: null };
       if (name === "get_bowl_profile_directory") return { data: state.profiles || [], error: null };
-      if (name === "claim_bowl_starter_pack_movie") return state.claim || { data: [{ id: "claimed" }], error: null };
       return { data: null, error: { code: "42883" } };
     }),
     from(table) {
@@ -141,15 +140,6 @@ describe("connector tools", () => {
       expect(text(result)).toMatch(/already in Date Night, and it's yours/);
     });
 
-    it("claims a starter-pack copy instead of adding a second one", async () => {
-      state.slips = [{ id: "pack", bowl_id: HOME.id, tmdb_id: 603, title: "The Matrix", starter_pack: "nineties" }];
-      const client = fakeClient(state);
-      const result = await call("add_to_bowl", { tmdb_id: 603, note: "yes" }, client);
-      expect(client.rpcCalls).toContainEqual(["claim_bowl_starter_pack_movie", { p_bowl_id: HOME.id, p_tmdb_id: 603, p_note: "yes" }]);
-      expect(text(result)).toMatch(/was in the starter pack; now it's yours/);
-      expect(client.inserts).toHaveLength(0);
-    });
-
     it("reports a duplicate the database caught in a race", async () => {
       state.insertErrors = [{ code: "23505", message: "already in the bowl" }];
       const result = await call("add_to_bowl", { tmdb_id: 603 }, fakeClient(state));
@@ -224,26 +214,24 @@ describe("connector tools", () => {
   });
 
   describe("list_bowl", () => {
-    it("names your own slips and the starter pack's, and only counts everyone else's", async () => {
+    it("names your own slips, and only counts everyone else's", async () => {
       state.profiles.push({ user_id: "sam", display_name: "Sam" });
       state.slips = [
         { id: "a", bowl_id: HOME.id, tmdb_id: 949, title: "Heat", release_date: "1995-12-15", added_by: "robin", note: "Pacino night", is_pinned: true },
         { id: "b", bowl_id: HOME.id, title: "Alien", release_date: "1979-05-25", added_by: "me", is_pinned: true },
-        { id: "c", bowl_id: HOME.id, title: "Jaws", release_date: "1975-06-20", starter_pack: "summer" },
         { id: "d", bowl_id: HOME.id, title: "Grease", release_date: "1978-06-16", added_by: "robin" },
         { id: "e", bowl_id: HOME.id, title: "Clue", release_date: "1985-12-13", added_by: "sam" },
         { id: "f", bowl_id: HOME.id, title: "Big", release_date: "1988-06-03", added_by: null, added_by_name: "Aunt Jo" },
         { id: "g", bowl_id: HOME.id, title: "Tron", release_date: "1982-07-09", added_by: null },
       ];
       const result = await call("list_bowl", {}, fakeClient(state));
-      expect(text(result)).toBe("Date Night holds 7.\nAlien (1979), added by you\nJaws (1975), added by the starter pack\n"
+      expect(text(result)).toBe("Date Night holds 6.\nAlien (1979), added by you\n"
         + "Hidden until drawn: 2 from Robin, 1 from Sam, 1 from Aunt Jo, 1 from someone.");
       expect(result.structuredContent).toEqual({
         bowl: "Date Night",
-        total: 7,
+        total: 6,
         slips: [
           { title: "Alien", year: 1979, added_by: "you", favorite: true },
-          { title: "Jaws", year: 1975, added_by: "the starter pack", favorite: false },
         ],
         others: [
           { name: "Robin", slips: 2 }, { name: "Sam", slips: 1 }, { name: "Aunt Jo", slips: 1 }, { name: "someone", slips: 1 },

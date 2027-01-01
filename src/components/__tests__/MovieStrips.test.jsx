@@ -300,24 +300,6 @@ describe("movie strip components", () => {
     expect(screen.queryByRole("button", { name: /favorite "movie"/i })).not.toBeInTheDocument();
   });
 
-  it("leaves a watched starter pack pick's pack to its sheet", () => {
-    render(
-      <WatchedMovieCard
-        movie={{
-          id: "w2",
-          title: "Memento",
-          poster_path: "/memento.jpg",
-          added_by: null,
-          added_by_name: "Nolan: The '00s",
-          starter_pack: "nolan-2000s",
-        }}
-      />
-    );
-
-    // The pack is named in the movie's sheet; the poster keeps its corner free.
-    expect(screen.queryByRole("img", { name: /pack/ })).not.toBeInTheDocument();
-  });
-
   it("renders WatchedMovieCard and forwards click", () => {
     const onClick = vi.fn();
     render(

@@ -11,7 +11,6 @@ import { getSoloDrawReveal, getSoloDrawRevealPreview, getSoloDrawRevealMethod } 
 
 const sam = (id, extra = {}) => ({ id, added_by: "sam", profiles: { display_name: "Sam" }, ...extra });
 const alex = (id, extra = {}) => ({ id, added_by: "alex", profiles: { display_name: "Alex" }, ...extra });
-const pack = (id) => ({ id, starter_pack: true, added_by_name: "Classics" });
 
 describe("solo reveal", () => {
   it("shows one crowd of distinct titles across bowls, keeping custom rows separate", () => {
@@ -79,13 +78,6 @@ describe("getDrawReveal", () => {
     expect(reveal.title.count).toBe(4);
   });
 
-  it("counts starter pack slips in the chosen person's pile", () => {
-    const pool = [sam("a"), alex("b"), pack("p1"), pack("p2")];
-    const reveal = getDrawReveal({ drawMethod: "person_first", pool, drawn: pack("p1"), turnBucketKey: "user:sam" });
-    expect(reveal.person.chosenKey).toBe("user:sam");
-    expect(reveal.title).toMatchObject({ scope: "person", count: 3 });
-  });
-
   it("skips the person stage when only one person is in the pool", () => {
     const reveal = getDrawReveal({
       drawMethod: "person_first",
@@ -128,24 +120,9 @@ describe("getDrawReveal", () => {
     expect(reveal.title.count).toBe(2);
   });
 
-  it("does not guess whose turn a rotation pack slip spent when the database does not say", () => {
-    const pool = [sam("a"), alex("b"), pack("p1")];
-    const reveal = getDrawReveal({ drawMethod: "rotation", pool, drawn: pack("p1") });
-    expect(reveal.person).toBeNull();
-    expect(reveal.title).toEqual({ mode: "random", scope: "pack", count: null });
-    expect(getDrawRevealCopy(reveal).title).toBe("From the starter pack");
-  });
-
-  it("does not trust a person-first turn key that is not in the pool", () => {
+  it("replays nothing for a turn key that is not in the pool", () => {
     const reveal = getDrawReveal({ drawMethod: "person_first", pool: [sam("a"), alex("b")], drawn: sam("a"), turnBucketKey: "user:nobody" });
-    expect(reveal.person).toBeNull();
-  });
-
-  it("draws from the pack alone when nobody owns an eligible title", () => {
-    const pool = [pack("p1"), pack("p2")];
-    const reveal = getDrawReveal({ drawMethod: "person_first", pool, drawn: pack("p2"), turnBucketKey: null });
-    expect(reveal).toMatchObject({ person: null, title: { scope: "pack", count: 2 } });
-    expect(getDrawRevealCopy(reveal).title).toBe("1 of 2 movies from the starter pack");
+    expect(reveal).toBeNull();
   });
 
   it("unwraps { movie, providers } candidates and names link guests", () => {
@@ -158,13 +135,6 @@ describe("getDrawReveal", () => {
   it("reads an unknown method as the default", () => {
     const reveal = getDrawReveal({ drawMethod: "future_method", pool: [sam("a"), alex("b")], drawn: sam("a"), turnBucketKey: "user:sam" });
     expect(reveal.methodId).toBe("person_first");
-  });
-
-  it("lands a rotation pack slip on the turn the database says it spent", () => {
-    const pool = [sam("a"), alex("b"), pack("p1")];
-    const reveal = getDrawReveal({ drawMethod: "rotation", pool, drawn: pack("p1"), turnBucketKey: "user:sam" });
-    expect(reveal.person).toMatchObject({ mode: "turn", chosenKey: "user:sam" });
-    expect(reveal.title).toMatchObject({ scope: "person", count: 2 });
   });
 
   it("lines rotation up in the order the draw ranked it", () => {
@@ -215,7 +185,7 @@ describe("getDrawRevealPreview", () => {
   it("sorts a person-first pool into one pile per person without naming anyone", () => {
     const preview = getDrawRevealPreview({
       drawMethod: "person_first",
-      pool: [sam("a"), sam("b"), alex("c"), pack("p1")],
+      pool: [sam("a"), sam("b"), alex("c")],
     });
     expect(preview).toEqual({
       methodId: "person_first",
@@ -225,8 +195,7 @@ describe("getDrawRevealPreview", () => {
         { key: "user:sam", label: "Sam", count: 2 },
         { key: "user:alex", label: "Alex", count: 1 },
       ],
-      sharedCount: 1,
-      total: 4,
+      total: 3,
     });
   });
 

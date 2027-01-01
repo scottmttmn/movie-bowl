@@ -16,17 +16,7 @@ function getStableStringHash(value) {
   );
 }
 
-// A starter pack slip belongs to nobody: it is in every person's pile rather
-// than a pile of its own (output/designs/starter-packs.md). It is recognized by
-// its marker and never by name, so a link guest who types a pack's name is
-// still a guest.
-export function isStarterPackMovie(movie) {
-  return Boolean(movie?.starter_pack);
-}
-
-// Null for a pack slip: it has no contributor to be bucketed under.
 export function getContributorBucketKey(movie) {
-  if (isStarterPackMovie(movie)) return null;
   if (movie?.added_by) return `user:${movie.added_by}`;
 
   const fallbackName = String(movie?.added_by_name || "").trim();
@@ -44,12 +34,9 @@ export function getMovieAttributionLabel(movie) {
     : null;
 }
 
-// How a title's source is said wherever a person would be named. A pack pick
-// has no person and no comment, so the pack's name stands where theirs would.
 export function getMovieAttributionLine(movie) {
   const label = getMovieAttributionLabel(movie);
-  if (!label) return null;
-  return isStarterPackMovie(movie) ? `From the ${label} pack` : `Added by ${label}`;
+  return label ? `Added by ${label}` : null;
 }
 
 export function getMovieAttributionAccent(movie) {

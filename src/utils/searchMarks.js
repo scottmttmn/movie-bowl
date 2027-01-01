@@ -30,8 +30,7 @@ export function buildSearchMarks({ bowlId, userId, bowls = [], slips = [], watch
 
   for (const slip of slips) {
     const tmdbId = positiveTmdbId(slip?.tmdb_id);
-    // A pack slip is nobody's yet: adding the title is how you claim it.
-    if (tmdbId == null || slip.starter_pack) continue;
+    if (tmdbId == null) continue;
     if (slip.bowl_id === bowlId) {
       const mark = markFor(tmdbId);
       if (mark.inBowl !== "mine") mark.inBowl = slip.added_by === userId ? "mine" : "theirs";

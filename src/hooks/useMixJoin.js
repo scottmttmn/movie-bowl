@@ -22,7 +22,6 @@ export default function useMixJoin(token, userId) {
         .select("id, bowl_id, tmdb_id, title, poster_path, added_at")
         .eq("added_by", userId)
         .is("drawn_at", null)
-        .is("starter_pack", null)
         .is("mix_guest_id", null)
         .order("added_at", { ascending: true }),
     ]);

@@ -1,7 +1,6 @@
 import {
   getContributorBucketKey,
   getMovieAttributionLabel,
-  isStarterPackMovie,
 } from "./drawBuckets.js";
 import { getDrawMethod } from "./drawMethods.js";
 
@@ -27,15 +26,10 @@ function getPersonLabel(movie) {
 
 function groupPool(pool) {
   const people = new Map();
-  let sharedCount = 0;
 
   pool.forEach((item) => {
     const movie = getMovieFromItem(item);
     if (!movie) return;
-    if (isStarterPackMovie(movie)) {
-      sharedCount += 1;
-      return;
-    }
     const key = getContributorBucketKey(movie);
     const existing = people.get(key);
     if (existing) {
@@ -45,7 +39,7 @@ function groupPool(pool) {
     }
   });
 
-  return { people: Array.from(people.values()), sharedCount };
+  return Array.from(people.values());
 }
 
 /**
@@ -58,14 +52,13 @@ function groupPool(pool) {
 export function getDrawRevealPreview({ drawMethod, pool }) {
   if (!Array.isArray(pool) || pool.length === 0) return null;
   const method = getDrawMethod(drawMethod);
-  const { people, sharedCount } = groupPool(pool);
+  const people = groupPool(pool);
   const byPerson = method.bucketsByContributor && people.length > 1;
   return {
     methodId: method.id,
     stage: byPerson ? "people" : "bowl",
     mode: method.selectionMode === "server_rotation" ? "turn" : "random",
     people: byPerson ? people : [],
-    sharedCount,
     total: pool.length,
   };
 }
@@ -91,9 +84,8 @@ function getRotationQueue(rotationQueue, people, chosenKey) {
  * known, and there was more than one to choose from -- a spin with one name is
  * drama, not information. Rotation's person carries `queue`, the order the
  * draw ranked everyone in, when the database reported one. `title.scope` is
- * where the final pick came from: the chosen person's pile (which includes any
- * pack slips), the whole bowl, or the starter pack. `title.count` is null when
- * the size of that pile is not something this client can know.
+ * where the final pick came from: the chosen person's pile or the whole bowl.
+ * Null when the draw cannot be shown truthfully, and then nothing is replayed.
  */
 export function getDrawReveal({ drawMethod, pool, drawn, turnBucketKey = null, rotationQueue = null }) {
   if (!drawn || !Array.isArray(pool) || pool.length === 0) return null;
@@ -108,34 +100,16 @@ export function getDrawReveal({ drawMethod, pool, drawn, turnBucketKey = null, r
     };
   }
 
-  const { people, sharedCount } = groupPool(pool);
+  const people = groupPool(pool);
 
-  // Nobody owns an eligible title, so the pack is the draw and no turn is spent.
-  if (people.length === 0) {
-    return {
-      methodId: method.id,
-      person: null,
-      title: { mode: "random", scope: "pack", count: sharedCount },
-    };
-  }
-
-  // Both methods now report the turn they spent. A rotation result from before
-  // the database did falls back to the drawn slip's contributor, which a pack
-  // slip does not have.
+  // Rotation reports the turn it spent; otherwise the turn is the drawn slip's
+  // contributor's. Someone who is not in the pool cannot be shown being picked.
   const isRotation = method.selectionMode === "server_rotation";
-  const chosenKey = turnBucketKey
-    || (isRotation && !isStarterPackMovie(drawn) ? getContributorBucketKey(drawn) : null);
-  const chosen = chosenKey ? people.find((person) => person.key === chosenKey) : null;
+  const chosenKey = turnBucketKey || getContributorBucketKey(drawn);
+  const chosen = people.find((person) => person.key === chosenKey);
+  if (!chosen) return null;
 
-  if (!chosen) {
-    return {
-      methodId: method.id,
-      person: null,
-      title: { mode: "random", scope: "pack", count: null },
-    };
-  }
-
-  const isPinned = Boolean(method.honorsPin && drawn.is_pinned && !isStarterPackMovie(drawn));
+  const isPinned = Boolean(method.honorsPin && drawn.is_pinned);
   let person = null;
   if (people.length > 1) {
     person = {
@@ -155,7 +129,7 @@ export function getDrawReveal({ drawMethod, pool, drawn, turnBucketKey = null, r
       mode: isPinned ? "pinned" : "random",
       scope: "person",
       personLabel: chosen.label,
-      count: chosen.count + sharedCount,
+      count: chosen.count,
     },
   };
 }
@@ -182,9 +156,6 @@ export function getDrawRevealCopy(reveal) {
     titleLine = title.count === 1 ? `Your only eligible ${noun}` : `1 of your ${title.count} ${noun}s`;
   } else if (title.scope === "bowl") {
     titleLine = title.count === 1 ? "The only movie in the bowl" : `1 of ${pluralMovies(title.count)} in the bowl`;
-  } else if (title.scope === "pack") {
-    titleLine =
-      title.count > 1 ? `1 of ${pluralMovies(title.count)} from the starter pack` : "From the starter pack";
   } else if (title.mode === "pinned") {
     titleLine = `${title.personLabel}'s favorite`;
   } else if (title.count === 1) {
@@ -211,7 +182,6 @@ function getPreviewFromReveal(reveal) {
       stage: "people",
       mode: reveal.person.mode,
       people: reveal.person.people.map((entry) => ({ count: 1, ...entry })),
-      sharedCount: 0,
       total: reveal.person.people.reduce((sum, entry) => sum + (entry.count || 1), 0),
     };
   }
@@ -220,7 +190,6 @@ function getPreviewFromReveal(reveal) {
     stage: "bowl",
     mode: "random",
     people: [],
-    sharedCount: 0,
     total: reveal.title?.count || 0,
     ...(reveal.title?.scope === "solo" ? { scope: "solo", pinnedPool: Boolean(reveal.title.pinnedPool) } : {}),
   };

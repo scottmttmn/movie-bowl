@@ -1638,52 +1638,6 @@
   transform: rotate(-1deg);
 }
 
-/* A starter pack's decade, tucked on the corner of its photo: the same paper
-   and hand as every other slip, so the pack reads as slips for the bowl. */
-.starter-pack-slip {
-  padding: 0.3rem 0.8rem;
-  border-radius: 7px;
-  background: linear-gradient(175deg, #fffef9, #eee9df);
-  box-shadow: 0 16px 26px -14px rgba(2, 6, 23, 0.95);
-  color: rgba(15, 23, 42, 0.9);
-  font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
-  font-size: 1.1rem;
-  font-weight: 700;
-  line-height: 1.1;
-  transform: rotate(-5deg);
-}
-
-/* A pack title's pack, on the poster's corner where a watched card puts its
-   contributor's initial. */
-.starter-pack-mark {
-  position: absolute;
-  right: 0.375rem;
-  /* From the top: the card's title sits inside the same box, under a poster
-     always 10rem tall. */
-  top: 7.875rem;
-  display: flex;
-  height: 1.75rem;
-  width: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 9999px;
-  border: 1.5px solid rgba(255, 254, 249, 0.85);
-  background: #0f172a;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
-}
-
-[data-filter-excluded] .starter-pack-mark {
-  opacity: 0.45;
-  filter: grayscale(1);
-}
-
-.starter-pack-mark.is-laurel {
-  background: linear-gradient(135deg, #422006, #0f172a);
-  border-color: rgba(250, 204, 21, 0.8);
-}
-
 /* Voice search: bars that move while the field is listening, so it reads as
    hearing you before a single word has arrived. */
 .voice-wave-bar {

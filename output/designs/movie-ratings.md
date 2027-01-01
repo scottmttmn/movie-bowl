@@ -83,7 +83,7 @@ Each of these reads data v1 already keeps; none is built.
   one other, so it reads only what rate to reveal has already shown you; the
   database cannot say who was in a draw without a person's private history,
   so "everyone" means everyone who has rated. The laurel was turned down
-  because it is the starter packs' mark, and the contributor's initial left
+  because it was the starter packs' mark, and the contributor's initial left
   the poster at the same time: who added it is the border's colour there and
   a name in the movie's sheet, so the corner holds one mark at most.
 - **A dismissible "How was it?" card** on the bowl after a draw. **Built

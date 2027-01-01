@@ -34,8 +34,6 @@ export function buildBowlPeopleRows({
 
   getDrawablePoolMovies(movies).forEach((movie) => {
     const key = getContributorBucketKey(movie);
-    // Starter pack titles belong to no one, so they are nobody's count.
-    if (key === null) return;
     totals.set(key, (totals.get(key) || 0) + 1);
     if (!eligible || eligible.has(String(movie.id))) {
       inDraw.set(key, (inDraw.get(key) || 0) + 1);

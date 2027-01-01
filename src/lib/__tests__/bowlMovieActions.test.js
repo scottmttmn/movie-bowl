@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createBowlMovieActions } from "../bowlMovieActions";
 
 function harness() {
-  const removal = { data: { id: "movie-a", returned_to_pack: false, movie: null }, error: null };
+  const removal = { data: { id: "movie-a" }, error: null };
   const client = {
     auth: { getSession: vi.fn(async () => ({ data: { session: { user: { id: "user-a" } } } })) },
     rpc: vi.fn(async (name, args) => (name === "remove_own_bowl_movie"
@@ -27,17 +27,9 @@ describe("bowl movie actions", () => {
 
   it("removes the captured movie from the captured bowl through the RPC", async () => {
     const h = harness();
-    expect(await h.actions.remove(h.operation)).toMatchObject({ ok: true, returnedToPack: false });
+    expect(await h.actions.remove(h.operation)).toMatchObject({ ok: true, movie: { id: "movie-a" } });
     expect(h.client.rpc).toHaveBeenCalledWith("remove_own_bowl_movie", { p_bowl_id: "bowl-a", p_bowl_movie_id: "movie-a" });
     expect(h.publish).toHaveBeenCalledWith(expect.objectContaining({ type: "movie", action: "remove", movieId: "movie-a" }));
-  });
-
-  it("reports a claimed pack title that went back to its pack, and publishes the slip it became", async () => {
-    const h = harness();
-    const slip = { id: "movie-a", added_by: null, added_by_name: "Nolan: The '00s", starter_pack: "nolan-2000s" };
-    h.removal.data = { id: "movie-a", returned_to_pack: true, movie: slip };
-    expect(await h.actions.remove(h.operation)).toMatchObject({ ok: true, returnedToPack: true, movie: slip });
-    expect(h.publish).toHaveBeenCalledWith(expect.objectContaining({ type: "movie", action: "return_to_pack", movieId: "movie-a", movie: slip }));
   });
 
   it("does not report a removal the server did not confirm as success", async () => {

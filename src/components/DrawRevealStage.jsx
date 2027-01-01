@@ -59,11 +59,10 @@ function useViewport() {
 }
 
 // A long roster would crowd the screen, so the first seven people keep a pile
-// each and the rest share one "+N" pile. Pack slips are in every pile.
+// each and the rest share one "+N" pile.
 function getPiles(preview) {
   if (!preview || preview.stage !== "people") return [];
-  const shared = preview.sharedCount || 0;
-  const toPile = (person) => ({ key: person.key, label: person.label, count: person.count + shared, members: [person.key] });
+  const toPile = (person) => ({ key: person.key, label: person.label, count: person.count, members: [person.key] });
   if (preview.people.length <= MAX_PILES) return preview.people.map(toPile);
   const kept = preview.people.slice(0, MAX_PILES - 1).map(toPile);
   const rest = preview.people.slice(MAX_PILES - 1);
@@ -72,7 +71,7 @@ function getPiles(preview) {
     {
       key: "more",
       label: `+${rest.length}`,
-      count: rest.reduce((sum, person) => sum + person.count + shared, 0),
+      count: rest.reduce((sum, person) => sum + person.count, 0),
       members: rest.map((person) => person.key),
     },
   ];

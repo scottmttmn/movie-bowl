@@ -101,7 +101,7 @@ export default function MyBowlsScreen() {
           </div>
         ) : shouldShowFirstRun ? (
           // A first run is one thing to do: name a bowl. Services can wait for
-          // the filters, and the empty bowl offers a starter pack itself.
+          // the filters.
           <section className="page-hero flex flex-col items-center py-8 text-center">
             <img src={bowlImage} alt="" aria-hidden="true" className="h-28 w-28 object-contain sm:h-36 sm:w-36" />
             <form

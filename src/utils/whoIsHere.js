@@ -69,9 +69,8 @@ export function writeSkipAsk(userId, bowlId, skipAsk) {
   write(userId, bowlId, { skipAsk: Boolean(skipAsk) });
 }
 
-// The slips of the people in the room. Starter pack titles belong to no one,
-// so they stay in for whoever is here; link guests and former members cannot
-// be marked away, so their slips stay too.
+// The slips of the people in the room. Link guests and former members
+// cannot be marked away, so their slips always stay in.
 export function filterPresentMovies(movies, awayKeys) {
   const list = Array.isArray(movies) ? movies : [];
   if (!awayKeys?.length) return list;

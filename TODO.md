@@ -254,21 +254,13 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   `bowl_draw_events.source_bowl_movie_id` points at when a guest's title wins.
   Plan, not implementation: `output/designs/guest-night.md`.
 
-- Starter packs: let an owner pour a named curated list into a bowl so a new
-  bowl can reach its first draw without six people running six searches.
-  **Built September 24, 2026, all four steps.** What is left is the design's
-  one open question: install a pack in a real bowl and live with a few draws
-  to see whether the reveal holds up. The pack's titles are
-  shared slips in every person's pile, so it never takes a turn, behaves like
-  any title under `title_first`, and fades as people add their own. One pack
-  per bowl, at most 15 undrawn titles from it, owner-only install and removal.
-  Adding a pack title claims it -- which is also how you pin one -- and rotation
-  records whose turn a pack draw spent. First packs: filmographies by decade and
-  Best Picture winners by decade. Installs skip the provider/metadata warm the
-  way public add links do. See `output/designs/starter-packs.md`.
-  **Built October 5:** the pack's undrawn titles show in everyone's My Movies,
-  after their own, marked by the pack on the poster's corner and claimable
-  with "Claim". See "Pack Titles in My Movies".
+- Starter packs, step two: drop what the removal left in the database. The app
+  stopped using packs in December 2026, but its columns stayed so a tab still on
+  the old build keeps working across the release. Once the removal is live, one
+  migration drops `starter_pack`, `starter_pack_installed_at`,
+  `claimed_from_starter_pack`, `claimed_from_starter_pack_name` and
+  `turn_bucket_key`, and takes the pack branches out of the draw, rotation,
+  return and mix functions. See `output/designs/starter-packs.md`.
 
 - Web/television seam: the Google TV app is the only supported television, and
   other televisions' browsers are out of scope -- in practice a path almost

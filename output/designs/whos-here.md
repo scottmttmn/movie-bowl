@@ -17,7 +17,7 @@ gets the same result.
 
 - On a bowl with more than one member, Draw is a tap. It opens the people sheet
   with every member checked; uncheck whoever is away, then Draw.
-- An unchecked member's slips sit the draw out. Starter-pack slips, link guests
+- An unchecked member's slips sit the draw out. Link guests
   and people who have left always stay in: only members have a seat to be
   missing from.
 - The sheet is the draw's confirmation, which is why the button stops being a
