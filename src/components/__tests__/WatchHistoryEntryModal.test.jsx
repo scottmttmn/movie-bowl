@@ -157,6 +157,14 @@ describe("WatchHistoryEntryModal solo draw undo", () => {
     expect(onRemoveFromBowls).not.toHaveBeenCalled();
   });
 
+  it("calls it undo, not a draw, for a movie marked watched", () => {
+    render(
+      <WatchHistoryEntryModal entry={soloEntry({ marked_watched: true })} onClose={vi.fn()} onSave={vi.fn()} onDelete={vi.fn()} />
+    );
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo draw" })).not.toBeInTheDocument();
+  });
+
   it("reads as ordinary removal once the window has passed", () => {
     const onDelete = vi.fn();
     const entry = soloEntry({

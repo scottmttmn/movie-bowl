@@ -52,6 +52,10 @@ import AutosaveStatus from "../components/AutosaveStatus";
 import { STREAMING_MATCH_STATUS } from "../utils/streamingMatchSummary";
 import useDrawPoolCount, { DRAW_POOL_STATUS } from "../hooks/useDrawPoolCount";
 import useMyMovieEligibility, { MY_MOVIE_ELIGIBILITY_STATUS } from "../hooks/useMyMovieEligibility";
+import WatchedItSheet from "../components/WatchedItSheet";
+import WatchedItNotice from "../components/WatchedItNotice";
+import TicketGlyph from "../components/TicketGlyph";
+import { describeSkippedRestores } from "../lib/soloDraw";
 import AddMovieModal from "../components/AddMovieModal";
 import DrawAnimationModal from "../components/DrawAnimationModal";
 import DrawRevealStage from "../components/DrawRevealStage";
@@ -152,6 +156,8 @@ export default function BowlDashboard() {
       handleUpdateMovieNote,
       handleSetMoviePin,
       handleDeleteMovie,
+      handleMarkWatched,
+      handleUndoWatched,
       handleReaddMovie,
       handleRemoveFromWatched,
       filterMetadataFetchers,
@@ -164,6 +170,10 @@ export default function BowlDashboard() {
     const [drawnMovie, setDrawnMovie] = useState(null);
     const [selectedDetailMovie, setSelectedDetailMovie] = useState(null);
     const [selectedDetailContext, setSelectedDetailContext] = useState(null);
+    // "I watched it", open over the details of one of your movies; then what
+    // it did, with its undo, kept to the bowl it happened in.
+    const [markingWatchedId, setMarkingWatchedId] = useState(null);
+    const [watchedNotice, setWatchedNotice] = useState(null);
     // Both closed until the account is known, then as that account left them
     // on this device.
     const [sections, setSections] = useState({ userId: null, myMovies: false, watched: false, touched: {} });
@@ -632,7 +642,8 @@ export default function BowlDashboard() {
     // rather than placeholders the moment Draw is tapped -- and whenever
     // someone is marked away, to check they are still a member.
     const bowlPeople = useBowlPeople(bowlId, {
-      enabled: showPeople || asksWhoIsHere || (hasRoomToAsk && storedAwayKeys.length > 0),
+      // Your own movie's details can lead to "I watched it", which asks who.
+      enabled: showPeople || asksWhoIsHere || (selectedDetailContext === "myAdds" && !isSlipBowl) || (hasRoomToAsk && storedAwayKeys.length > 0),
       includeInvites: isCurrentUserOwner,
       refreshKey: `${peopleOpenings}|${roomMemberCount}`,
     });
@@ -905,6 +916,12 @@ export default function BowlDashboard() {
         })
         : []),
       [bowlPeople, bowl.remaining, drawPoolStatus, drawPoolEligibleMovieIds, bowlOwnerId, currentUserId, bowlMix.guests]
+    );
+
+    // The faces on "I watched it": the bowl's own people, you first.
+    const watchedItPeople = useMemo(
+      () => bowlPeopleRows.filter((row) => row.isMember).sort((a, b) => Number(b.isYou) - Number(a.isYou)),
+      [bowlPeopleRows]
     );
 
     const memberRowKeys = useMemo(
@@ -1249,6 +1266,31 @@ export default function BowlDashboard() {
         return;
       }
       setMyMoviesErrorMessage(`Could not delete this ${kindWords.one}. Please try again.`);
+    };
+
+    const markWatched = async (choices) => {
+      const movie = selectedDetailMovie;
+      // As with a removal, a step still on its way must not land under this.
+      detailRequestRef.current += 1;
+      const result = await handleMarkWatched(movie.id, choices);
+      if (result.ok) {
+        setMarkingWatchedId(null);
+        setSelectedDetailMovie(null);
+        setSelectedDetailContext(null);
+        setWatchedNotice({ bowlId, title: movie.title, entryId: result.entry.id });
+      }
+      return result;
+    };
+    const undoWatched = async () => {
+      const notice = watchedNotice;
+      setWatchedNotice({ ...notice, isUndoing: true, error: "" });
+      const result = await handleUndoWatched(notice.entryId);
+      const skipped = result.ok ? describeSkippedRestores(result.skipped) : "";
+      setWatchedNotice((current) => {
+        if (current?.entryId !== notice.entryId) return current;
+        if (!result.ok) return { ...notice, isUndoing: false, error: result.message };
+        return skipped ? { ...notice, entryId: null, isUndoing: false, error: skipped } : null;
+      });
     };
 
     // `includeStreaming` is off for the watched detail, which no longer shows
@@ -2187,6 +2229,15 @@ return (
                   )}
                 </div>
               )}
+              {watchedNotice?.bowlId === bowlId && (
+                <WatchedItNotice
+                  title={watchedNotice.title}
+                  error={watchedNotice.error}
+                  isUndoing={watchedNotice.isUndoing}
+                  onUndo={watchedNotice.entryId ? undoWatched : null}
+                  onDismiss={() => setWatchedNotice(null)}
+                />
+              )}
               {myMoviesErrorMessage && <p className="mt-2 text-sm text-rose-300">{myMoviesErrorMessage}</p>}
             </section>
 
@@ -2372,9 +2423,21 @@ return (
                 onClose={closeReveal}
               />
             )}
+            {selectedDetailMovie && markingWatchedId === selectedDetailMovie.id && (
+              <WatchedItSheet
+                movie={selectedDetailMovie}
+                people={watchedItPeople}
+                isLoadingPeople={bowlPeople.status === "loading" || bowlPeople.status === "idle"}
+                peopleCount={currentBowlMemberCount || 1}
+                bowlName={displayBowlName}
+                onSave={markWatched}
+                onClose={() => setMarkingWatchedId(null)}
+              />
+            )}
             {selectedDetailMovie && !isSlipBowl && (
               <AddMovieModal
                 movie={selectedDetailMovie}
+                isObscured={markingWatchedId === selectedDetailMovie.id}
                 onStep={detailPosition ? stepStripDetail : null}
                 position={detailPosition}
                 neighbors={detailPosition ? { prev: liveStripMovies[detailIndex - 1], next: liveStripMovies[detailIndex + 1] } : null}
@@ -2415,7 +2478,9 @@ return (
                 detailPrimaryActionLabel={
                   selectedDetailContext === "watched" && canReturnDrawToBowl(selectedDetailMovie)
                     ? "Move to Bowl"
-                    : null
+                    : selectedDetailContext === "myAdds"
+                      ? <><TicketGlyph /> I watched it</>
+                      : null
                 }
                 onDetailPrimaryAction={
                   selectedDetailContext === "watched" && canReturnDrawToBowl(selectedDetailMovie)
@@ -2425,7 +2490,9 @@ return (
                         setSelectedDetailContext(null);
                         setPendingReaddMovie(movie);
                       }
-                    : null
+                    : selectedDetailContext === "myAdds"
+                      ? () => setMarkingWatchedId(selectedDetailMovie.id)
+                      : null
                 }
                 rating={
                   selectedDetailContext === "watched" && selectedDetailMovie.ownWatchEntry && watchedRatings

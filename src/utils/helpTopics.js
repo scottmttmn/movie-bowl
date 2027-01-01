@@ -10,9 +10,17 @@
 // setting fails the suite rather than the help -- change the topic with it.
 export const HELP_TOPICS = [
   {
+    id: "mark_watched",
+    ask: "I already watched one of my movies that is in the bowl, alone or with someone, without drawing it; mark it as watched and take it out of the bowl.",
+    answer: "Open it under My Movies and tap I watched it. Pick who watched, and it leaves the bowl.",
+    to: "/bowl/:bowlId",
+    target: "my-movies",
+    label: "My Movies",
+  },
+  {
     id: "solo_draw_removal",
-    ask: "Watched a bowl movie alone or by myself and want it out of the bowl; stop solo draws or drawing for myself leaving movies in my bowls.",
-    answer: "Draw it for yourself. Turn this on and the pick leaves your bowls.",
+    ask: "Stop solo draws or drawing for myself leaving the picked movie in my bowls.",
+    answer: "Turn this on and what you draw for yourself leaves your bowls.",
     to: "/settings",
     target: "remove-from-bowls-on-solo-draw",
     label: "Draw for myself setting",

@@ -2036,4 +2036,39 @@ describe("useBowl handleDraw integration", () => {
     expectDrawRpc("m2");
     randomSpy.mockRestore();
   });
+
+  it("marks your movie watched and undoes it, reading the bowl again each time", async () => {
+    const movie = { id: "m1", tmdb_id: 101, title: "Movie A", added_by: "user-1" };
+    mocks.remainingQueue.push([movie], [], [movie]);
+    mocks.watchedQueue.push([], [], []);
+    const { result } = renderHook(() => useBowl("bowl-1"));
+    await waitFor(() => expect(result.current.bowl.remaining).toHaveLength(1));
+
+    mocks.rpcResponses.push({ data: { id: "watch-1" }, error: null });
+    let marked;
+    await act(async () => {
+      marked = await result.current.handleMarkWatched("m1", { watchedOn: "2026-12-31", withUserIds: [], rating: null, requestId: "r1" });
+    });
+    expect(marked).toMatchObject({ ok: true, entry: { id: "watch-1" } });
+    expect(result.current.bowl.remaining).toHaveLength(0);
+    // The database moves the movie; the client never deletes it itself.
+    expect(mocks.deleteCalled).toBe(false);
+
+    mocks.rpcResponses.push({ data: { restored: 1, skipped: [] }, error: null });
+    await act(async () => { await result.current.handleUndoWatched("watch-1"); });
+    expect(mocks.rpcCalls).toContainEqual({ name: "undo_own_bowl_movie_watched", params: { p_watch_event_id: "watch-1" } });
+    expect(result.current.bowl.remaining).toHaveLength(1);
+  });
+
+  it("reads the bowl again when a movie could not be marked, since it has usually gone", async () => {
+    mocks.remainingQueue.push([{ id: "m1", tmdb_id: 101, title: "Movie A", added_by: "user-1" }], []);
+    mocks.watchedQueue.push([], []);
+    const { result } = renderHook(() => useBowl("bowl-1"));
+    await waitFor(() => expect(result.current.bowl.remaining).toHaveLength(1));
+    mocks.rpcResponses.push({ data: null, error: { code: "P0001", message: "This movie is no longer available to mark as watched." } });
+    let marked;
+    await act(async () => { marked = await result.current.handleMarkWatched("m1", { requestId: "r1" }); });
+    expect(marked.ok).toBe(false);
+    expect(result.current.bowl.remaining).toHaveLength(0);
+  });
 });

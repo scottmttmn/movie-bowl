@@ -4,6 +4,7 @@ import { LIST_SEARCH_THRESHOLD, filterByListQuery } from "../utils/listSearch";
 import WatchedMovieCard from "./WatchedMovieCard";
 import MovieStripSkeleton from "./MovieStripSkeleton";
 import SectionChevron from "./SectionChevron";
+import TicketGlyph from "./TicketGlyph";
 import { useBowlKind } from "../context/BowlKindContext";
 import { getBowlKindWords, isSlipKind } from "../utils/slips";
 import { getBowlVerdict } from "../utils/thumbRatings";
@@ -56,7 +57,7 @@ export default function WatchedMoviesStrip({
                 onToggleExpanded();
               }}
             >
-              <TicketGlyph />
+              <TicketGlyph className="section-glyph section-glyph-watched" />
               <span className="section-title text-base">{heading}</span>
               <span className="text-xs font-semibold text-slate-400">{watchedCountLabel}</span>
               <SectionChevron open={isExpanded} />
@@ -64,7 +65,7 @@ export default function WatchedMoviesStrip({
           </h3>
         ) : (
           <div className="flex items-baseline gap-2">
-            <TicketGlyph />
+            <TicketGlyph className="section-glyph section-glyph-watched" />
             <h3 className="section-title text-base">{heading}</h3>
             <span className="text-xs font-semibold text-slate-400">{watchedCountLabel}</span>
           </div>
@@ -117,11 +118,5 @@ export default function WatchedMoviesStrip({
         </>
       )}
     </section>
-  );
-}
-
-function TicketGlyph() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="section-glyph section-glyph-watched" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" /><path d="M9 6v12" strokeDasharray="2 2" /></svg>
   );
 }
