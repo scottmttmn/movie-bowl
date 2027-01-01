@@ -51,6 +51,9 @@ export default function WatchListPage() {
   // The ids on the calendar day a movie was opened from, in the order its
   // posters show, so the sheet can step through a day with more than one.
   const [detailDayIds, setDetailDayIds] = useState([]);
+  // Each open supersedes the last, and closing supersedes them all: a movie
+  // answered late must not replace a later one or reopen a closed sheet.
+  const detailRequest = useRef(0);
   // Null follows this month. Read once: a page left open past midnight keeps
   // the day it opened on rather than moving under someone's finger.
   const [selectedMonth, setSelectedMonth] = useState(null);
@@ -246,9 +249,20 @@ export default function WatchListPage() {
   const canExportLetterboxd =
     !isLoading && !errorMessage && letterboxdExport.exportedCount > 0;
 
-  const openMovie = async (movie, dayMovies = []) => {
-    setDetailDayIds(dayMovies.map((row) => row.id));
-    setSelectedDetailMovie(await buildDetailMovie(movie));
+  const openMovie = async (movie, sameDay = []) => {
+    const request = detailRequest.current + 1;
+    detailRequest.current = request;
+    const detail = await buildDetailMovie(movie);
+    if (detailRequest.current !== request) return;
+    setDetailDayIds(sameDay.map((row) => row.id));
+    setSelectedDetailMovie(detail);
+    // Read ahead into the details cache, so a swipe lands at once.
+    const index = sameDay.findIndex((row) => row.id === movie.id);
+    [sameDay[index + 1], sameDay[index - 1]].forEach((row) => row && buildDetailMovie(row));
+  };
+  const closeMovie = () => {
+    detailRequest.current += 1;
+    setSelectedDetailMovie(null);
   };
   const dayMovies = detailDayIds.map((id) => rows.find((row) => row.id === id)).filter(Boolean);
   const dayIndex = selectedDetailMovie ? dayMovies.findIndex((row) => row.id === selectedDetailMovie.id) : -1;
@@ -771,11 +785,11 @@ export default function WatchListPage() {
           detailPrimaryActionLabel="Edit history"
           onDetailPrimaryAction={async (movie) => {
             setEntryEditorError("");
-            setSelectedDetailMovie(null);
+            closeMovie();
             setEditingEntry(movie);
             setIsEntryEditorOpen(true);
           }}
-          onClose={() => setSelectedDetailMovie(null)}
+          onClose={closeMovie}
         />
       )}
 

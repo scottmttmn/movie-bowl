@@ -41,6 +41,10 @@ back, because how many movies you watched this year is worth knowing.
   a movie to this one; the month's name opens a picker of every month, those
   holding a movie in rose with their count. It opens on this month. The month's
   list is not repeated under it: that is the other view.
+- **A day's movies.** Tapping a watched day opens its first poster's movie. When
+  the day holds more, the sheet steps through them in poster order the way it
+  does from My Movies (swipe, ← →, dots) and stops at the day's last. The
+  list needs none of this: every movie there has its own row.
 - **The year follows.** The calendar's year is the month on screen, and turning
   into another year carries the list along; picking a year turns the calendar
   to the last month of it something was watched.

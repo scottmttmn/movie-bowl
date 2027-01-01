@@ -37,6 +37,16 @@ test("pages Watch History by month and logs a movie on the day tapped", async ({
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
   await expect(page.getByTestId("watch-diary")).toHaveCount(0);
 
+  // A day with two movies opens on its first poster and steps to the other.
+  await doubleFeature.click();
+  await expect(page.getByRole("dialog", { name: "Klaus" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "1 of 2" })).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  const secondMovie = page.getByRole("dialog", { name: "Die Hard" });
+  await expect(secondMovie).toBeVisible();
+  await expect(page.getByRole("img", { name: "2 of 2" })).toBeVisible();
+  await secondMovie.getByRole("button", { name: "Close" }).click();
+
   await page.getByRole("button", { name: "November 2026, pick a month" }).click();
   const picker = page.getByRole("dialog", { name: "Pick a month" });
   await expect(picker.getByRole("button", { name: "June 2025, 1 watched" })).toBeInViewport();
