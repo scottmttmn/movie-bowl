@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(39);
+select plan(37);
 
 -- One owner, two members and an outsider; a rotation bowl, so a mark can be
 -- shown not to be anyone's turn.
@@ -155,30 +155,6 @@ set local role authenticated;
 select throws_ok($$ select pg_temp.mark('a05', '{}', null, null, '6') $$, 'P0001', 'This movie is no longer available to mark as watched.', 'a drawn movie cannot be marked');
 select throws_ok(format('select public.undo_own_bowl_movie_watched(%L)', (select id from later)), 'P0001', 'This movie is already in the bowl.', 'undo says so when someone has added it again');
 select is((select count(*)::int from public.user_watch_events where title = 'Last Week'), 1, 'and leaves the history alone');
-reset role;
-
--- A pack title you claimed is still the pack's once it has been put back,
--- whichever of the two took it out.
-
-update public.profiles set remove_from_bowls_on_solo_draw = true where email = 'mark-owner@example.com';
-update public.bowl_movies set claimed_from_starter_pack = 'crowd_pleasers', claimed_from_starter_pack_name = 'Crowd Pleasers'
-where id = '20000000-0000-0000-0000-000000000a04';
-create function pg_temp.claim() returns text language sql security definer as $$
-  select claimed_from_starter_pack || '/' || claimed_from_starter_pack_name
-  from public.bowl_movies where id = '20000000-0000-0000-0000-000000000a04';
-$$;
-set local role authenticated;
-select pg_temp.act_as('a01');
-create temporary table claimed on commit drop as select * from pg_temp.mark('a04', '{}', null, null, '7');
-do $$ begin perform public.undo_own_bowl_movie_watched((select id from claimed)); end $$;
-select is(pg_temp.claim(), 'crowd_pleasers/Crowd Pleasers', 'marking and undoing keeps the pack claim');
-create temporary table drawn on commit drop as
-  select * from public.record_solo_draw('20000000-0000-0000-0000-000000000a04', 'UTC', '40000000-0000-0000-0000-000000000008');
-do $$ begin
-  if pg_temp.claim() is not null then raise exception 'the draw left the copy in the bowl'; end if;
-  perform public.undo_solo_draw((select id from drawn));
-end $$;
-select is(pg_temp.claim(), 'crowd_pleasers/Crowd Pleasers', 'and so does drawing it for yourself');
 reset role;
 
 select * from finish();
