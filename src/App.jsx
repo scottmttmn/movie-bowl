@@ -74,6 +74,7 @@ function lazyScreen(importScreen) {
 const MyBowlsScreen = lazyScreen(() => import("./screens/MyBowlsScreen"));
 const BowlDashboard = lazyScreen(() => import("./screens/BowlDashboard"));
 const MixJoinScreen = lazyScreen(() => import("./screens/MixJoinScreen"));
+const JoinBowlScreen = lazyScreen(() => import("./screens/JoinBowlScreen"));
 const LoginPage = lazyScreen(() => import("./screens/LoginPage"));
 const UserSettings = lazyScreen(() => import("./screens/UserSettings"));
 const BowlSettings = lazyScreen(() => import("./screens/BowlSettings"));
@@ -345,6 +346,10 @@ function App() {
               <Route path="/watch-list" element={
                 <RequireAuth>
                   <WatchListPage />
+                </RequireAuth>
+              } />
+              <Route path="/join/:token" element={
+                <RequireAuth><JoinBowlScreen />
                 </RequireAuth>
               } />
               {/* Solo draw became the who's-here sheet's "Draw for myself";

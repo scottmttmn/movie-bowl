@@ -224,6 +224,22 @@ describe("BowlPeopleSheet", () => {
       expect(onRetry).toHaveBeenCalled();
     });
 
+    it("gives the owner a code to join beside Invite people, but not while drawing", async () => {
+      const joinCode = { getCode: vi.fn().mockResolvedValue({ token: "tok", secondsLeft: 600 }), setWatching: vi.fn() };
+      renderSheet({ rows: ROOM, memberCount: 1, isOwner: true, joinCode });
+      fireEvent.click(screen.getByRole("button", { name: "Show a code to join this bowl" }));
+      expect(await screen.findByRole("timer")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Invite people" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(screen.getByRole("button", { name: "Invite people" })).toBeInTheDocument();
+      cleanup();
+      renderSheet({ rows: ROOM, memberCount: 1, isOwner: true, joinCode, mode: "draw" });
+      expect(screen.queryByRole("button", { name: "Show a code to join this bowl" })).toBeNull();
+      cleanup();
+      renderSheet({ rows: ROOM, memberCount: 1, isOwner: false, joinCode: null });
+      expect(screen.queryByRole("button", { name: "Show a code to join this bowl" })).toBeNull();
+    });
+
     it("offers no code where the sheet has no mix to show", () => {
       renderSheet({ rows: ROOM, memberCount: 1 });
       expect(screen.queryByRole("button", { name: "Friends" })).toBeNull();

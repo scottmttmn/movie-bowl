@@ -6,6 +6,9 @@ vi.mock("../bowlChanges", () => ({ notifyBowlChange: mocks.notify }));
 import {
   acceptBowlInvite,
   createBowlInvitations,
+  getBowlJoinCode,
+  getBowlJoinUrl,
+  joinBowlWithCode,
   revokeBowlInvitation,
 } from "../bowlInvites";
 
@@ -79,5 +82,29 @@ describe("owner invitation mutations", () => {
       p_bowl_id: "bowl-9",
       p_invitation_id: "invite-1",
     });
+  });
+});
+
+describe("joining with a code", () => {
+  it("gives the owner a token and how long it has, or nothing", async () => {
+    mocks.rpc.mockResolvedValue({ data: [{ token: "tok", seconds_left: 480 }], error: null });
+    expect(await getBowlJoinCode("bowl-9")).toEqual({ token: "tok", secondsLeft: 480 });
+    expect(mocks.rpc).toHaveBeenCalledWith("get_bowl_join_code", { p_bowl_id: "bowl-9" });
+    expect(getBowlJoinUrl("a b", "https://moviebowl.app")).toBe("https://moviebowl.app/join/a%20b");
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "42501", message: "no" } });
+    expect(await getBowlJoinCode("bowl-9")).toEqual({ token: null, secondsLeft: 0 });
+  });
+
+  it("joins, and tells a spent code from a failure worth retrying", async () => {
+    mocks.rpc.mockResolvedValue({ data: "bowl-9", error: null });
+    expect(await joinBowlWithCode("tok")).toMatchObject({ ok: true, bowlId: "bowl-9" });
+    expect(mocks.notify).toHaveBeenCalledWith({ bowlId: "bowl-9" });
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "This code has expired." } });
+    expect(await joinBowlWithCode("tok")).toMatchObject({ ok: false, code: "code_unavailable", message: "This code has expired." });
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "boom" } });
+    expect(await joinBowlWithCode("tok")).toMatchObject({
+      ok: false, code: "join_failed", message: "Could not join this bowl. Please try again.",
+    });
+    expect(mocks.notify).toHaveBeenCalledTimes(1);
   });
 });

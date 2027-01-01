@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import BowlJoinCode from "./BowlJoinCode";
 import BowlMixCode from "./BowlMixCode";
 import useModalFocus from "../hooks/useModalFocus";
 import BowlCountGlyph from "./BowlCountGlyph";
@@ -211,6 +212,7 @@ export default function BowlPeopleSheet({
   finishBy = null,
   skipSeen = null,
   mix = null,
+  joinCode = null,
 }) {
   const kind = useBowlKind();
   const awayCount = rows.filter((row) => (row.isMember || row.isMixGuest) && awayKeys.includes(row.key)).length;
@@ -225,8 +227,9 @@ export default function BowlPeopleSheet({
   useModalFocus(dialog, { onEscape: onClose, getInvoker });
   const isLoading = status === "loading" || (status === "ready" && isOrderPending);
   const shownRows = isLoading ? [] : sortRowsByTurn(rows, turns);
-  const [showMixCode, setShowMixCode] = useState(false);
-  const closeMixCode = () => setShowMixCode(false);
+  // A code takes the list's place: "friends" for one evening, "join" for good.
+  const [shownCode, setShownCode] = useState(null);
+  const closeCode = () => setShownCode(null);
 
   return (
     <div className="modal-overlay modal-overlay-rise z-[70]" role="presentation" onClick={onClose}>
@@ -262,12 +265,19 @@ export default function BowlPeopleSheet({
           <button type="button" onClick={onClose} className="icon-btn shrink-0" aria-label="Close">✕</button>
         </div>
 
-        {showMixCode && mix ? (
+        {shownCode === "join" && joinCode ? (
+          <BowlJoinCode
+            getCode={joinCode.getCode}
+            setWatching={joinCode.setWatching}
+            memberCount={rows.filter((row) => row.isMember).length}
+            onDone={closeCode}
+          />
+        ) : shownCode === "friends" && mix ? (
           <BowlMixCode
             getLink={mix.getLink}
             setWatching={mix.setWatching}
             guestCount={friendCount}
-            onDone={closeMixCode}
+            onDone={closeCode}
           />
         ) : status === "error" ? (
           <p className="mt-4 text-sm text-slate-400">Couldn&apos;t load who is in this bowl. Try again in a moment.</p>
@@ -341,10 +351,10 @@ export default function BowlPeopleSheet({
           </ul>
         )}
 
-        {mix && !isLoading && !showMixCode && status !== "error" && (
+        {mix && !isLoading && !shownCode && status !== "error" && (
           <button
             type="button"
-            onClick={() => setShowMixCode(true)}
+            onClick={() => setShownCode("friends")}
             className="mt-1 flex w-full items-center gap-3 rounded-xl py-2.5 font-semibold text-sky-300 transition hover:text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800/60"
           >
             <Initial dashed tone="friend">
@@ -353,30 +363,49 @@ export default function BowlPeopleSheet({
             Friends
           </button>
         )}
-        {isOwner && mode !== "draw" && !showMixCode && (
-          <button
-            type="button"
-            onClick={onInvite}
-            className="mt-2 flex w-full items-center gap-3 rounded-xl py-2.5 font-semibold text-rose-300 transition hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-800/60"
-          >
-            <Initial dashed tone="invite">
-              <span className="text-xl font-normal leading-none">+</span>
-            </Initial>
-            Invite people
-          </button>
+        {isOwner && mode !== "draw" && !shownCode && (
+          <div className="mt-2 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onInvite}
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-2.5 font-semibold text-rose-300 transition hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-800/60"
+            >
+              <Initial dashed tone="invite">
+                <span className="text-xl font-normal leading-none">+</span>
+              </Initial>
+              Invite people
+            </button>
+            {/* For someone in the room: nothing to type and no mail. It waits
+                for the list, which is how the sheet knows who is new. */}
+            {joinCode && !isLoading && status !== "error" && (
+              <button
+                type="button"
+                onClick={() => setShownCode("join")}
+                className="icon-btn shrink-0 border-rose-900 text-rose-300 hover:text-rose-200"
+                aria-label="Show a code to join this bowl"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2" />
+                </svg>
+              </button>
+            )}
+          </div>
         )}
 
         {/* The other question a draw answers: how late the movie may run. */}
-        {mode === "draw" && finishBy && !showMixCode && <FinishByPicker className="mt-3" {...finishBy} />}
+        {mode === "draw" && finishBy && !shownCode && <FinishByPicker className="mt-3" {...finishBy} />}
 
         {/* In the list too, so it can be reached where Draw no longer asks. */}
-        {skipSeen && !showMixCode && <SkipSeenToggle className="mt-2" {...skipSeen} />}
+        {skipSeen && !shownCode && <SkipSeenToggle className="mt-2" {...skipSeen} />}
 
-        {mode === "draw" && drawsForMyself && forMyself && !showMixCode && (
+        {mode === "draw" && drawsForMyself && forMyself && !shownCode && (
           <ForMyselfScope {...forMyself} />
         )}
 
-        {!showMixCode && (onSkipAskChange || mode === "draw") && <div className="mt-4 flex items-center justify-between gap-3">
+        {!shownCode && (onSkipAskChange || mode === "draw") && <div className="mt-4 flex items-center justify-between gap-3">
           {onSkipAskChange ? (
             <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-slate-400">
               <input

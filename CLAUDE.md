@@ -257,7 +257,7 @@ this repository's logs are public.
 
 `/` (HomeRedirect), `/quick-add`, `/bowls`, `/bowl/:bowlId`,
 `/bowl/:bowlId/settings`, `/settings`, `/watch-list`, `/invites`,
-`/about`, `/login`, `/accept-invite/:token`, `/add-to-bowl/:token`, `/w/:token`, `/mix/:token`,
+`/about`, `/login`, `/accept-invite/:token`, `/join/:token`, `/add-to-bowl/:token`, `/w/:token`, `/mix/:token`,
 `/oauth/consent`, `/tv/*`, and a catch-all that shows `NotFoundPage`.
 `/solo-draw` only redirects to `/`: solo draw lives in the who's-here sheet now.
 
@@ -336,7 +336,8 @@ Tables the app touches: `profiles`, `bowls`, `bowl_members`, `bowl_movies`,
 (read your own; written through `set_my_movie_rating`), `user_owned_movies`
 (read your own; written through `set_my_movie_owned` and
 `set_my_movie_copy_place`), `bowl_mix_links` and
-`bowl_mix_guests` (sealed; the one-night mix's functions only). `bowl_movie_queue` is legacy: sealed, never written to, and nothing promotes from it.
+`bowl_mix_guests` (sealed; the one-night mix's functions only), and
+`bowl_join_codes` (sealed; the join code's two functions only). `bowl_movie_queue` is legacy: sealed, never written to, and nothing promotes from it.
 
 The interface says **home bowl**; the database says **default**, and likewise
 a **favorite** is a pin underneath. That drift is
@@ -420,7 +421,8 @@ because they are the atomic/permission-checked path:
 `set_my_default_bowl`, `get_bowl_profile_directory`,
 `get_bowl_filter_metadata`,
 `get_my_invite_sender_directory`, `accept_bowl_invite`,
-`create_bowl_invites`, `revoke_bowl_invite`, `draw_bowl_movie`,
+`create_bowl_invites`, `revoke_bowl_invite`, `get_bowl_join_code`,
+`join_bowl_with_code`, `draw_bowl_movie`,
 `draw_bowl_movie_by_rotation`, `get_bowl_rotation_queue`, `return_bowl_draw_to_bowl`,
 `leave_away_members_out_of_draw`,
 `mark_own_bowl_movie_watched`, `undo_own_bowl_movie_watched`,
@@ -449,6 +451,13 @@ of a batch, and the accept-versus-revoke race. The client never inserts a
 `bowl_invites` row or deletes another person's; invitees still delete their own
 to decline. `useSentInvitations` holds one request id across retries so a resend
 after a timeout replays the batch instead of creating a second live invitation.
+
+Someone in the room joins without an invitation: the QR button beside "Invite
+people" in the people sheet shows the owner a code to `/join/:token`
+(`BowlJoinCode`), good for ten minutes and one person. Scanning it, once signed
+in, makes them a member, and answers any email invitation they had to that
+bowl. It is the one way in that is not addressed to anyone, so keep it
+owner-only, single-use and short. See `output/designs/join-code.md`.
 
 A bowl has a `kind`, `movies` or `anything`, fixed at creation. An anything
 bowl's slips (`isSlipKind`) are `bowl_movies` rows that never carry a TMDB id,
