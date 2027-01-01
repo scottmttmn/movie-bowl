@@ -157,7 +157,7 @@ export default function WatchHistoryCalendar({
     monthRows.forEach((movie) => {
       const date = movie.watchedDate;
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-      map.set(key, [...(map.get(key) || []), movie]);
+      map.set(key, [movie, ...(map.get(key) || [])]);
     });
     return map;
   }, [monthRows]);

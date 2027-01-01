@@ -16,6 +16,23 @@ export function SheetPositionDots({ index, count }) {
   );
 }
 
+// A history steps through days, so the day is what says where you are; dots
+// under it only on a day that holds more than one movie.
+export function SheetPositionDay({ label, index, count }) {
+  return (
+    <div className="sheet-step-day">
+      <span key={label} className="sheet-step-day-label">{label}</span>
+      {count > 1 && (
+        <span className="flex items-center gap-1.5" role="img" aria-label={`${index + 1} of ${count} that day`}>
+          {getDotWindow(index, count).map((dot) => (
+            <span key={dot.index} className={`sheet-step-dot${dot.current ? " is-current" : ""}${dot.edge ? " is-edge" : ""}`} />
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}
+
 // Beside the sheet on a wide screen, where a pointer has no swipe. At an end
 // of the strip the button stays put, dimmed, so the sheet does not shift.
 export function SheetStepButton({ direction, disabled, onStep }) {

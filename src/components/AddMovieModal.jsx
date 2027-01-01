@@ -18,7 +18,7 @@ import { getMovieAttributionLabel } from "../utils/drawBuckets";
 import { getMovieReleaseStatus } from "../utils/movieReleaseStatus";
 import WikipediaLink from "./WikipediaLink";
 import OwnedMovieToggle from "./OwnedMovieToggle";
-import { SheetPositionDots, SheetStepButton, SheetStepPeek } from "./SheetStepping";
+import { SheetPositionDay, SheetPositionDots, SheetStepButton, SheetStepPeek } from "./SheetStepping";
 import useSheetStepper from "../hooks/useSheetStepper";
 import useOwnedMovie from "../hooks/useOwnedMovies";
 import { OWNED_SERVICE_LOGO_URL, isOwnedService } from "../utils/ownedMovies";
@@ -545,7 +545,7 @@ export default function AddMovieModal({
           {/* Tonight's pick needs no heading: the reveal just said what it is.
               Stepping through a strip, the dots say where you are instead. */}
           {!inline && (tonight || stepper.enabled ? <span aria-hidden="true" /> : <p className="eyebrow">Movie details</p>)}
-          {stepper.enabled && <SheetPositionDots index={position.index} count={position.count} />}
+          {stepper.enabled && (position.day ? <SheetPositionDay {...position.day} /> : <SheetPositionDots index={position.index} count={position.count} />)}
           <div className="flex shrink-0 items-center gap-1">
             {onDeleteMovie && (
               <TrashButton label={deleteActionAriaLabel || `Delete "${movie.title}" from this bowl`} onClick={() => onDeleteMovie(movie)} />
@@ -629,7 +629,7 @@ export default function AddMovieModal({
                     <span>Added by</span>{" "}<span className="text-slate-200">{addedByLabel}</span>
                   </p>
                 )}
-                {watchedDateLabel && <p className="mt-2 text-sm text-slate-400">Watched {watchedDateLabel}</p>}
+                {watchedDateLabel && !(stepper.enabled && position.day) && <p className="mt-2 text-sm text-slate-400">Watched {watchedDateLabel}</p>}
                 {showWikipediaLink && !isCustomEntry && (
                   <div className="mt-3 flex flex-wrap items-start gap-2">
                     <WikipediaLink movie={movie} />
