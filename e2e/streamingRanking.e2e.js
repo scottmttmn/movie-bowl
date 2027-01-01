@@ -59,6 +59,9 @@ test("service ranking reorders by dragging the grip and saves across reloads", a
   await page.keyboard.press("End");
   await expect(ranking.getByRole("listitem").last()).toContainText("Paramount+");
   await expect(grip).toBeFocused();
+  // The ranking is still settling until its save is done, and a tap under it
+  // can miss.
+  await expect(page.getByRole("status")).toContainText("All changes saved");
   await page.getByText("Add services", { exact: false }).click();
   await page.getByRole("textbox", { name: "Search streaming services" }).fill("Peacock");
   await page.locator('label[for="streaming-service-peacock"]').click();
