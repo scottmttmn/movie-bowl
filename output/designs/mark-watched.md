@@ -1,7 +1,7 @@
 # I watched it
 
 Status: built December 31, 2026 on web. Migration
-`20261231230000_mark_own_movie_watched.sql` ships with the next release.
+`20270101020000_mark_own_movie_watched.sql` ships with the next release.
 
 People watch movies from the bowl without drawing them. Before this, the only
 way to say so was to log the movie in Watch History, which then offered to take
@@ -32,8 +32,6 @@ your copy out of your bowls.
 - **Only your own movies**, and any member may, including one who may not draw:
   it reveals nothing hidden and spends nothing.
 - **Only this bowl.** A copy of the same movie in another bowl stays there.
-- A pack title you claimed leaves the bowl like any other of yours, rather than
-  going back to the pack.
 
 ## Left out
 

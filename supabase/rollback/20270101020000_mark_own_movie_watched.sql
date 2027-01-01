@@ -1,4 +1,4 @@
--- Reverts 20261231230000_mark_own_movie_watched.sql. Movies already marked stay
+-- Reverts 20270101020000_mark_own_movie_watched.sql. Movies already marked stay
 -- where they were put; those marked together become ordinary draws, and count as
 -- turns from then on. Move into migrations/ with a fresh timestamp to run it.
 begin;
