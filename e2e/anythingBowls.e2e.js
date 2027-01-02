@@ -25,7 +25,7 @@ test("anyone makes an anything bowl, adds a tagged slip with a link and draws it
 
   await page.goto(`/bowl/${bowl.id}`);
   await expect(page.locator("[data-bowl-kind]")).toHaveCount(0);
-  await page.getByRole("button", { name: "Add a slip to this bowl" }).click();
+  await page.getByRole("button", { name: "Add your first slip to this bowl" }).click();
   const add = page.getByRole("dialog", { name: "Add a slip" });
   await add.getByLabel("What's on the slip").fill("Pottery class");
   await add.getByRole("button", { name: "New tag" }).click();
