@@ -152,6 +152,9 @@ Lightweight backlog for product ideas, UI follow-ups, and technical maintenance.
   menu link and the TV picker's "Draw from my movies" are gone. Known gap: a
   bowl of one never asks, so someone whose bowls all have just them in it has
   no all-bowls draw.
+- Recommend a movie: **built January 2, 2027 on web**
+  (`output/designs/recommend-a-movie.md`). A watched movie's sheet makes a link
+  with a line about why; whoever opens it can add it to their own bowl.
 - Join on the couch: **built January 1, 2027 on web**
   (`output/designs/join-code.md`). The owner shows a code and the person beside
   them scans it to join the bowl, with no email. Not on the TV.

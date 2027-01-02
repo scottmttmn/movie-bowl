@@ -31,6 +31,7 @@ describe("describeFeedbackContext", () => {
     expect(pageOf("/add-to-bowl/secret-token")).toBe("/add-to-bowl/:token");
     expect(pageOf("/accept-invite/secret-token")).toBe("/accept-invite/:token");
     expect(pageOf("/w/secret-token")).toBe("/w/:token");
+    expect(pageOf("/r/secret-token")).toBe("/r/:token");
     expect(pageOf("/join/secret-token")).toBe("/join/:token");
     expect(pageOf("/mix/secret-token")).toBe("/mix/:token");
     expect(pageOf("/ADD-TO-BOWL/secret-token")).toBe("/add-to-bowl/:token");

@@ -229,10 +229,10 @@ output/designs/      design specs and roadmaps for shipped + planned features
 `/` (resolves your home bowl, or `/bowls` when you have none), `/bowls`,
 `/bowl/:bowlId`, `/bowl/:bowlId/settings`, `/settings`, `/watch-list`,
 `/invites`, `/about`, `/login`, `/accept-invite/:token`, `/join/:token`,
-`/add-to-bowl/:token`, `/activate-tv`, `/voice-probe/privacy`, `/tv/*`.
+`/add-to-bowl/:token`, `/r/:token`, `/activate-tv`, `/voice-probe/privacy`, `/tv/*`.
 
 Everything except `/login`, `/about`, `/accept-invite/:token`,
-`/add-to-bowl/:token`, `/activate-tv`, and `/voice-probe/privacy` requires a
+`/add-to-bowl/:token`, `/r/:token`, `/activate-tv`, and `/voice-probe/privacy` requires a
 signed-in user.
 
 `/bowls` never redirects. `/` computes a destination; `/bowls` computes nothing

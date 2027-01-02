@@ -17,6 +17,8 @@ import MovieThumbs, { BowlThumbs } from "./MovieThumbs";
 import { getMovieAttributionLabel } from "../utils/drawBuckets";
 import { getMovieReleaseStatus } from "../utils/movieReleaseStatus";
 import WikipediaLink from "./WikipediaLink";
+import PaperPlaneGlyph from "./PaperPlaneGlyph";
+import RecommendSheet from "./RecommendSheet";
 import OwnedMovieToggle from "./OwnedMovieToggle";
 import { SheetPositionDay, SheetPositionDots, SheetStepButton, SheetStepPeek } from "./SheetStepping";
 import useSheetStepper from "../hooks/useSheetStepper";
@@ -179,6 +181,8 @@ export default function AddMovieModal({
   onTogglePin = null,
   pinDisabledReason = "",
   isObscured = false,
+  // A movie you have watched can be recommended to someone with a link.
+  canRecommend = false,
   tonight = null,
   onAddService = null,
   // A watched movie's sheet: what you watched, so where to read about it.
@@ -208,6 +212,8 @@ export default function AddMovieModal({
   const [failedPosterUrl, setFailedPosterUrl] = useState(null);
   const [isWhereOpen, setIsWhereOpen] = useState(false);
   const backButton = useRef(null);
+  const recommendButton = useRef(null);
+  const [isRecommending, setIsRecommending] = useState(false);
   const [isWritingPersonalComment, setIsWritingPersonalComment] = useState(false);
   // A comment being written or saved, or a favorite being saved, holds the
   // sheet on its movie: stepping away would drop the draft, or land the
@@ -216,7 +222,7 @@ export default function AddMovieModal({
     onStep,
     position,
     disabled: inline || isObscured || !movie,
-    paused: isEditingNote || isSavingNote || isSavingPin || isWritingPersonalComment,
+    paused: isEditingNote || isSavingNote || isSavingPin || isWritingPersonalComment || isRecommending,
   });
   // Only a movie from the movie database can be marked as one you have: a
   // custom title has no id to keep the mark by.
@@ -246,6 +252,13 @@ export default function AddMovieModal({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [onClose, inline, isObscured]);
+
+  const closeRecommend = () => {
+    setIsRecommending(false);
+    // This sheet is still open underneath, so the focus comes back to it once
+    // the page behind the recommend sheet is usable again.
+    window.requestAnimationFrame(() => recommendButton.current?.focus({ preventScroll: true }));
+  };
 
   // These resets belong to the movie, not to the mount. As effects they ran
   // after the pane was already on screen and tappable, so a trailer opened --
@@ -550,6 +563,11 @@ export default function AddMovieModal({
           <div className="flex shrink-0 items-center gap-1">
             {onDeleteMovie && (
               <TrashButton label={deleteActionAriaLabel || `Delete "${movie.title}" from this bowl`} onClick={() => onDeleteMovie(movie)} />
+            )}
+            {canRecommend && ownedTmdbId && (
+              <button ref={recommendButton} type="button" className="icon-btn shrink-0" aria-label={`Recommend "${movie.title}" to someone`} onClick={() => setIsRecommending(true)}>
+                <PaperPlaneGlyph />
+              </button>
             )}
             <button ref={backButton} type="button" onClick={onClose} className={inline ? "btn btn-ghost whitespace-nowrap px-0 text-sm" : "icon-btn shrink-0"} aria-label={inline ? inlineBackLabel : "Close"}>{inline ? `← ${inlineBackLabel}` : "✕"}</button>
           </div>
@@ -949,6 +967,7 @@ export default function AddMovieModal({
       </div>
       {stepper.enabled && <SheetStepButton direction={1} disabled={!stepper.canNext} onStep={stepper.step} />}
       </div>
+      {isRecommending && <RecommendSheet movie={{ ...movie, tmdb_id: ownedTmdbId }} onClose={closeRecommend} />}
     </div>
   );
 }

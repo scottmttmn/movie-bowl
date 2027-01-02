@@ -384,6 +384,25 @@
     line-height: 1.15;
   }
 
+  /* Writing on the slip itself: no box, in the slip's own hand. */
+  .tonight-slip-field {
+    @apply block w-full resize-none border-0 bg-transparent p-0 outline-none;
+    color: inherit;
+    font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .tonight-slip-field::placeholder {
+    color: #75697f;
+  }
+
+  .tonight-slip:has(.tonight-slip-field:focus-visible) {
+    outline: 2px solid #fb7185;
+    outline-offset: 3px;
+  }
+
   .tonight-slip-avatar {
     @apply absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-[0.7rem] font-extrabold text-white;
     transform: rotate(1.2deg);

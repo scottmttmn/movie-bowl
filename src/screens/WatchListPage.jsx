@@ -779,6 +779,7 @@ export default function WatchListPage() {
           neighbors={detailPosition ? { prev: previousMovie, next: nextMovie } : null}
           showWhereToWatch={false}
           showWikipediaLink
+          canRecommend
           noteHeading="Why it was in the bowl"
           noteCollapsed
           rating={ratings ? {
