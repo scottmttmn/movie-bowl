@@ -777,8 +777,8 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   Its `help` action serves the header's ? panel (`HelpSheet`) through the same
   models, signed-in only. The model only chooses a topic id from
   `src/utils/helpTopics.js`, the hand-written guide that holds every answer
-  and link, or none; an id it invents is none. No topic, or no model, offers
-  the question as feedback. A change that adds, moves, renames or removes
+  and link, or none; an id it invents is none. No topic offers
+  the question as feedback; no model offers to try again. A change that adds, moves, renames or removes
   something a person would ask how to do updates that guide in the same
   change -- its test fails when a topic's route or ringed element is gone,
   but it cannot see a new feature the guide never mentions. See
