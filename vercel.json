@@ -24,6 +24,10 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
+      "source": "/r/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
       "source": "/((?!api/).*)",
       "has": [
         { "type": "header", "key": "accept", "value": ".*text/html.*" }
@@ -61,6 +65,11 @@
     {
       "source": "/api/health/usage",
       "destination": "/api/movie-cache?action=usage"
+    },
+    {
+      "source": "/r/:token",
+      "missing": [{ "type": "query", "key": "open" }],
+      "destination": "/api/movie-cache?action=recommendation-preview&token=:token"
     },
     {
       "source": "/api/mcp",

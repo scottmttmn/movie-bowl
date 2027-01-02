@@ -276,6 +276,13 @@ export const HELP_TOPICS = [
     label: "Share Watch History",
   },
   {
+    id: "recommend_movie",
+    ask: "Recommend a movie to a friend; send or text someone a movie I liked; tell someone to watch something.",
+    answer: "Open a movie you've watched and tap the paper plane. They get a link, and can add it to their own bowl.",
+    to: "/watch-list",
+    label: "Watch History",
+  },
+  {
     id: "import_history",
     ask: "Bring my watch history or ratings from Letterboxd, IMDb, Trakt or a spreadsheet; import my watched movies or diary; move over from another app.",
     answer: "In Watch History, tap ⋯ then Import, and choose the export file from Letterboxd, IMDb or a CSV.",

@@ -83,6 +83,7 @@ const VoiceProbePrivacyPage = lazyScreen(() => import("./screens/VoiceProbePriva
 const PublicAddLinkPage = lazyScreen(() => import("./screens/PublicAddLinkPage"));
 const WatchListPage = lazyScreen(() => import("./screens/WatchListPage"));
 const SharedWatchHistoryPage = lazyScreen(() => import("./screens/SharedWatchHistoryPage"));
+const RecommendationPage = lazyScreen(() => import("./screens/RecommendationPage"));
 const InvitesPage = lazyScreen(() => import("./screens/InvitesPage"));
 const QuickAddRedirect = lazyScreen(() => import("./screens/QuickAddRedirect"));
 const TvApp = lazyScreen(() => import("./tv/TvApp"));
@@ -109,6 +110,7 @@ function AppShell({ children }) {
   const isInvitesRoute = location.pathname === "/invites";
   const isPublicAddRoute = location.pathname.startsWith("/add-to-bowl/");
   const isSharedHistoryRoute = location.pathname.startsWith("/w/");
+  const isRecommendationRoute = location.pathname.startsWith("/r/");
   const isBowlRoute = location.pathname.startsWith("/bowl/");
   const isBowlsRoute = location.pathname === "/bowls";
   const isTvRoute = location.pathname === "/tv" || location.pathname.startsWith("/tv/");
@@ -116,6 +118,7 @@ function AppShell({ children }) {
     !isLoginRoute &&
     !isPublicAddRoute &&
     !isSharedHistoryRoute &&
+    !isRecommendationRoute &&
     !isTvRoute &&
     !isVoiceProbePrivacyRoute &&
     (Boolean(session) || isAboutRoute);
@@ -343,6 +346,7 @@ function App() {
               <Route path="/accept-invite/:token" element={<AcceptInvite />} />
               <Route path="/add-to-bowl/:token" element={<PublicAddLinkPage />} />
               <Route path="/w/:token" element={<SharedWatchHistoryPage />} />
+              <Route path="/r/:token" element={<RecommendationPage />} />
               <Route path="/watch-list" element={
                 <RequireAuth>
                   <WatchListPage />

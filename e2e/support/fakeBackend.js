@@ -88,6 +88,7 @@ function createInitialState() {
     feedbackReports: [],
     // Watch History share links by owner id: { token, include_comments }.
     watchShareLinks: {},
+    recommendations: [],
     // People search answers nobody unless a test seeds someone, so every
     // title search keeps looking as it did before people existed.
     tmdbPeople: [],
@@ -576,6 +577,22 @@ export class FakeBackend {
     const toBody = (link) => (link ? { token: link.token, include_comments: link.include_comments } : null);
     const userId = this.state.currentUser?.id;
 
+    if (rpcName === "create_movie_recommendation") {
+      const made = this.state.recommendations;
+      let link = made.find((row) => row.user_id === userId && row.tmdb_id === args.p_tmdb_id && row.note === args.p_note);
+      if (!link) {
+        link = { token: `recommend${made.length + 1}`, user_id: userId, tmdb_id: args.p_tmdb_id, note: args.p_note };
+        made.push(link);
+      }
+      await fulfillJson(route, link.token);
+      return true;
+    }
+    if (rpcName === "get_movie_recommendation") {
+      const link = this.state.recommendations.find((row) => row.token === args.p_token);
+      const from = this.state.profiles.find((profile) => profile.id === link?.user_id);
+      await fulfillJson(route, link ? { tmdb_id: link.tmdb_id, note: link.note, from_name: from?.display_name ?? null } : null);
+      return true;
+    }
     if (rpcName === "get_my_watch_history_share_link") {
       await fulfillJson(route, toBody(links[userId]));
       return true;

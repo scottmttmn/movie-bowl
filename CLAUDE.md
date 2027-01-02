@@ -140,10 +140,11 @@ output/designs/      design specs and roadmaps for shipped + planned features
 Vercel Hobby allows 12 functions per deployment, and this app uses all 12.
 `vercel.json` rewrites account deletion, provider-link lookups,
 filter-metadata warmups, departure lookups, feedback, the filter-metadata health read, the weekly usage counts, the
-assistant connector (`/api/mcp`) and its two
-`/.well-known/oauth-protected-resource` documents to
+assistant connector (`/api/mcp`), its two
+`/.well-known/oauth-protected-resource` documents and a recommendation link's
+first answer (`/r/:token`) to
 `api/movie-cache.js`, which dispatches to their authorized handlers in `_lib/`.
-Preserve all ten public URLs when changing that shared entry point.
+Preserve all eleven public URLs when changing that shared entry point.
 
 ### Layer rules
 
@@ -257,13 +258,13 @@ this repository's logs are public.
 
 `/` (HomeRedirect), `/quick-add`, `/bowls`, `/bowl/:bowlId`,
 `/bowl/:bowlId/settings`, `/settings`, `/watch-list`, `/invites`,
-`/about`, `/login`, `/accept-invite/:token`, `/join/:token`, `/add-to-bowl/:token`, `/w/:token`, `/mix/:token`,
+`/about`, `/login`, `/accept-invite/:token`, `/join/:token`, `/add-to-bowl/:token`, `/w/:token`, `/r/:token`, `/mix/:token`,
 `/oauth/consent`, `/tv/*`, and a catch-all that shows `NotFoundPage`.
 `/solo-draw` only redirects to `/`: solo draw lives in the who's-here sheet now.
 
 Everything except the catch-all, `/login`, `/about`, `/accept-invite/:token`,
-`/add-to-bowl/:token` and `/w/:token` is wrapped in `RequireAuth`. `/tv/*`,
-`/add-to-bowl/*` and `/w/*` deliberately render without the top nav. Screens are
+`/add-to-bowl/:token`, `/w/:token` and `/r/:token` is wrapped in `RequireAuth`.
+`/tv/*`, `/add-to-bowl/*`, `/w/*` and `/r/*` deliberately render without the top nav. Screens are
 `React.lazy` imports — add new ones the same way.
 
 `/` resolves the account's saved home bowl through `get_my_bowl_context`, or
@@ -336,8 +337,9 @@ Tables the app touches: `profiles`, `bowls`, `bowl_members`, `bowl_movies`,
 (read your own; written through `set_my_movie_rating`), `user_owned_movies`
 (read your own; written through `set_my_movie_owned` and
 `set_my_movie_copy_place`), `bowl_mix_links` and
-`bowl_mix_guests` (sealed; the one-night mix's functions only), and
-`bowl_join_codes` (sealed; the join code's two functions only). `bowl_movie_queue` is legacy: sealed, never written to, and nothing promotes from it.
+`bowl_mix_guests` (sealed; the one-night mix's functions only),
+`bowl_join_codes` (sealed; the join code's two functions only), and
+`movie_recommendations` (sealed; its two functions only). `bowl_movie_queue` is legacy: sealed, never written to, and nothing promotes from it.
 
 The interface says **home bowl**; the database says **default**, and likewise
 a **favorite** is a pin underneath. That drift is
@@ -390,6 +392,15 @@ response otherwise. The link has no followers, likes, replies or viewer
 counts, and none should be added: sharing is not meant to make the app
 social. See `output/designs/watch-history-share-link.md`.
 
+One watched movie can be recommended to someone by link (`RecommendSheet`, the
+paper plane on its sheet; `/r/:token`, `RecommendationPage`). Anyone can look;
+adding it makes it the reader's own slip in their own bowl, with the sender's
+name and words as its note. It keeps the TMDB id and the note only, reports
+nothing back, and never fills in the sender's private comment.
+`api/_lib/recommendationPreview.js` answers the link first so a message shows
+the poster, then carries a person on to the app with `?open=1`. See
+`output/designs/recommend-a-movie.md`.
+
 Watch History can also be imported, from Letterboxd, IMDb, Movie Bowl's own
 export or any CSV with a title and a date, behind the header's ⋯ beside
 Share and Export (`ImportHistorySheet`, `utils/watchHistoryImport.js`).
@@ -439,7 +450,8 @@ because they are the atomic/permission-checked path:
 `set_my_movie_rating`, `get_bowl_watched_ratings`,
 `set_my_movie_owned`, `set_my_movie_copy_place`, `get_bowl_mix`, `get_bowl_mix_link`, `get_bowl_mix_invite`,
 `join_bowl_mix`, `leave_bowl_mix`, `settle_bowl_mix_draw`,
-`get_bowl_mix_seen_movie_ids`.
+`get_bowl_mix_seen_movie_ids`, `create_movie_recommendation`,
+`get_movie_recommendation`.
 
 Invitations live at `/invites`, the one surface that sends, accepts, declines,
 and revokes them. Bowl Settings keeps the member roster and links into the hub

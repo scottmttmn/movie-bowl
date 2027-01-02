@@ -5,6 +5,7 @@ import warmFilterMetadata from "./_lib/warmFilterMetadata.js";
 import lookupTitleDepartures from "./_lib/lookupTitleDepartures.js";
 import filterMetadataHealth from "./_lib/filterMetadataHealth.js";
 import usageCounts from "./_lib/usageCounts.js";
+import recommendationPreview from "./_lib/recommendationPreview.js";
 import mcpHandler, { resourceMetadata } from "./_lib/mcpServer.js";
 
 // Public URLs are rewritten here to stay within Vercel Hobby's
@@ -30,6 +31,9 @@ export default async function handler(req, res) {
   }
   if (req.query?.action === "usage") {
     return usageCounts(req, res);
+  }
+  if (req.query?.action === "recommendation-preview") {
+    return recommendationPreview(req, res);
   }
   if (req.query?.action === "mcp") {
     return mcpHandler(req, res);

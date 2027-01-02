@@ -2467,6 +2467,7 @@ return (
                 userStreamingServices={userStreamingServices}
                 showWhereToWatch={selectedDetailContext !== "watched"}
                 showWikipediaLink={selectedDetailContext === "watched"}
+                canRecommend={selectedDetailContext === "watched"}
                 onDeleteMovie={
                   selectedDetailContext === "myAdds"
                     ? confirmAndDeleteMovie
