@@ -122,7 +122,7 @@ export default function RecommendationPage() {
               {authLoading ? (
                 <span aria-hidden="true" className="skeleton-block block h-12 rounded-xl" />
               ) : session ? (
-                <AddToBowl movie={movie} note={buildRecommendedNote({ note, fromName })} />
+                <AddToBowl key={token} movie={movie} note={buildRecommendedNote({ note, fromName })} />
               ) : (
                 <SignInToAdd />
               )}
@@ -160,8 +160,11 @@ function AddToBowl({ movie, note }) {
     || movieBowls.find(({ id }) => id === defaultBowlId)
     || movieBowls[0]
     || null;
-  const added = additions.find((entry) => Number(entry.movie?.tmdb_id) === Number(movie.id));
-  const isUnsettled = unresolved.some(({ operation }) => Number(operation.movie.id) === Number(movie.id));
+  // The add session outlives this page, so a copy added before it opened, to
+  // whichever bowl, is not this recommendation being added.
+  const [earlierIds] = useState(() => new Set(additions.map((entry) => entry.movie.id)));
+  const added = additions.find((entry) => !earlierIds.has(entry.movie.id) && Number(entry.movie.tmdb_id) === Number(movie.id));
+  const isUnsettled = unresolved.some(({ operation }) => operation.bowlId === bowl?.id && Number(operation.movie.id) === Number(movie.id));
 
   const add = () => {
     setDestination(bowl);

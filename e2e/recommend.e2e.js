@@ -62,13 +62,22 @@ test("a link made from a watched movie adds it to a bowl, with the words on it",
   });
   await added.click();
   await expect(page).toHaveURL(/\/bowl\/bowl-1$/);
+  await expect(page.getByRole("button", { name: "Add a movie" })).toBeVisible();
+
+  // Back without a reload, the earlier add does not stand in for a new one:
+  // another bowl can still have it.
+  await page.goBack();
+  await page.getByRole("combobox", { name: "Bowl" }).selectOption("Friday Night");
+  await page.getByRole("button", { name: "Add to Friday Night" }).click();
+  await expect(page.getByRole("link", { name: "In Friday Night" })).toBeVisible();
+  expect(backend.state.bowl_movies).toHaveLength(2);
 
   // Opened again, it is already there, and the page says so.
   await page.goto(url);
   await page.getByRole("combobox", { name: "Bowl" }).selectOption("Family");
   await page.getByRole("button", { name: "Add to Family" }).click();
   await expect(page.getByRole("alert")).toContainText("already in the bowl");
-  expect(backend.state.bowl_movies).toHaveLength(1);
+  expect(backend.state.bowl_movies).toHaveLength(2);
 });
 
 test("anyone can look; adding asks for an account, and someone new names a bowl first", async ({ page, backend }) => {
