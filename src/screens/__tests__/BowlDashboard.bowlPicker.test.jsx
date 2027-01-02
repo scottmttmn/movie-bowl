@@ -68,7 +68,7 @@ vi.mock("../../hooks/useBowlAdd", () => ({ default: () => ({ openBowlAdd: mocks.
 
 vi.mock("../../hooks/useBowl", () => ({
   default: (bowlId) => ({
-    bowl: { remaining: [], watched: [] },
+    bowl: { remaining: [{ id: "m1", title: "Heat", added_by: "u1" }], watched: [] },
     isLoading: false,
     loadedBowlId: bowlId,
     errorMessage: null,

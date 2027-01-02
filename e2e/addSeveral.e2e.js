@@ -12,7 +12,7 @@ test("a search stays open while several movies go into the bowl", async ({ page,
   ];
   await backend.authenticate(page);
   await page.goto("/bowl/b1");
-  await page.getByRole("button", { name: "Add a movie to this bowl" }).click();
+  await page.getByRole("button", { name: /^Add (a|your first) movie to this bowl$/ }).click();
   const field = page.getByPlaceholder("Movie, actor or director");
   await field.fill("alien");
 
@@ -43,7 +43,7 @@ test("a movie just added drops into the bowl when the sheet closes", async ({ pa
   backend.state.tmdbSearchResults = [{ id: 201, title: "Aliens", release_date: "1986-07-18" }];
   await backend.authenticate(page);
   await page.goto("/bowl/b1");
-  await page.getByRole("button", { name: "Add a movie to this bowl" }).click();
+  await page.getByRole("button", { name: /^Add (a|your first) movie to this bowl$/ }).click();
   await page.getByPlaceholder("Movie, actor or director").fill("alien");
   await page.getByRole("button", { name: "Add Aliens", exact: true }).click();
   await expect(page.getByRole("button", { name: "Undo adding Aliens" })).toBeVisible();

@@ -888,6 +888,19 @@ export default function BowlDashboard() {
     const heldBowlView = lastSettledBowlView?.bowlId === bowlId
       ? lastSettledBowlView.value
       : getRememberedValueFor(rememberedBowlViewEntry, currentUserId);
+    // A bowl nothing has been put in yet shows only how to start one: every
+    // readout and list would be a zero, and Draw cannot work. Until its rows
+    // are read it opens as it was last seen, or as the account's own list
+    // counts it. A failed read is not an empty bowl, and a movie just marked
+    // watched keeps the page while its undo is on it.
+    const listedBowl = accountBowls.find((entry) => entry.id === bowlId);
+    const holdsNothing = isFirstLoad || (bowl.remaining.length === 0 && bowl.watched.length === 0);
+    const isEmptyBowl = holdsNothing && !errorMessage && watchedNotice?.bowlId !== bowlId && (
+      isFirstLoad || isLoading
+        ? heldBowlView?.isEmpty ?? (listedBowl?.remainingCount === 0 && !heldBowlView?.watchedCount)
+        : true
+    );
+    const canInviteFromEmpty = isCurrentUserOwner || listedBowl?.role === "Owner";
     const howWasIt = useHowWasIt({
       enabled: !isSlipBowl && !isFirstLoad,
       userId: currentUserId,
@@ -1014,6 +1027,7 @@ export default function BowlDashboard() {
           statLine: describeStatLine(statLineInputs),
           myMovieCount: myMovies.length,
           watchedCount: bowl.watched.length,
+          isEmpty: isEmptyBowl,
           canDraw: canCurrentUserDraw,
           drawMethod,
           previewCount,
@@ -1749,6 +1763,7 @@ return (
                       aria-haspopup="dialog"
                       aria-expanded={isPickerOpen}
                       aria-label={`Switch bowl. Current bowl: ${displayBowlName}`}
+                      data-help-label="Your bowls"
                       className="mx-auto flex min-h-11 max-w-full items-center gap-2 rounded-xl px-2 text-2xl font-semibold tracking-tight text-slate-50 hover:bg-slate-800/60 aria-expanded:bg-slate-800 sm:text-3xl"
                     >
                       {/* The same small house My Bowls rows carry. It sits inside a
@@ -1773,8 +1788,9 @@ return (
                   {isCurrentBowlHome && <p className="sr-only">Home bowl</p>}
                 </div>
                 <div className="flex flex-[1_0_88px] items-center justify-end gap-2">
-                  {(!isSlipBowl || tagChoices.length > 1 || isFilterEngaged) && <button
+                  {!isEmptyBowl && (!isSlipBowl || tagChoices.length > 1 || isFilterEngaged) && <button
                     id="bowl-filters"
+                    data-help-label="Filters"
                     type="button"
                     onClick={() => setShowDrawFilters((prev) => !prev)}
                     className={`icon-btn icon-btn-quiet relative ${showDrawFilters ? "text-rose-300" : ""}`}
@@ -1798,7 +1814,7 @@ return (
                   </button>}
                   {/* Inviting lives in the people sheet, behind the count under
                       the bowl, beside the people it adds to. */}
-                  <button onClick={() => navigate(`/bowl/${bowlId}/settings`)} className="icon-btn icon-btn-quiet" aria-label="Bowl settings"><GearGlyph /></button>
+                  <button onClick={() => navigate(`/bowl/${bowlId}/settings`)} className="icon-btn icon-btn-quiet" aria-label="Bowl settings" data-help-label="Settings"><GearGlyph /></button>
                 </div>
             </header>
 
@@ -1843,6 +1859,25 @@ return (
                   />
                 </div>
 
+                {isEmptyBowl ? (
+                  <div className="mx-auto mt-5 flex w-full max-w-sm flex-col gap-2.5">
+                    <AddMovieButton
+                      id="bowl-add"
+                      variant="paper"
+                      label={kindWords.addFirst}
+                      onClick={() => {
+                        setAddGuardMessage(null);
+                        bowlAdd?.openBowlAdd(bowlId);
+                      }}
+                    />
+                    {canInviteFromEmpty && (
+                      <button type="button" className="btn btn-secondary" onClick={() => openPeople("list")}>
+                        Invite people
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                <>
                 <BowlStatLine
                   {...statLineInputs}
                   isPending={!isBowlViewSettled}
@@ -1879,6 +1914,7 @@ return (
                     ariaLabel={drawButtonLabel}
                   />
                   <AddMovieButton
+                    id="bowl-add"
                     variant="paper"
                     label={kindWords.add}
                     disabled={isAddBlockedByUndrawnLimit}
@@ -1888,6 +1924,8 @@ return (
                     }}
                   />
                 </div>
+                </>
+                )}
 
                 {drawGuardMessage && (
                   <p className="mt-2 text-center text-sm text-amber-300">{drawGuardMessage}</p>
@@ -2178,7 +2216,7 @@ return (
               />
             )}
 
-            <section id="my-movies" className="panel my-movies-panel mt-5 w-full max-w-full min-w-0">
+            <section id="my-movies" hidden={isEmptyBowl} className="panel my-movies-panel mt-5 w-full max-w-full min-w-0">
               {/* Wraps only where the heading and "Draw for myself" cannot share
                   a line, the narrowest phones, rather than overlapping. */}
               <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
@@ -2266,7 +2304,7 @@ return (
                 (output/designs/year-recap.md); YearRecap still builds and
                 tests on its own, so bringing it back is this one mount. */}
 
-            <section id="watched" className="panel-muted watched-panel mt-4 w-full max-w-full min-w-0 overflow-x-auto">
+            <section id="watched" hidden={isEmptyBowl} className="panel-muted watched-panel mt-4 w-full max-w-full min-w-0 overflow-x-auto">
                 <WatchedMoviesStrip
                   key={bowlId}
                   movies={bowl.watched}

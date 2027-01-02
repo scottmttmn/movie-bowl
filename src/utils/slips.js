@@ -111,12 +111,12 @@ export function filterSlipsByTag(slips, tagFilter) {
 const WORDS = {
   movies: {
     one: "movie", many: "movies", mine: "My Movies", drawn: "Watched",
-    add: "Add a movie", reveal: "Reveal a movie?", revealAction: "Reveal Movie",
+    add: "Add a movie", addFirst: "Add your first movie", reveal: "Reveal a movie?", revealAction: "Reveal Movie",
     empty: "You have no movies in this section.",
   },
   anything: {
     one: "slip", many: "slips", mine: "My Slips", drawn: "Drawn",
-    add: "Add a slip", reveal: "Reveal a slip?", revealAction: "Reveal",
+    add: "Add a slip", addFirst: "Add your first slip", reveal: "Reveal a slip?", revealAction: "Reveal",
     empty: "You have no slips in this section.",
   },
 };

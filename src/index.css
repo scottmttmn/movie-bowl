@@ -2033,6 +2033,24 @@
 }
 [data-help-row].help-target { border-radius: 0.75rem; }
 
+/* What ? names on a bowl's page: a scrap of the bowl's own paper per icon.
+   The tap area is taller than the paper. */
+.bowl-label {
+  position: absolute;
+  height: 28px;
+  padding: 0 9px;
+  transform: translate(-50%, -50%);
+  border-radius: 0.5rem;
+  background: #fbf8f1;
+  color: #3b3346;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.5);
+}
+.bowl-label::after { content: ""; position: absolute; inset: -8px -2px; }
+.bowl-label:focus-visible { outline: 2px solid #fb7185; outline-offset: 2px; }
+
 /* A slip: paper rather than a poster, because a slip has none. */
 @layer components {
   .paper-slip {

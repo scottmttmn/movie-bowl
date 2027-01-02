@@ -1,10 +1,11 @@
-export default function AddMovieButton({ onClick, disabled = false, variant = "secondary", label = "Add a movie" }) {
+export default function AddMovieButton({ id, onClick, disabled = false, variant = "secondary", label = "Add a movie" }) {
     const buttonClass = { primary: "btn btn-primary", paper: "btn btn-paper" }[variant] || "btn btn-secondary";
 
     // Away from the bowl the header's + is named "Add a movie", so this one
     // says which bowl to screen readers while showing the same words and mark.
     return (
       <button
+        id={id}
         onClick={onClick}
         disabled={disabled}
         aria-label={`${label} to this bowl`}

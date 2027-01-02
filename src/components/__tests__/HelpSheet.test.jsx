@@ -4,6 +4,9 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import HelpSheet from "../HelpSheet";
 import { getHelpTopic } from "../../utils/helpTopics";
 
+const found = (id) => ({ ok: true, topic: getHelpTopic(id) });
+const noTopic = { ok: true, topic: null };
+
 function Landed() {
   const location = useLocation();
   return <output data-testid="landed">{`${location.pathname} ${location.state?.helpTarget ?? ""}`}</output>;
@@ -33,7 +36,7 @@ describe("HelpSheet", () => {
   });
 
   it("answers with the guide's line and takes you to the setting, naming what to ring", async () => {
-    const ask = vi.fn(async () => getHelpTopic("solo_draw_removal"));
+    const ask = vi.fn(async () => found("solo_draw_removal"));
     const { onClose } = renderSheet({ ask });
     await askQuestion("  remove a movie I watched alone ");
     expect(ask).toHaveBeenCalledWith("remove a movie I watched alone");
@@ -45,7 +48,7 @@ describe("HelpSheet", () => {
   });
 
   it("sends a bowl topic to the bowl it was given", async () => {
-    renderSheet({ ask: async () => getHelpTopic("filters") });
+    renderSheet({ ask: async () => found("filters") });
     await askQuestion("only short movies");
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     expect(screen.getByTestId("landed")).toHaveTextContent("/bowl/b1 bowl-filters");
@@ -53,7 +56,7 @@ describe("HelpSheet", () => {
 
   it("turns a question with no answer into feedback in one tap", async () => {
     const send = vi.fn(async () => ({ ok: true }));
-    renderSheet({ ask: async () => null, send });
+    renderSheet({ ask: async () => noTopic, send });
     await askQuestion("can it pick a restaurant");
     expect(screen.getByText("No answer for that.")).toBeInTheDocument();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Send as feedback" })); });
@@ -61,9 +64,21 @@ describe("HelpSheet", () => {
     expect(screen.getByText("Sent")).toBeInTheDocument();
   });
 
+  it("does not call an unanswered question one with no answer, and asks again", async () => {
+    const ask = vi.fn(async () => ({ ok: false, topic: null }));
+    renderSheet({ ask });
+    await askQuestion("only short movies");
+    expect(screen.getByText("Couldn’t look that up.")).toBeInTheDocument();
+    expect(screen.queryByText("No answer for that.")).not.toBeInTheDocument();
+    ask.mockResolvedValueOnce(found("filters"));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Try again" })); });
+    expect(ask).toHaveBeenLastCalledWith("only short movies");
+    expect(screen.getByText(getHelpTopic("filters").answer)).toBeInTheDocument();
+  });
+
   it("holds the question still while it is being sent as feedback", async () => {
     let finish;
-    renderSheet({ ask: async () => null, send: () => new Promise((done) => { finish = done; }) });
+    renderSheet({ ask: async () => noTopic, send: () => new Promise((done) => { finish = done; }) });
     await askQuestion("dark mode please");
     fireEvent.click(screen.getByRole("button", { name: "Send as feedback" }));
     expect(screen.getByRole("textbox", { name: "Question" })).toBeDisabled();
@@ -72,7 +87,7 @@ describe("HelpSheet", () => {
   });
 
   it("says why feedback did not send and keeps the question", async () => {
-    renderSheet({ ask: async () => null, send: async () => ({ ok: false, message: "Ten an hour." }) });
+    renderSheet({ ask: async () => noTopic, send: async () => ({ ok: false, message: "Ten an hour." }) });
     await askQuestion("dark mode please");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Send as feedback" })); });
     expect(screen.getByRole("alert")).toHaveTextContent("Ten an hour.");
@@ -85,7 +100,7 @@ describe("HelpSheet", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Question" }), { target: { value: "invite" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Question" }), { target: { value: "invite my sister" } });
-    await act(async () => { resolve(getHelpTopic("invite_people")); });
+    await act(async () => { resolve(found("invite_people")); });
     expect(screen.queryByText(getHelpTopic("invite_people").answer)).not.toBeInTheDocument();
   });
 });
