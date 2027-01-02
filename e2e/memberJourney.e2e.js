@@ -21,7 +21,7 @@ test("a member can create a bowl, add and draw a title, see history, and return 
   const bowlPath = new URL(page.url()).pathname;
   await expect(page.getByRole("heading", { name: "Smoke Night", level: 1 })).toBeVisible();
 
-  await page.getByRole("button", { name: "Add a movie to this bowl" }).click();
+  await page.getByRole("button", { name: "Add your first movie to this bowl" }).click();
   await page.getByPlaceholder("Movie, actor or director").fill("Smoke Feature");
   await page.getByRole("button", { name: 'Add "Smoke Feature"' }).click();
 
@@ -131,7 +131,7 @@ test("an owner removes a draw nobody watched from the bowl's history, and person
   await expect(confirm).toBeVisible();
   await confirm.getByRole("button", { name: "Remove from watched" }).click();
 
-  await expect(page.getByRole("img", { name: "Nothing watched yet" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add your first movie to this bowl" })).toBeVisible();
   expect(backend.state.bowl_draw_events[0].removed_at).not.toBeNull();
   expect(backend.state.bowl_draw_events[0].returned_at).toBeNull();
   expect(backend.state.user_watch_events).toHaveLength(1);

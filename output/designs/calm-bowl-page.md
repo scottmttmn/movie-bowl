@@ -58,3 +58,17 @@ another in the order they were added, the last three at most. Only additions
 made while the page is up drop, and none plays under reduced motion.
 
 Mockups: `/mnt/project-files/add-obvious/mockup/`.
+
+## A bowl with nothing in it
+
+Status: built (January 2027).
+
+A new bowl used to open on an amber "Nothing to draw", a Draw button that could
+not work, three marks counting nothing and two empty lists. Now it shows the
+bowl and the two things that start one: **Add your first movie**, and **Invite
+people** for its owner, which opens the people sheet. Everything else arrives
+with the first movie, and the page is then the usual one. A bowl whose movies
+have all been drawn keeps the whole page, as does one whose read failed.
+
+Draw and Add are still equals wherever both can be used; here only one can.
+Mockups: `/mnt/project-files/help-simplify/mockup/`.

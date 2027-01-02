@@ -13,7 +13,8 @@ test("the owner shows a code, and whoever joins appears in the list", async ({ p
   seedBowl(s);
   await backend.authenticate(page);
   await page.goto("/bowl/room");
-  await page.getByRole("button", { name: "1 person in this bowl. See who." }).click();
+  // Nothing is in this bowl yet, when inviting is half of what it offers.
+  await page.getByRole("button", { name: "Invite people" }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "Show a code to join this bowl" }).click();
   await expect(sheet.getByRole("img", { name: "Code to join this bowl" })).toBeInViewport({ ratio: 1 });
@@ -29,7 +30,7 @@ test("the owner shows a code, and whoever joins appears in the list", async ({ p
   await expect(sheet.getByRole("img", { name: "Code to join this bowl" })).toHaveCount(0);
   await expect(sheet).toContainText("2 people in this bowl");
   await sheet.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("button", { name: "2 people in this bowl. See who." })).toBeVisible();
+  await expect(sheet).toHaveCount(0);
 });
 
 test("scanning the code lands in the bowl, and a used one says so", async ({ page, backend }) => {

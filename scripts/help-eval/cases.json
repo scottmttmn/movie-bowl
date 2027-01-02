@@ -1,4 +1,11 @@
 [
+  { "q": "how does this work?", "topic": "how_it_works" },
+  { "q": "I'm new here, what do I do first", "topic": "how_it_works" },
+  { "q": "what is a bowl", "topic": "how_it_works" },
+  { "q": "how do I add a movie", "topic": "add_movie" },
+  { "q": "put a movie in the bowl", "topic": "add_movie" },
+  { "q": "how do we pick one to watch", "topic": "draw_movie" },
+  { "q": "why can't I draw from my new bowl", "topic": "draw_movie" },
   { "q": "how do I take a movie out of the bowl if I watched it alone", "topic": "mark_watched" },
   { "q": "I watched one of our bowl movies by myself last night, how do I get rid of it", "topic": "mark_watched" },
   { "q": "we saw a movie from the bowl without drawing it", "topic": "mark_watched" },

@@ -10,6 +10,29 @@
 // setting fails the suite rather than the help -- change the topic with it.
 export const HELP_TOPICS = [
   {
+    id: "how_it_works",
+    ask: "How does this work; what is this app; what is a bowl; what do I do; I'm new, where do I start; getting started.",
+    answer: "Everyone puts movies in the bowl. When it's time to watch, Draw picks one.",
+    to: "/about",
+    label: "About Movie Bowl",
+  },
+  {
+    id: "add_movie",
+    ask: "Add a movie to the bowl; put a movie in; where do I search for a movie to add; suggest a movie to the group.",
+    answer: "Tap Add under the bowl, then search for a movie, an actor or a director.",
+    to: "/bowl/:bowlId",
+    target: "bowl-add",
+    label: "Add a movie",
+  },
+  {
+    id: "draw_movie",
+    ask: "Draw or pick a movie from the bowl; how do we choose what to watch tonight; the Draw button is missing or greyed out because the bowl is empty.",
+    answer: "Put a movie in the bowl first. Then Draw, under the bowl, picks one to watch.",
+    to: "/bowl/:bowlId",
+    target: "bowl-draw",
+    label: "Draw",
+  },
+  {
     id: "mark_watched",
     ask: "I already watched one of my movies that is in the bowl, alone or with someone, without drawing it; mark it as watched and take it out of the bowl.",
     answer: "Open it under My Movies and tap I watched it. Pick who watched, and it leaves the bowl.",

@@ -39,7 +39,7 @@ function Count({ tone = "idle", children }) {
 
 // A segment that opens a panel stays a button even before its handler is
 // wired, so the control does not pop in and out of the tab order.
-function Segment({ as = "span", tone = "idle", onClick, ariaLabel, children }) {
+function Segment({ as = "span", tone = "idle", onClick, ariaLabel, helpLabel, children }) {
   if (as === "button") {
     return (
       <button
@@ -47,6 +47,7 @@ function Segment({ as = "span", tone = "idle", onClick, ariaLabel, children }) {
         data-tone={tone}
         onClick={onClick}
         aria-label={ariaLabel}
+        data-help-label={helpLabel}
         className={`inline-flex items-center rounded transition ${TEXT_CLASSES[tone]} ${HOVER_CLASSES[tone]} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-800/60`}
       >
         {children}
@@ -81,7 +82,7 @@ function PoolSegment({ count, service, tone, onOpenFilters }) {
   );
   if (isSlip) {
     return (
-      <Segment as="button" tone={tone} onClick={onOpenFilters} ariaLabel={`Drawing from ${countSlips(kind, count)}. Open draw filters.`}>
+      <Segment as="button" tone={tone} onClick={onOpenFilters} helpLabel="Slips" ariaLabel={`Drawing from ${countSlips(kind, count)}. Open draw filters.`}>
         {counted}
       </Segment>
     );
@@ -91,7 +92,7 @@ function PoolSegment({ count, service, tone, onOpenFilters }) {
     ? `Drawing from ${titles} ${describeServicePlace(service)}. Open draw filters.`
     : `Drawing from ${titles}. Open draw filters.`;
   return (
-    <Segment as="button" tone={tone} onClick={onOpenFilters} ariaLabel={label}>
+    <Segment as="button" tone={tone} onClick={onOpenFilters} helpLabel="Movies" ariaLabel={label}>
       {counted}
     </Segment>
   );
@@ -109,6 +110,7 @@ function PeopleSegment({ memberCount, reach, here, onOpenPeople }) {
         as="button"
         tone="active"
         onClick={onOpenPeople}
+        helpLabel="People"
         ariaLabel={`Drawing for ${here.hereCount} of ${here.totalCount} people. Change who's here.`}
       >
         <span className="inline-flex items-center gap-1 leading-none">
@@ -124,6 +126,7 @@ function PeopleSegment({ memberCount, reach, here, onOpenPeople }) {
         as="button"
         tone="warning"
         onClick={onOpenPeople}
+        helpLabel="People"
         ariaLabel={inBowlWords(kind, `Only ${reach.reachedCount} of ${reach.totalCount} people have a movie in the draw. See who.`)}
       >
         <span className="inline-flex items-center gap-1 leading-none">
@@ -138,6 +141,7 @@ function PeopleSegment({ memberCount, reach, here, onOpenPeople }) {
     <Segment
       as="button"
       onClick={onOpenPeople}
+      helpLabel="People"
       ariaLabel={`${memberCount === 1 ? "1 person" : `${memberCount} people`} in this bowl. See who.`}
     >
       <span className="inline-flex items-center gap-1 leading-none" data-member-count={memberCount}>
@@ -207,6 +211,7 @@ export default function BowlStatLine({
         as="button"
         tone="active"
         onClick={onOpenFilters}
+        helpLabel="Previews"
         ariaLabel={`Previews first: up to ${previews === 1 ? "1 preview" : `${previews} previews`}. Open draw filters.`}
       >
         <span className="inline-flex items-center gap-1 leading-none" data-preview-count={previews}>
@@ -233,6 +238,7 @@ export default function BowlStatLine({
       <button
         type="button"
         onClick={onOpenMethodInfo}
+        data-help-label="How it picks"
         aria-label={`How this bowl picks: ${getDrawMethod(drawMethod).tvLabel}${
           hasExcludedContributors ? " — some people are filtered out" : ""
         }`}

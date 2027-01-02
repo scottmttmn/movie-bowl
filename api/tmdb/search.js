@@ -99,8 +99,8 @@ export default async function handler(req, res) {
   }
 
   // The help panel: the model only chooses one of the guide's topic ids.
-  // "unavailable" when no model answered; the panel then offers feedback, as
-  // it does for a question with no topic. The question is not logged.
+  // "unavailable" when no model answered; the panel then offers to try again,
+  // and keeps feedback for a question with no topic. The question is not logged.
   if (type === "help") {
     try {
       if (!(await isSignedIn(req))) {

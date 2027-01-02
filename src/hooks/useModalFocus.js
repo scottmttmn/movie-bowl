@@ -78,7 +78,7 @@ export default function useModalFocus(ref, { onEscape, getInvoker, active = true
       const restoreFocus = () => {
         if (document.querySelector('[aria-modal="true"]')) return;
         const target = returnTarget?.isConnected && !returnTarget.disabled
-          ? returnTarget : document.querySelector('[aria-label="Add a movie"]');
+          ? returnTarget : document.querySelector('#bowl-add, [aria-label="Add a movie"]');
         // The page is back where it was, and the keyboard may still cover the
         // button: scrolling to it would move the page someone just returned to.
         target?.focus({ preventScroll: true });

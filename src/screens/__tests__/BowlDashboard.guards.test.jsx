@@ -568,7 +568,7 @@ describe("BowlDashboard guards", () => {
     expect(screen.queryByText("Loading your movies…")).not.toBeInTheDocument();
 
     mocks.state.bowlIsLoading = false;
-    mocks.state.bowlData = { remaining: [], watched: [] };
+    mocks.state.bowlData = { remaining: [{ id: "m1", title: "Heat", added_by: "u2" }], watched: [] };
     answerBowlRow({ data: mocks.state.bowlRow, error: null });
     await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
     expect(screen.queryByText("You have no movies in this section.")).not.toBeInTheDocument();
@@ -806,7 +806,39 @@ describe("BowlDashboard guards", () => {
     renderDashboard();
     await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
 
+    expect(screen.getByRole("button", { name: "Add your first movie to this bowl" })).toBeEnabled();
+  });
+
+  it("shows an owner only Add and Invite on a bowl nothing has gone into", async () => {
+    mocks.state.bowlData = { remaining: [], watched: [] };
+    renderDashboard();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Invite people" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing to draw")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Draw movie/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Filters" })).not.toBeInTheDocument();
+    expect(document.getElementById("my-movies")).not.toBeVisible();
+    expect(document.getElementById("watched")).not.toBeVisible();
+  });
+
+  it("offers a member of an empty bowl Add but not Invite, which only an owner can do", async () => {
+    mocks.state.bowlRow = { name: "Bowl 1", owner_id: "u2", draw_access_mode: "all_members" };
+    mocks.state.bowlData = { remaining: [], watched: [] };
+    renderDashboard();
+    await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
+
+    expect(screen.getByRole("button", { name: "Add your first movie to this bowl" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Invite people" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the whole page for a bowl whose movies have all been drawn", async () => {
+    mocks.state.bowlData = { remaining: [], watched: [{ id: "w1", title: "Heat", added_by: "u1", drawn_at: "2026-03-06T12:00:00.000Z" }] };
+    renderDashboard();
+    await waitFor(() => expect(screen.getByText("Bowl 1")).toBeInTheDocument());
+
     expect(screen.getByRole("button", { name: "Add a movie to this bowl" })).toBeEnabled();
+    expect(document.getElementById("watched")).toBeVisible();
   });
 
   it("does not call a bowl empty when its movies failed to load", async () => {
@@ -815,6 +847,7 @@ describe("BowlDashboard guards", () => {
     mocks.state.bowlErrorMessage = "Unexpected error loading bowl movies.";
     renderDashboard();
     expect(await screen.findByText("Unexpected error loading bowl movies.")).toBeInTheDocument();
+    expect(screen.queryByText("Add your first movie")).not.toBeInTheDocument();
   });
 
   it("disables Add Movie when undrawn movie limit is reached", async () => {

@@ -60,7 +60,7 @@ function sampleTops(page, selector) {
 
 const PAGES = [
   { name: "a bowl with a draw to rate", url: "/bowl/full", section: "#my-movies", settled: (page) => page.getByRole("region", { name: "How was Paris, Texas?" }) },
-  { name: "an empty bowl", url: "/bowl/empty", section: "#my-movies", settled: (page) => page.getByRole("button", { name: "Nothing is eligible to draw. Open draw filters." }) },
+  { name: "an empty bowl", url: "/bowl/empty", section: "#bowl-add", settled: (page) => page.getByRole("button", { name: "Add your first movie to this bowl" }) },
   { name: "My Bowls with an invitation", url: "/bowls", section: ".bowl-card", settled: (page) => page.getByRole("link", { name: "1 invitation" }) },
   { name: "Invitations", url: "/invites", section: "#invite-people", settled: (page) => page.getByRole("heading", { name: "Horror Club" }) },
 ];

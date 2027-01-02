@@ -1,6 +1,7 @@
 # Help panel
 
-Status: built (November 2026).
+Status: built (November 2026); a bowl's page answers ? with labels first
+(January 2027).
 
 A quiet way to ask how to do something. A bare ? sits in the header to the
 left of +, dimmer than it and without a box, signed-in only and web only (the
@@ -12,6 +13,29 @@ that." and a one-tap **Send as feedback**, which is how the guide learns what
 it is missing.
 
 Nothing pops up, glows or greets. There is no chat history and no follow-up.
+
+## Labels on a bowl's page
+
+A blank question box asks a newcomer to know what to ask, and the bowl's page
+carries icons with no words: Filters, Settings, and the movies, people and
+method marks under the bowl. So on that page ? names them where they sit
+(`BowlLabels`), on scraps of the bowl's own paper. A label opens what it names,
+a tap anywhere else closes, and "How do I…" waits at the bottom for the rest.
+No model is asked and nothing is typed.
+
+A control names itself with `data-help-label`, so one that moves takes its
+label along and a new unlabelled icon on this page needs only that attribute.
+Controls with words on them (Draw, Add a movie, My Movies) carry none: this is
+not a tour. Every other page already says what its controls are, so ? opens the
+question box there.
+
+Mocked beside it and not chosen: opening the panel on four common questions to
+tap. Mockups: `/mnt/project-files/help-simplify/mockup/`.
+
+## When nothing answers
+
+No model, no session or no network is not "No answer for that.", which would
+say the guide lacks it. It says "Couldn't look that up." with **Try again**.
 
 ## Why the model cannot invent features
 

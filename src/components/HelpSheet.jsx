@@ -11,7 +11,7 @@ const ArrowGlyph = ({ className = "h-4 w-4" }) => (
 
 // The ? panel: one question, one line back, one place to go. Every answer is
 // written in the guide (utils/helpTopics.js); the model only chooses which.
-// A question with no answer -- or no model to ask -- is one tap from becoming
+// A question with no answer is one tap from becoming
 // feedback, which is how the guide learns what it is missing. It drops from
 // the header beneath the button that opened it, so it reads as part of the
 // header rather than as a form.
@@ -36,8 +36,8 @@ export default function HelpSheet({ onClose, getInvoker = null, bowlId = null, a
     const answer = await ask(question);
     // Typing again while it was asked makes this answer someone else's.
     if (latest.current !== request) return;
-    setTopic(answer);
-    setStatus("answered");
+    setTopic(answer.topic);
+    setStatus(answer.ok ? "answered" : "unavailable");
   };
 
   const sendIt = async () => {
@@ -122,6 +122,16 @@ export default function HelpSheet({ onClose, getInvoker = null, bowlId = null, a
               <button type="button" onClick={sendIt} disabled={status === "sending"}
                 className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-rose-200 transition hover:bg-slate-800 disabled:opacity-60">
                 {status === "sending" ? "Sending…" : "Send as feedback"}
+              </button>
+            </div>
+          )}
+
+          {status === "unavailable" && (
+            <div className="flex items-center justify-between gap-3 px-2 pb-1 pt-3" role="status">
+              <p className="text-[0.95rem] text-slate-400">Couldn’t look that up.</p>
+              <button type="button" onClick={submit}
+                className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-rose-200 transition hover:bg-slate-800">
+                Try again
               </button>
             </div>
           )}

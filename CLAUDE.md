@@ -274,7 +274,8 @@ account context and is the only writer, through `set_my_default_bowl`. The
 header + adds to the bowl on screen (a bowl's settings), and away from a bowl,
 where there is none, it uses the home bowl. A bowl's own page leaves it out:
 "Add a movie" sits under the bowl there, and the two were the same button
-twice (`output/designs/calm-bowl-page.md`). Both use the same
+twice (`output/designs/calm-bowl-page.md`). A bowl with no movies, drawn or not, shows
+only that button and the owner's "Invite people" (`isEmptyBowl`). Both use the same
 `BowlAddProvider` and `bowlMovieService`; keep pending operations
 above routes and retain uncertain outcomes for status checks without
 reinserting.
@@ -776,12 +777,14 @@ then a generic 500. They run in Node and are excluded from coverage; they are
   Its `help` action serves the header's ? panel (`HelpSheet`) through the same
   models, signed-in only. The model only chooses a topic id from
   `src/utils/helpTopics.js`, the hand-written guide that holds every answer
-  and link, or none; an id it invents is none. No topic, or no model, offers
-  the question as feedback. A change that adds, moves, renames or removes
+  and link, or none; an id it invents is none. No topic offers
+  the question as feedback; no model offers to try again. A change that adds, moves, renames or removes
   something a person would ask how to do updates that guide in the same
   change -- its test fails when a topic's route or ringed element is gone,
   but it cannot see a new feature the guide never mentions. See
-  `output/designs/help-panel.md`.
+  `output/designs/help-panel.md`. On a bowl's own page ? first names the
+  icons in place (`BowlLabels`), with the question box below: an icon there
+  with no words on it carries `data-help-label`.
 - `api/provider-links/lookup` verifies the bearer token and bowl/title access
   before a Watchmode lookup. It fails closed unless `PROVIDER_LINKS_ENABLED=true`
   and `WATCHMODE_API_KEY` are set — which production has and a fresh checkout does

@@ -16,9 +16,11 @@ test("the ? answers a question and lands on the setting it named", async ({ page
   backend.state.helpTopics["stop solo draws staying in my bowls"] = "solo_draw_removal";
   await backend.authenticate(page);
   await page.goto(`/bowl/${BOWL.id}`);
+  await expect(page.getByRole("button", { name: "Bowl settings" })).toBeVisible();
 
   await page.getByRole("button", { name: "Help", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Help" });
+  await panel.getByRole("button", { name: "How do I…" }).click();
   await panel.getByRole("textbox", { name: "Question" }).fill("stop solo draws staying in my bowls");
   await panel.getByRole("button", { name: "Ask" }).click();
   await expect(panel.getByText("Turn this on and what you draw", { exact: false })).toBeVisible();
@@ -34,9 +36,11 @@ test("a question with no answer goes to Scott as feedback in one tap", async ({ 
   await seedBowl(backend);
   await backend.authenticate(page);
   await page.goto(`/bowl/${BOWL.id}`);
+  await expect(page.getByRole("button", { name: "Bowl settings" })).toBeVisible();
 
   await page.getByRole("button", { name: "Help", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Help" });
+  await panel.getByRole("button", { name: "How do I…" }).click();
   await panel.getByRole("textbox", { name: "Question" }).fill("can it order the pizza for me");
   await panel.getByRole("button", { name: "Ask" }).click();
   await expect(panel.getByText("No answer for that.")).toBeVisible();
@@ -55,9 +59,11 @@ test("the ? leads to connecting an assistant, whose steps fit the screen", async
   backend.state.helpTopics["can I add movies from Claude"] = "connect_assistant";
   await backend.authenticate(page);
   await page.goto(`/bowl/${BOWL.id}`);
+  await expect(page.getByRole("button", { name: "Bowl settings" })).toBeVisible();
 
   await page.getByRole("button", { name: "Help", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Help" });
+  await panel.getByRole("button", { name: "How do I…" }).click();
   await panel.getByRole("textbox", { name: "Question" }).fill("can I add movies from Claude");
   await panel.getByRole("button", { name: "Ask" }).click();
   await panel.getByRole("button", { name: "Connect an assistant" }).click();
@@ -78,4 +84,62 @@ test("the ? leads to connecting an assistant, whose steps fit the screen", async
   await expect(sheet.getByText("Tap Connect")).toBeInViewport({ ratio: 1 });
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(sheet).toHaveCount(0);
+});
+
+// Labels are placed by measuring the page, so only a real layout can show that
+// each is on screen, clear of the others, and leads where it says.
+test("the ? names the icons on a bowl's page, and a label opens what it names", async ({ page, backend }) => {
+  await seedBowl(backend);
+  const now = new Date().toISOString();
+  backend.state.bowl_movies.push({ id: "m1", bowl_id: BOWL.id, tmdb_id: 949, title: "Heat", added_by: "user-smoke", added_at: now, drawn_at: null });
+  await backend.authenticate(page);
+
+  for (const width of [page.viewportSize().width, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(`/bowl/${BOWL.id}`);
+    await expect(page.getByRole("button", { name: /^Drawing from 1 title/ })).toBeVisible();
+    await page.getByRole("button", { name: "Help", exact: true }).click();
+    const labels = page.locator(".bowl-label");
+    await expect(labels).toHaveText(["Your bowls", "Filters", "Settings", "Movies", "People", "How it picks"]);
+    const boxes = await labels.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+    boxes.forEach((box, index) => {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      boxes.slice(index + 1).forEach((other) => {
+        const apart = box.right <= other.left || other.right <= box.left || box.bottom <= other.top || other.bottom <= box.top;
+        expect(apart).toBe(true);
+      });
+    });
+    await page.keyboard.press("Escape");
+    await expect(labels).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Help", exact: true })).toBeFocused();
+  }
+
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  await page.locator(".bowl-label", { hasText: "Filters" }).click();
+  await expect(page.getByRole("dialog", { name: "Narrow the draw" })).toBeVisible();
+  await expect(page.locator(".bowl-label")).toHaveCount(0);
+});
+
+test("a new bowl shows only how to start it, until a movie goes in", async ({ page, backend }) => {
+  await seedBowl(backend);
+  await backend.authenticate(page);
+  await page.goto(`/bowl/${BOWL.id}`);
+
+  const add = page.getByRole("button", { name: "Add your first movie to this bowl" });
+  await expect(add).toBeVisible();
+  await expect(page.getByText("Nothing to draw")).toHaveCount(0);
+  await expect(page.locator("#my-movies")).toBeHidden();
+  await expect(page.locator("#watched")).toBeHidden();
+  await page.getByRole("button", { name: "Invite people" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await add.click();
+  await page.getByPlaceholder("Movie, actor or director").fill("Smoke Feature");
+  await page.getByRole("button", { name: 'Add "Smoke Feature"' }).click();
+  await page.getByRole("button", { name: "Close add movie" }).click();
+  await expect(page.getByRole("button", { name: /^Draw movie from bowl/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Add a movie to this bowl" })).toBeFocused();
+  await expect(page.locator("#my-movies")).toBeVisible();
 });
